@@ -3,7 +3,7 @@
  * Handles numeric keypad state, input, and keyboard support for payment dialog
  */
 
-import { isCurrencyAmountDigit } from "@/utils/keypadInput"
+import { KEYPAD_KEYS, isCurrencyAmountDigit } from "@/utils/keypadInput"
 import { ref, computed, unref, onMounted, onUnmounted } from "vue"
 
 export function usePaymentNumpad(options = {}) {
@@ -15,39 +15,47 @@ export function usePaymentNumpad(options = {}) {
 	})
 
 	/**
-	 * Add a character to the numpad display
+	 * Whether a character can be added to the current numpad display
 	 * @param {string} char - Character to add ('0'-'9', '.', '00')
 	 */
-	function numpadInput(char) {
+	function canInput(char) {
 		// Whole amounts only (e.g. euros, which are taken as notes)
 		if (char === "." && !isDecimalAllowed()) {
-			return
+			return false
 		}
 
 		// Prevent multiple decimal points
 		if (char === "." && numpadDisplay.value.includes(".")) {
-			return
+			return false
 		}
 
 		// Limit decimal places to 2 (second one only 0 or 5 for francs)
 		if (numpadDisplay.value.includes(".")) {
 			const [, decimal] = numpadDisplay.value.split(".")
 			if (decimal && decimal.length >= 2) {
-				return
+				return false
 			}
 			if (isCurrencyAmountsOnly() && !isCurrencyAmountDigit(decimal, char)) {
-				return
+				return false
 			}
 		}
 
 		// Limit total length to reasonable amount
-		if (numpadDisplay.value.length >= 10) {
-			return
-		}
-
-		// Add the character
-		numpadDisplay.value += char
+		return numpadDisplay.value.length < 10
 	}
+
+	/**
+	 * Add a character to the numpad display
+	 * @param {string} char - Character to add ('0'-'9', '.', '00')
+	 */
+	function numpadInput(char) {
+		if (canInput(char)) {
+			numpadDisplay.value += char
+		}
+	}
+
+	// Keypad keys that would currently be rejected, to show them disabled
+	const numpadDisabledKeys = computed(() => KEYPAD_KEYS.filter((key) => !canInput(key)))
 
 	/**
 	 * Remove the last character from numpad display
@@ -162,6 +170,7 @@ export function usePaymentNumpad(options = {}) {
 		// State
 		numpadDisplay,
 		numpadValue,
+		numpadDisabledKeys,
 
 		// Actions
 		numpadInput,

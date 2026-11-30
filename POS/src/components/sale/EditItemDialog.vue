@@ -89,6 +89,7 @@
 
 					<NumericKeypad
 						v-if="activeTab"
+						:disabled-keys="disabledKeys"
 						@press="press"
 						@backspace="backspace"
 						@clear="buffer = ''"
@@ -124,7 +125,7 @@ import NumericKeypad from "@/components/common/NumericKeypad.vue"
 import { useToast } from "@/composables/useToast"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { getCurrencySymbol, roundCurrency } from "@/utils/currency"
-import { appendDecimalKey } from "@/utils/keypadInput"
+import { appendDecimalKey, rejectedDecimalKeys } from "@/utils/keypadInput"
 import { FeatherIcon } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 
@@ -245,11 +246,17 @@ function isDiscountAllowed(percent) {
 	return settingsStore.validateDiscount(percent)
 }
 
+const keyOptions = computed(() => ({
+	max: activeTab.value === "discount" ? 100 : undefined,
+	currencyAmountsOnly: activeTab.value === "rate",
+}))
+
+const disabledKeys = computed(() =>
+	rejectedDecimalKeys(buffer.value ?? "", keyOptions.value),
+)
+
 function press(key) {
-	const next = appendDecimalKey(buffer.value ?? "", key, {
-		max: activeTab.value === "discount" ? 100 : undefined,
-		currencyAmountsOnly: activeTab.value === "rate",
-	})
+	const next = appendDecimalKey(buffer.value ?? "", key, keyOptions.value)
 	if (next !== null) buffer.value = next
 }
 

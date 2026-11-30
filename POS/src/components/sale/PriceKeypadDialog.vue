@@ -29,6 +29,7 @@
 					</div>
 
 					<NumericKeypad
+						:disabled-keys="disabledKeys"
 						@press="press"
 						@backspace="backspace"
 						@clear="buffer = ''"
@@ -53,7 +54,7 @@
 
 <script setup>
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
-import { appendDecimalKey } from "@/utils/keypadInput"
+import { appendDecimalKey, rejectedDecimalKeys } from "@/utils/keypadInput"
 import { FeatherIcon } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 
@@ -81,8 +82,11 @@ const price = computed(() => Number.parseFloat(buffer.value) || 0)
 
 const canConfirm = computed(() => price.value > 0)
 
+const KEY_OPTIONS = { currencyAmountsOnly: true }
+const disabledKeys = computed(() => rejectedDecimalKeys(buffer.value, KEY_OPTIONS))
+
 function press(key) {
-	const next = appendDecimalKey(buffer.value, key, { currencyAmountsOnly: true })
+	const next = appendDecimalKey(buffer.value, key, KEY_OPTIONS)
 	if (next !== null) buffer.value = next
 }
 

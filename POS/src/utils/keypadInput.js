@@ -1,3 +1,17 @@
+export const KEYPAD_KEYS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."]
+
+/**
+ * Keys `appendDecimalKey` would reject for the given buffer and options,
+ * so the keypad can show them disabled.
+ *
+ * @param {string} current - Current buffer
+ * @param {Parameters<typeof appendDecimalKey>[2]} [options]
+ * @returns {string[]}
+ */
+export function rejectedDecimalKeys(current, options) {
+	return KEYPAD_KEYS.filter((key) => appendDecimalKey(current, key, options) === null)
+}
+
 /**
  * Append a keypad key to a decimal input buffer.
  *

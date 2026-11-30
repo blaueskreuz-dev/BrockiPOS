@@ -723,6 +723,7 @@
 
 						<NumericKeypad
 							:decimal="!isEurMode"
+							:disabled-keys="numpadDisabledKeys"
 							@press="numpadInput"
 							@backspace="numpadBackspace"
 							@clear="numpadClear"
@@ -974,6 +975,7 @@ function handleNumpadEnter(value) {
 const {
 	numpadDisplay,
 	numpadValue,
+	numpadDisabledKeys,
 	numpadInput,
 	numpadBackspace,
 	numpadClear,

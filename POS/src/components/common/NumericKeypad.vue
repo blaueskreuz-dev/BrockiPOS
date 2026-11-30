@@ -6,7 +6,8 @@
 			:key="key.value"
 			type="button"
 			:style="key.style"
-			class="rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-2xl font-semibold text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700 transition-colors duration-75 touch-manipulation"
+			:disabled="disabledKeys.includes(key.value)"
+			class="rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-2xl font-semibold text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700 disabled:bg-gray-100 disabled:text-gray-300 disabled:border-gray-200 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 dark:disabled:border-gray-800 transition-colors duration-75 touch-manipulation"
 			@click="emit('press', key.value)"
 		>
 			{{ key.value }}
@@ -46,6 +47,11 @@ const props = defineProps({
 	decimal: {
 		type: Boolean,
 		default: true,
+	},
+	/** Keys shown greyed out and not clickable, e.g. ["1", "."] */
+	disabledKeys: {
+		type: Array,
+		default: () => [],
 	},
 })
 
