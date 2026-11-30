@@ -4,7 +4,8 @@ import { isOffline, getCachedItem } from "@/utils/offline"
 import { useSerialNumberStore } from "@/stores/serialNumber"
 import { CoalescingMutex } from "@/utils/mutex"
 import { logger } from "@/utils/logger"
-import { roundCurrency } from "@/utils/currency"
+import { roundCurrency, roundToSmallestFraction } from "@/utils/currency"
+import { usePOSSettingsStore } from "@/stores/posSettings"
 import { generateUUID } from "@/utils/offline/uuid"
 
 const log = logger.create("Invoice")
@@ -19,6 +20,7 @@ const submitMutex = new CoalescingMutex({
 export function useInvoice() {
 	// Serial Number Store for returning serials when items are removed
 	const serialStore = useSerialNumberStore()
+	const settingsStore = usePOSSettingsStore()
 
 	// State
 	const invoiceItems = ref([])
@@ -179,11 +181,21 @@ export function useInvoice() {
 	const totalDiscount = computed(() =>
 		roundCurrency(_cachedTotalDiscount.value + (additionalDiscount.value || 0)),
 	)
-	const grandTotal = computed(() => {
+	const unroundedGrandTotal = computed(() => {
 		const discount =
 			_cachedTotalDiscount.value + (additionalDiscount.value || 0)
 		return roundCurrency(_cachedSubtotal.value - discount)
 	})
+
+	const grandTotal = computed(() =>
+		settingsStore.disableRoundedTotal
+			? unroundedGrandTotal.value
+			: roundToSmallestFraction(unroundedGrandTotal.value),
+	)
+	
+	const roundingAdjustment = computed(() =>
+		roundCurrency(grandTotal.value - unroundedGrandTotal.value),
+	)
 	const totalPaid = computed(() => _cachedTotalPaid.value)
 
 	const remainingAmount = computed(() => {
@@ -1119,6 +1131,7 @@ export function useInvoice() {
 		totalTax,
 		totalDiscount,
 		grandTotal,
+		roundingAdjustment,
 		totalPaid,
 		remainingAmount,
 		canSubmit,

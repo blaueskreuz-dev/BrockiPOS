@@ -18,6 +18,26 @@ let settings = {
 	number_format: "#,###.##",
 }
 
+// Last smallest currency fraction from the server, so an offline start still
+// rounds like the server will when the invoice syncs
+const FRACTION_STORAGE_KEY = "pos_next_smallest_currency_fraction"
+
+function loadStoredFraction() {
+	try {
+		return Number(localStorage.getItem(FRACTION_STORAGE_KEY)) || 0
+	} catch {
+		return 0
+	}
+}
+
+function storeFraction(value) {
+	try {
+		localStorage.setItem(FRACTION_STORAGE_KEY, String(value))
+	} catch {}
+}
+
+let smallestCurrencyFraction = loadStoredFraction()
+
 /** Initialize settings from bootstrap data */
 export function initPrecision(data) {
 	if (!data) return
@@ -26,6 +46,10 @@ export function initPrecision(data) {
 		float: data.float ?? 3,
 		rounding_method: data.rounding_method || "Banker's Rounding",
 		number_format: data.number_format || "#,###.##",
+	}
+	if (data.smallest_currency_fraction !== undefined) {
+		smallestCurrencyFraction = Number(data.smallest_currency_fraction) || 0
+		storeFraction(smallestCurrencyFraction)
 	}
 	_formatterCache.clear()
 }
@@ -201,6 +225,31 @@ export function round3(value) {
 /** Round using system currency precision */
 export function roundCurrency(value) {
 	return round(value, settings.currency)
+}
+
+export function getSmallestCurrencyFraction() {
+	return smallestCurrencyFraction
+}
+
+function precisionScale() {
+	return 10 ** settings.currency
+}
+
+export function roundToSmallestFraction(value) {
+	const scale = precisionScale()
+	const step = Math.round(smallestCurrencyFraction * scale)
+	if (!step) return round(value, 0)
+	const scaled = Math.round(value * scale)
+	const rest = ((scaled % step) + step) % step
+	return (rest * 2 > step ? scaled + step - rest : scaled - rest) / scale
+}
+
+export function isCurrencyAmount(amount) {
+	const scale = precisionScale()
+	const step = Math.round(smallestCurrencyFraction * scale)
+	const scaled = Number(amount) * scale
+	if (Math.abs(scaled - Math.round(scaled)) > 1e-6) return false
+	return !step || Math.round(scaled) % step === 0
 }
 
 /** Round using system float precision */

@@ -265,6 +265,12 @@
 			<td class="right">-{{ total_discount | money }}</td>
 		</tr>
 		{%- endif %}
+		{%- if rounding_adjustment | abs >= 0.005 %}
+		<tr>
+			<td>Rundungsdifferenz</td>
+			<td class="right">{{ rounding_adjustment | money }}</td>
+		</tr>
+		{%- endif %}
 	</table>
 
 	<div class="gap"></div>

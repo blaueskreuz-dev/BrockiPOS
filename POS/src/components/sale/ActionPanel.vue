@@ -127,6 +127,10 @@
 						<span>{{ __("Tax") }}</span>
 						<span class="text-end">{{ formatCurrency(taxAmount) }}</span>
 					</div>
+					<div v-if="roundingAdjustment !== 0" class="flex items-center justify-between">
+						<span>{{ __("Rounding Adjustment") }}</span>
+						<span class="text-end">{{ formatCurrency(roundingAdjustment) }}</span>
+					</div>
 				</template>
 				<div class="flex items-center justify-between font-bold">
 					<span>{{ __("Grand Total") }}</span>
@@ -174,6 +178,7 @@
 		subtotal: { type: Number, default: 0 },
 		taxAmount: { type: Number, default: 0 },
 		discountAmount: { type: Number, default: 0 },
+		roundingAdjustment: { type: Number, default: 0 },
 		currency: { type: String, default: DEFAULT_CURRENCY }
 	})
 

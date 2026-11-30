@@ -43,6 +43,10 @@
 				<span>{{ __("Discount") }}</span>
 				<span>-{{ state.data.discount }}</span>
 			</div>
+			<div v-if="state.data.rounding" class="flex justify-between">
+				<span>{{ __("Rounding Adjustment") }}</span>
+				<span>{{ state.data.rounding }}</span>
+			</div>
 			<div class="flex justify-between text-[4rem] font-bold">
 				<span>{{ __("Grand Total") }}</span>
 				<span>{{ state.data.grandTotal }}</span>

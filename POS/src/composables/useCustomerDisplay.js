@@ -42,6 +42,7 @@ export function useCustomerDisplayPublisher({ cartStore, currency }) {
 			subtotal: cartStore.subtotal,
 			taxAmount: cartStore.totalTax,
 			discountAmount: cartStore.totalDiscount,
+			roundingAdjustment: cartStore.roundingAdjustment,
 		})
 		return {
 			phase: "cart",
@@ -62,6 +63,8 @@ export function useCustomerDisplayPublisher({ cartStore, currency }) {
 				totalQuantity: formatQuantity(totals.totalQuantity),
 				discount:
 					cartStore.totalDiscount > 0 ? fmt(cartStore.totalDiscount) : "",
+				rounding:
+					cartStore.roundingAdjustment !== 0 ? fmt(cartStore.roundingAdjustment) : "",
 				grandTotal: fmt(totals.displayGrandTotal),
 			},
 		}

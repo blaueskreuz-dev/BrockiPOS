@@ -8,6 +8,7 @@
  * @param {number} params.subtotal - Subtotal
  * @param {number} params.taxAmount - Total tax amount
  * @param {number} params.discountAmount - Total discount amount
+ * @param {number} [params.roundingAdjustment] - Rounding to the smallest currency fraction ("Rundungsdifferenz")
  */
 
 export function computeLineTotal(item) {
@@ -19,6 +20,7 @@ export function computeDisplayTotals({
 	subtotal,
 	taxAmount,
 	discountAmount,
+	roundingAdjustment = 0,
 }) {
 	const totalQuantity = items.reduce((sum, item) => {
 		const freeQty = item.is_free_item ? 0 : item.free_qty || 0
@@ -27,7 +29,8 @@ export function computeDisplayTotals({
 
 	// Prices include tax: show the net subtotal, then add the extracted tax back
 	const displaySubtotal = subtotal - taxAmount
-	const displayGrandTotal = displaySubtotal + taxAmount - discountAmount
+	const displayGrandTotal =
+		displaySubtotal + taxAmount - discountAmount + roundingAdjustment
 
 	return { totalQuantity, displaySubtotal, displayGrandTotal }
 }

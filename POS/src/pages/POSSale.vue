@@ -123,7 +123,8 @@
 					<ActionPanel v-if="uiStore.isDesktop" class="col-start-2 row-start-1 row-span-2 min-w-0"
 						:cart-empty="cartStore.isEmpty" :discount-percentage="cartStore.cartDiscountPercentage"
 						:items="cartStore.invoiceItems" :subtotal="cartStore.subtotal" :tax-amount="cartStore.totalTax"
-						:discount-amount="cartStore.totalDiscount" :currency="shiftStore.profileCurrency"
+						:discount-amount="cartStore.totalDiscount" :rounding-adjustment="cartStore.roundingAdjustment"
+						:currency="shiftStore.profileCurrency"
 						@clear-cart="handleClearCart" @save-draft="handleSaveDraft" @show-drafts="openDraftDialog"
 						@show-discount="uiStore.showCartDiscountDialog = true"
 						@remove-discount="cartStore.clearCartDiscount" @show-return="openReturnDialog"
@@ -185,7 +186,7 @@
 				:allow-write-off="posSettingsStore.allowWriteOffChange" :write-off-limit="shiftStore.writeOffLimit"
 				:customer="cartStore.customer" :company="shiftStore.profileCompany"
 				:additional-discount="cartStore.additionalDiscount" :items="cartStore.invoiceItems"
-				:tax-amount="cartStore.totalTax" :discount-amount="cartStore.totalDiscount"
+				:tax-amount="cartStore.totalTax"
 				:target-doctype="cartStore.targetDoctype" :is-submitting="cartStore.isSubmitting"
 				@payment-completed="handlePaymentCompleted"
 				@update-additional-discount="handleAdditionalDiscountUpdate" />
@@ -1503,6 +1504,7 @@ function buildOfflineReceipt(paymentData) {
 		taxRatesByGroup: cartStore.taxRatesByGroup,
 		payments: cartStore.payments,
 		grandTotal: cartStore.grandTotal,
+		roundingAdjustment: cartStore.roundingAdjustment,
 		changeAmount: paymentData.change_amount,
 		outstandingAmount: paymentData.outstanding_amount,
 		posProfile: shiftStore.profileName,

@@ -29,7 +29,8 @@ const pad = (n) => String(n).padStart(2, "0")
  * @param {Array} params.items - cart items (cartStore.invoiceItems)
  * @param {Object} params.taxRatesByGroup - VAT percent per Item Group
  * @param {Array} params.payments - [{ mode_of_payment, amount }]
- * @param {number} params.grandTotal
+ * @param {number} params.grandTotal - payable (rounded) total
+ * @param {number} [params.roundingAdjustment]
  * @param {number} [params.changeAmount]
  * @param {number} [params.outstandingAmount]
  * @param {string} params.posProfile
@@ -45,6 +46,7 @@ export function buildReceiptContext({
 	taxRatesByGroup,
 	payments,
 	grandTotal,
+	roundingAdjustment = 0,
 	changeAmount = 0,
 	outstandingAmount = 0,
 	posProfile,
@@ -93,6 +95,7 @@ export function buildReceiptContext({
 			minutes: date.getMinutes(),
 		}),
 		grandTotal,
+		roundingAdjustment,
 		payments,
 		changeAmount,
 		outstandingAmount,
@@ -146,7 +149,8 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		taxId,
 		invoiceName: invoice.name,
 		posting: formatServerPosting(invoice.posting_date, invoice.posting_time),
-		grandTotal: invoice.grand_total,
+		grandTotal: invoice.rounded_total || invoice.grand_total,
+		roundingAdjustment: invoice.rounded_total ? invoice.rounding_adjustment || 0 : 0,
 		payments: invoice.payments,
 		changeAmount: invoice.change_amount,
 		outstandingAmount: invoice.outstanding_amount,
@@ -200,7 +204,8 @@ function assembleContext(lines, meta) {
 		posting_time: meta.posting.time,
 		items: lines,
 		total_gross: totalGross,
-		total_discount: round2(totalGross - meta.grandTotal),
+		total_discount: round2(totalGross - (meta.grandTotal - (meta.roundingAdjustment || 0))),
+		rounding_adjustment: meta.roundingAdjustment || 0,
 		grand_total: meta.grandTotal,
 		payments: (meta.payments || []).map((p) => ({
 			mode_of_payment: p.mode_of_payment,

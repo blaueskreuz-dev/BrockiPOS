@@ -426,11 +426,6 @@
 										<span class="text-lg font-semibold text-gray-900">{{ __('Total') }}</span>
 										<span class="text-2xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(grandTotal) }}</span>
 									</div>
-									<!-- Discount applied (only when there is one) -->
-									<div v-if="discountAmount > 0" class="flex items-baseline justify-between gap-2 text-sm text-gray-500">
-										<span>{{ __('Discount') }}</span>
-										<span class="tabular-nums">-{{ formatDisplay(discountAmount) }}</span>
-									</div>
 									<!-- EUR mode: rate used and the CHF total -->
 									<div v-if="isEurMode" class="flex items-baseline justify-between gap-2 text-sm text-gray-500">
 										<span>{{ formatRate(eurRate) }}</span>
@@ -609,7 +604,7 @@
 										:inputmode="isEurMode ? 'numeric' : 'decimal'"
 										:placeholder="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod) ? __('Exact amount only') : __('Custom')"
 										min="0"
-										:step="isEurMode ? 5 : 0.05"
+										:step="isEurMode ? 5 : getSmallestCurrencyFraction() || 0.01"
 										:disabled="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)"
 										:class="[
 											'w-full border rounded focus:outline-none font-semibold',
@@ -780,12 +775,13 @@ import {
 	DEFAULT_CURRENCY,
 	formatCurrency as formatCurrencyUtil,
 	getCurrencySymbol,
+	isCurrencyAmount,
 	roundCurrency,
+	getSmallestCurrencyFraction,
 } from "@/utils/currency"
 import { offlineWorker } from "@/utils/offline/workerClient"
 import { logger } from "@/utils/logger"
 import { openCashDrawer } from "@/utils/qzTray"
-import { isCurrencyAmount } from "@/utils/keypadInput"
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
 import { Dialog, FeatherIcon, createResource } from "frappe-ui"
 import { computed, ref, watch, nextTick } from "vue"
@@ -839,10 +835,6 @@ const props = defineProps({
 		default: () => [],
 	},
 	taxAmount: {
-		type: Number,
-		default: 0,
-	},
-	discountAmount: {
 		type: Number,
 		default: 0,
 	},
@@ -1943,7 +1935,7 @@ function addCustomPayment(method, amount) {
 		foreignAmount = amt
 		amt = eurToChf(amt)
 	} else if (!isCurrencyAmount(amt) && roundCurrency(amt) !== roundCurrency(remainingAmount.value)) {
-		showWarning(__("Franc amounts must be in steps of 0.05"))
+		showWarning(__("Franc amounts must be in steps of {0}", [getSmallestCurrencyFraction().toFixed(2)]))
 		return
 	}
 

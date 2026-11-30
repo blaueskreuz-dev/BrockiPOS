@@ -1,4 +1,8 @@
-export const KEYPAD_KEYS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "."]
+import { isCurrencyAmount } from "@/utils/currency"
+
+const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+
+export const KEYPAD_KEYS = [...DIGITS, "."]
 
 /**
  * Keys `appendDecimalKey` would reject for the given buffer and options,
@@ -46,17 +50,16 @@ export function appendDecimalKey(
 }
 
 /**
+ * Whether a decimal digit can still lead to a multiple of the smallest
+ * currency fraction once the remaining decimals are typed
+ * (with 0.05: second decimal only 0 or 5).
+ *
  * @param {string} decimals - Decimals typed so far (without the point)
  * @param {string} key - Digit about to be appended
  */
 export function isCurrencyAmountDigit(decimals, key) {
-	return decimals.length !== 1 || key === "0" || key === "5"
-}
-
-// This applies to francs only for now, Euro overrides it because it is the exception
-// there is no plan yet to support more currencies in the future so a simple solution like this
-// works fine here
-export function isCurrencyAmount(amount) {
-	const steps = Number(amount) * 20
-	return Math.abs(steps - Math.round(steps)) < 1e-6
+	const typed = decimals + key
+	if (typed.length > 2) return false
+	if (typed.length === 2) return isCurrencyAmount(`0.${typed}`)
+	return DIGITS.some((next) => isCurrencyAmount(`0.${typed}${next}`))
 }

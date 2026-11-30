@@ -27,6 +27,7 @@ Performance: ~300-500ms faster than multiple API calls
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 from frappe.query_builder import DocType
 from frappe.query_builder.functions import Coalesce
 
@@ -103,6 +104,10 @@ def get_initial_data():
 		"ignore_pricing_rule": pos_profile.ignore_pricing_rule or 0,
 	}
 
+	result["precision"]["smallest_currency_fraction"] = _get_smallest_currency_fraction(
+		pos_profile.currency
+	)
+
 	result["pos_settings"] = _get_pos_settings(pos_profile)
 	result["payment_methods"] = _get_payment_methods(pos_profile_name)
 
@@ -124,6 +129,17 @@ def _get_user_language():
 	return (lang or "en").lower()
 
 
+def _get_smallest_currency_fraction(currency):
+	"""
+	The Currency's "Smallest Currency Fraction Value", which ERPNext rounds
+	invoice totals with. The frontend uses it for the cart total, keypads and
+	payment checks so they match the server-side rounded total.
+	"""
+	if not currency:
+		return 0
+	return flt(frappe.db.get_value("Currency", currency, "smallest_currency_fraction_value"))
+
+
 def _get_precision_settings():
 	"""
 	Get precision and formatting settings from System Settings.
@@ -137,6 +153,7 @@ def _get_precision_settings():
 			float: int - Decimal places for rates/quantities (default: 3)
 			rounding_method: str - "Banker's Rounding" or "Commercial Rounding"
 			number_format: str - Number format pattern (e.g., "#,###.##")
+			smallest_currency_fraction: float - Smallest coin of the default currency, 0 when not set
 		}
 	"""
 	settings = frappe.db.get_value(
@@ -151,6 +168,9 @@ def _get_precision_settings():
 		"float": int(settings.float_precision) if settings.float_precision else 3,
 		"rounding_method": settings.rounding_method,
 		"number_format": settings.number_format,
+		"smallest_currency_fraction": _get_smallest_currency_fraction(
+			frappe.db.get_single_value("Global Defaults", "default_currency")
+		),
 	}
 
 
