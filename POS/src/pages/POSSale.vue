@@ -244,7 +244,7 @@
 			<!-- Invoice History Dialog -->
 			<InvoiceHistoryDialog v-model="uiStore.showHistoryDialog" :pos-profile="shiftStore.profileName"
 				:pos-opening-shift="shiftStore.currentShift?.name" :currency="shiftStore.profileCurrency"
-				@view-invoice="handleViewInvoice" @print-invoice="handlePrintInvoice"
+				@view-invoice="handleViewInvoice" @print-invoice="handleReprintInvoice"
 				@return-created="handleReturnCreated" />
 
 			<!-- Offline Invoices Dialog -->
@@ -275,13 +275,13 @@
 			<InvoiceManagement v-model="showInvoiceManagement" :pos-profile="shiftStore.profileName"
 				:currency="shiftStore.profileCurrency" :history-invoices="invoiceHistoryData"
 				:draft-invoices="draftsStore.drafts" @view-invoice="handleViewInvoice"
-				@print-invoice="handlePrintInvoice" @load-draft="handleLoadDraftFromManagement"
+				@print-invoice="handleReprintInvoice" @load-draft="handleLoadDraftFromManagement"
 				@delete-draft="handleDeleteDraft" @refresh-history="loadInvoiceHistoryData" />
 
 			<!-- Invoice Detail Dialog -->
 			<InvoiceDetailDialog v-model="showInvoiceDetail" :invoice-name="selectedInvoiceForView"
 				:pos-profile="shiftStore.profileName" :currency="shiftStore.profileCurrency"
-				@print-invoice="handlePrintInvoice" />
+				@print-invoice="handleReprintInvoice" />
 
 			<!-- Clear Cart Confirmation Dialog -->
 			<Dialog disable-outside-click-to-close v-model="uiStore.showClearCartDialog" :options="{ size: 'md' }">
@@ -2179,29 +2179,32 @@ function handleViewInvoice(invoice) {
 
 const lastOfflineReceipt = ref(null);
 
-async function printLastOfflineReceipt() {
+async function printLastOfflineReceipt({ reprint = false } = {}) {
 	if (!lastOfflineReceipt.value) {
 		showWarning(__("No invoice to reprint"));
 		return;
 	}
-	const result = await printReceipt(
-		lastOfflineReceipt.value,
+	await printReceipt(
+		{ ...lastOfflineReceipt.value, reprint },
 		{ silent: posSettingsStore.silentPrint }
 	);
 }
 
-// Centralized print handler
-async function handlePrintInvoice(invoiceData) {
+async function handlePrintInvoice(invoiceData, { reprint = false } = {}) {
 	// Offline sales have no server document yet, print the local receipt
 	if (invoiceData?.name?.startsWith("OFFLINE-")) {
-		await printLastOfflineReceipt();
+		await printLastOfflineReceipt({ reprint });
 	} else {
-		await printServerInvoice(invoiceData);
+		await printServerInvoice(invoiceData, { reprint });
 	}
 }
 
+function handleReprintInvoice(invoiceData) {
+	return handlePrintInvoice(invoiceData, { reprint: true });
+}
+
 // Print a submitted invoice: load it from the server and render the receipt locally
-async function printServerInvoice(invoiceData) {
+async function printServerInvoice(invoiceData, { reprint = false } = {}) {
 	try {
 		const invoice = await call("pos_next.api.invoices.get_invoice", {
 			invoice_name: invoiceData.name,
@@ -2210,6 +2213,7 @@ async function printServerInvoice(invoiceData) {
 			address: shiftStore.profileAddress,
 			taxId: shiftStore.companyTaxId,
 		});
+		context.reprint = reprint;
 		await printReceipt(context, { silent: posSettingsStore.silentPrint });
 	} catch (error) {
 		log.error("Error printing invoice:", error);
@@ -2233,7 +2237,7 @@ async function handleReprintLastInvoice() {
 // Reprint the locally rendered receipt, if the last sale was made offline
 async function reprintLastOfflineInvoice() {
 	if (uiStore.lastInvoiceName?.startsWith("OFFLINE-") && lastOfflineReceipt.value) {
-		await printLastOfflineReceipt();
+		await printLastOfflineReceipt({ reprint: true });
 	} else {
 		showWarning(__("Reprint is not available while offline"));
 	}
@@ -2264,7 +2268,7 @@ async function reprintLastServerInvoice() {
 		return;
 	}
 
-	await handlePrintInvoice({ name });
+	await handleReprintInvoice({ name });
 }
 
 // Note: handleLoadDraft already exists above, will delegate to it
