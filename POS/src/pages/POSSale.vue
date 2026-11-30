@@ -302,7 +302,7 @@
 							<button type="button"
 								class="h-20 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
 								@click="confirmClearCart">
-								{{ __("Clear All") }}
+								{{ __("Clear All", null, "cart") }}
 							</button>
 						</div>
 					</div>

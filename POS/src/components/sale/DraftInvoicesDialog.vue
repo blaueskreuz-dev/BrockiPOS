@@ -24,9 +24,6 @@
 					<p class="text-lg font-semibold text-gray-900 dark:text-gray-100">
 						{{ __('No draft invoices') }}
 					</p>
-					<p class="text-base text-gray-500 mt-1">
-						{{ __('Save invoices as drafts to continue later') }}
-					</p>
 				</div>
 
 				<!-- Drafts table (same look as the invoice history dialog) -->

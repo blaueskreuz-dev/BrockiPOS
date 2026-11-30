@@ -42,7 +42,7 @@
 								@click="confirm"
 							>
 								<FeatherIcon name="check" class="w-7 h-7" />
-								{{ __('Add') }}
+								{{ __('Add', null, 'keypad') }}
 							</button>
 						</template>
 					</NumericKeypad>

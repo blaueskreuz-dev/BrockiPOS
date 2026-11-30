@@ -27,7 +27,7 @@
 				@click="emit('show-discount')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Discount") }}
+					{{ __("Discount", null, "cart") }}
 				</span>
 			</button>
 			<button
@@ -77,7 +77,7 @@
 				@click="emit('save-draft')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Hold", null, "order") }}
+					{{ __("Hold", null, "cart") }}
 				</span>
 			</button>
 			<button
@@ -86,7 +86,7 @@
 				@click="emit('show-drafts')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Drafts") }}
+					{{ __("Drafts", null, "cart") }}
 				</span>
 			</button>
 			<button
@@ -95,7 +95,7 @@
 				@click="emit('show-return')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Return") }}
+					{{ __("Return", null, "cart") }}
 				</span>
 			</button>
 			<button
