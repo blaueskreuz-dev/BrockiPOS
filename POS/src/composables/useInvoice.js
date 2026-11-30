@@ -17,6 +17,18 @@ const submitMutex = new CoalescingMutex({
 	name: "InvoiceSubmit",
 })
 
+// Unit price of a line before discounts
+function lineRate(item) {
+	return item.is_rate_manually_edited === 1
+		? item.rate
+		: item.price_list_rate || item.rate
+}
+
+// Total line amount before discounts are applied
+function lineBaseAmount(item) {
+	return roundCurrency(item.quantity * roundCurrency(lineRate(item)))
+}
+
 export function useInvoice() {
 	// Serial Number Store for returning serials when items are removed
 	const serialStore = useSerialNumberStore()
@@ -177,6 +189,18 @@ export function useInvoice() {
 	// ========================================================================
 	// Use roundCurrency for monetary totals to match ERPNext's currency precision (from System Settings)
 	const subtotal = computed(() => roundCurrency(_cachedSubtotal.value))
+	const cartDiscountBase = computed(() =>
+		roundCurrency(
+			invoiceItems.value
+				.filter(
+					(item) =>
+						!item.custom_no_cart_discount &&
+						!(item.discount_percentage > 0) &&
+						!(item.discount_amount > 0),
+				)
+				.reduce((sum, item) => sum + lineBaseAmount(item), 0),
+		),
+	)
 	const totalTax = computed(() => roundCurrency(_cachedTotalTax.value))
 	const totalDiscount = computed(() =>
 		roundCurrency(_cachedTotalDiscount.value + (additionalDiscount.value || 0)),
@@ -247,6 +271,8 @@ export function useInvoice() {
 			// Add item_group and brand for offer eligibility checking
 			item_group: item.item_group,
 			brand: item.brand,
+			// Item is excluded from discounts
+			custom_no_cart_discount: item.custom_no_cart_discount,
 			// Resolved barcode flag - prevents editing qty/uom/rate for weighted/priced barcodes
 			is_resolved_barcode: item.is_resolved_barcode || false,
 			// Stock validation fields — needed for qty increase checks in cart
@@ -260,11 +286,7 @@ export function useInvoice() {
 		recalculateItem(newItem)
 
 		// Update cache incrementally (add new item values)
-		// Use rounded price_list_rate for subtotal to match ERPNext
-		const priceListRate = newItem.price_list_rate || newItem.rate
-		_cachedSubtotal.value += roundCurrency(
-			newItem.quantity * roundCurrency(priceListRate),
-		)
+		_cachedSubtotal.value += lineBaseAmount(newItem)
 		_cachedTotalTax.value += newItem.tax_amount || 0
 		_cachedTotalDiscount.value += newItem.discount_amount || 0
 	}
@@ -278,12 +300,7 @@ export function useInvoice() {
 
 		if (itemToRemove) {
 			// Update cache incrementally (subtract removed item values)
-			// Use effective rate (manually edited rate or price_list_rate)
-			const isManuallyEdited = itemToRemove.is_rate_manually_edited === 1
-			const effectiveRate = isManuallyEdited ? itemToRemove.rate : (itemToRemove.price_list_rate || itemToRemove.rate)
-			_cachedSubtotal.value -= roundCurrency(
-				itemToRemove.quantity * roundCurrency(effectiveRate),
-			)
+			_cachedSubtotal.value -= lineBaseAmount(itemToRemove)
 			_cachedTotalTax.value -= itemToRemove.tax_amount || 0
 			_cachedTotalDiscount.value -= itemToRemove.discount_amount || 0
 
@@ -306,12 +323,7 @@ export function useInvoice() {
 
 		if (item) {
 			// Store old values before update for incremental cache adjustment
-			// Use effective rate (manually edited rate or price_list_rate)
-			const isManuallyEdited = item.is_rate_manually_edited === 1
-			const effectiveRate = isManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-			const oldAmount = roundCurrency(
-				item.quantity * roundCurrency(effectiveRate),
-			)
+			const oldAmount = lineBaseAmount(item)
 			const oldTax = item.tax_amount || 0
 			const oldDiscount = item.discount_amount || 0
 			const oldQuantity = item.quantity
@@ -340,9 +352,7 @@ export function useInvoice() {
 			recalculateItem(item)
 
 			// Update cache incrementally (new values - old values)
-			// Use effective rate for manually edited items
-			_cachedSubtotal.value +=
-				roundCurrency(item.quantity * roundCurrency(effectiveRate)) - oldAmount
+			_cachedSubtotal.value += lineBaseAmount(item) - oldAmount
 			_cachedTotalTax.value += (item.tax_amount || 0) - oldTax
 			_cachedTotalDiscount.value += (item.discount_amount || 0) - oldDiscount
 		}
@@ -352,12 +362,8 @@ export function useInvoice() {
 		const item = findLine(rowId)
 		if (item) {
 			// Store old values before update for incremental cache adjustment
-			// Use effective rate (manually edited rate or price_list_rate)
-			const wasManuallyEdited = item.is_rate_manually_edited === 1
-			const oldEffectiveRate = wasManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-			const oldAmount = roundCurrency(
-				item.quantity * roundCurrency(oldEffectiveRate),
-			)
+			const oldEffectiveRate = lineRate(item)
+			const oldAmount = lineBaseAmount(item)
 			const oldTax = item.tax_amount || 0
 			const oldDiscount = item.discount_amount || 0
 
@@ -378,11 +384,7 @@ export function useInvoice() {
 			recalculateItem(item)
 
 			// Update cache incrementally (new values - old values)
-			// Use the new rate for manually edited items
-			const isNowManuallyEdited = item.is_rate_manually_edited === 1
-			const newEffectiveRate = isNowManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-			_cachedSubtotal.value +=
-				roundCurrency(item.quantity * roundCurrency(newEffectiveRate)) - oldAmount
+			_cachedSubtotal.value += lineBaseAmount(item) - oldAmount
 			_cachedTotalTax.value += (item.tax_amount || 0) - oldTax
 			_cachedTotalDiscount.value += (item.discount_amount || 0) - oldDiscount
 		}
@@ -397,12 +399,7 @@ export function useInvoice() {
 			if (validDiscount > 100) validDiscount = 100
 
 			// Store old values before update for incremental cache adjustment
-			// Use effective rate (manually edited rate or price_list_rate)
-			const isManuallyEdited = item.is_rate_manually_edited === 1
-			const effectiveRate = isManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-			const oldAmount = roundCurrency(
-				item.quantity * roundCurrency(effectiveRate),
-			)
+			const oldAmount = lineBaseAmount(item)
 			const oldTax = item.tax_amount || 0
 			const oldDiscount = item.discount_amount || 0
 
@@ -411,9 +408,7 @@ export function useInvoice() {
 			recalculateItem(item)
 
 			// Update cache incrementally (new values - old values)
-			// Use effective rate for manually edited items
-			_cachedSubtotal.value +=
-				roundCurrency(item.quantity * roundCurrency(effectiveRate)) - oldAmount
+			_cachedSubtotal.value += lineBaseAmount(item) - oldAmount
 			_cachedTotalTax.value += (item.tax_amount || 0) - oldTax
 			_cachedTotalDiscount.value += (item.discount_amount || 0) - oldDiscount
 		}
@@ -525,12 +520,7 @@ export function useInvoice() {
 		_cachedTotalDiscount.value = 0
 
 		for (const item of invoiceItems.value) {
-			// Use manually edited rate if set, otherwise use price_list_rate
-			const isManuallyEdited = item.is_rate_manually_edited === 1
-			const effectiveRate = isManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-			_cachedSubtotal.value += roundCurrency(
-				item.quantity * roundCurrency(effectiveRate),
-			)
+			_cachedSubtotal.value += lineBaseAmount(item)
 			_cachedTotalTax.value += item.tax_amount || 0
 			_cachedTotalDiscount.value += item.discount_amount || 0
 		}
@@ -567,9 +557,8 @@ export function useInvoice() {
 		// Determine the base unit price
 		// If rate was manually edited, use the edited rate; otherwise use price_list_rate
 		const isManuallyEdited = item.is_rate_manually_edited === 1
-		const effectiveRate = isManuallyEdited ? item.rate : (item.price_list_rate || item.rate)
-		const roundedRate = roundCurrency(effectiveRate)
-		const baseAmount = roundCurrency(item.quantity * roundedRate)
+		const effectiveRate = lineRate(item)
+		const baseAmount = lineBaseAmount(item)
 
 		// Calculate discount from either percentage or fixed amount
 		let discountAmount = 0
@@ -1128,6 +1117,7 @@ export function useInvoice() {
 
 		// Computed
 		subtotal,
+		cartDiscountBase,
 		totalTax,
 		totalDiscount,
 		grandTotal,

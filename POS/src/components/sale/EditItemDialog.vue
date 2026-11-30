@@ -172,7 +172,11 @@ const hasPricingRules = computed(
 const canEditRate = computed(
 	() => settingsStore.allowUserToEditRate && !hasPricingRules.value,
 )
-const canEditDiscount = computed(() => settingsStore.allowItemDiscount)
+const canEditDiscount = computed(
+	() =>
+		settingsStore.allowItemDiscount &&
+		!localItem.value?.custom_no_cart_discount,
+)
 
 const tabs = computed(() =>
 	[

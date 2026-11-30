@@ -85,6 +85,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		invoiceItems,
 		customer,
 		subtotal,
+		cartDiscountBase,
 		totalTax,
 		totalDiscount,
 		grandTotal,
@@ -311,7 +312,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	function setCartDiscountPercentage(percentage) {
 		cartDiscountPercentage.value = percentage
-		applyDiscount({ percentage })
+		applyDiscount({ percentage, base_amount: cartDiscountBase.value })
 	}
 
 	function clearCartDiscount() {
@@ -326,13 +327,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	// IMO this option is safer than calling the "recalculate" on all methods adding or removing
 	// items, with future development and also many options to change a carts total items/price
 	watch(
-		() => [subtotal.value, invoiceItems.value.length],
-		([, itemCount]) => {
+		() => [cartDiscountBase.value, invoiceItems.value.length],
+		([base, itemCount]) => {
 			if (!cartDiscountPercentage.value) return
 			if (itemCount === 0) {
 				clearCartDiscount()
 			} else {
-				applyDiscount({ percentage: cartDiscountPercentage.value })
+				applyDiscount({ percentage: cartDiscountPercentage.value, base_amount: base })
 			}
 		},
 	)
