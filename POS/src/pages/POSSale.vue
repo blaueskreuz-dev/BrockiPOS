@@ -280,8 +280,7 @@
 
 			<!-- Invoice Detail Dialog -->
 			<InvoiceDetailDialog v-model="showInvoiceDetail" :invoice-name="selectedInvoiceForView"
-				:pos-profile="shiftStore.profileName" :currency="shiftStore.profileCurrency"
-				@print-invoice="handleReprintInvoice" />
+				:pos-profile="shiftStore.profileName" :currency="shiftStore.profileCurrency" />
 
 			<!-- Clear Cart Confirmation Dialog -->
 			<Dialog disable-outside-click-to-close v-model="uiStore.showClearCartDialog" :options="{ size: 'md' }">
