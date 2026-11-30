@@ -25,6 +25,7 @@ ITEM_RESULT_FIELDS = [
 	"has_variants",
 	"variant_of",
 	"custom_company",
+	"custom_no_cart_discount",
 	"disabled",
 ]
 
@@ -257,7 +258,7 @@ def get_item_detail(item, doc=None, warehouse=None, price_list=None, company=Non
 	item_data = frappe.db.get_value(
 		"Item",
 		item_code,
-		["max_discount", "item_group", "brand", "stock_uom"],
+		["max_discount", "custom_no_cart_discount", "item_group", "brand", "stock_uom"],
 		as_dict=True
 	) or {}
 
@@ -282,6 +283,7 @@ def get_item_detail(item, doc=None, warehouse=None, price_list=None, company=Non
 		res["actual_qty"] = get_stock_availability(item_code, warehouse)
 
 	res["max_discount"] = item_data.get("max_discount")
+	res["custom_no_cart_discount"] = item_data.get("custom_no_cart_discount")
 	res["batch_no_data"] = batch_no_data
 	res["serial_no_data"] = serial_no_data
 	res["item_group"] = item_data.get("item_group")
@@ -533,6 +535,7 @@ def get_item_variants(template_item, pos_profile):
 				Item.item_group,
 				Item.brand,
 				Item.custom_company,
+				Item.custom_no_cart_discount,
 				Item.variant_of,
 			)
 			.where(Item.variant_of == template_item)
