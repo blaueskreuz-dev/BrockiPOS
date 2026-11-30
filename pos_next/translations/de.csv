@@ -1453,3 +1453,6 @@
 "{0}d {1}h","{0}T {1}h",""
 "Opened","Eröffnet",""
 "Welcome to Brocki POS","Willkommen bei Brocki POS",""
+"No exchange rate","Kein Wechselkurs",""
+"No EUR exchange rate available","Kein EUR-Wechselkurs verfügbar",""
+"Euros are accepted in notes only","Euro werden nur als Noten angenommen",""

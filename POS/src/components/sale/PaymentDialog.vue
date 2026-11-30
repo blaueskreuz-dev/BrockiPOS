@@ -610,10 +610,10 @@
 									<input
 										v-model="mobileCustomAmount"
 										type="number"
-										inputmode="decimal"
+										:inputmode="isEurMode ? 'numeric' : 'decimal'"
 										:placeholder="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod) ? __('Exact amount only') : __('Custom')"
 										min="0"
-										step="0.01"
+										:step="isEurMode ? 5 : 0.01"
 										:disabled="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)"
 										:class="[
 											'w-full border rounded focus:outline-none font-semibold',
@@ -659,7 +659,7 @@
 										mobileButtonSize.height, mobileButtonSize.text, mobileButtonSize.gap
 									]"
 								>
-									<span class="truncate">{{ formatDisplay(remainingAmount) }}</span>
+									<span class="truncate">{{ remainingInputDisplay }}</span>
 								</button>
 								<!-- Pay on Account Button -->
 								<button
@@ -690,7 +690,7 @@
 									mobileButtonSize.height, mobileButtonSize.text, mobileButtonSize.gap
 								]"
 							>
-								<span>{{ __('Pay') }} {{ formatDisplay(remainingAmount) }}</span>
+								<span>{{ __('Pay') }} {{ remainingInputDisplay }}</span>
 							</button>
 
 							<!-- Complete Payment Button -->
@@ -726,6 +726,7 @@
 						</div>
 
 						<NumericKeypad
+							:decimal="!isEurMode"
 							@press="numpadInput"
 							@backspace="numpadBackspace"
 							@clear="numpadClear"
@@ -993,6 +994,7 @@ const {
 } = usePaymentNumpad({
 	isEnabled: computed(() => props.modelValue), // Only enabled when dialog is open
 	onEnter: handleNumpadEnter,
+	allowDecimal: () => !isEurMode.value,
 })
 
 // Mobile custom amount state
@@ -1453,6 +1455,16 @@ function isEurMethod(method) {
 // EUR mode: a EUR method is selected and we have a rate to convert with
 const isEurMode = computed(() => isEurMethod(lastSelectedMethod.value) && eurRate.value > 0)
 const inputCurrency = computed(() => (isEurMode.value ? "EUR" : props.currency))
+
+// Any change of payment method clears the typed amount
+watch(
+	() => lastSelectedMethod.value?.mode_of_payment,
+	() => {
+		numpadClear()
+		mobileCustomAmount.value = ""
+	},
+)
+
 const inputCurrencySymbol = computed(() => getCurrencySymbol(inputCurrency.value))
 
 // Format a company-currency amount in the currently selected input currency
@@ -1476,9 +1488,25 @@ function eurToChf(eur) {
 	return roundCurrency(eur * eurRate.value)
 }
 
-// Remaining amount expressed in the selected input currency
+const EUR_SMALLEST_NOTE = 5
+
+function isWholeEurNotes(eur) {
+	const notes = eur / EUR_SMALLEST_NOTE
+	return Math.abs(notes - Math.round(notes)) < 1e-9
+}
+
+function roundUpToEurNotes(eur) {
+	return Math.ceil(roundCurrency(eur) / EUR_SMALLEST_NOTE) * EUR_SMALLEST_NOTE
+}
+
 const remainingInInputCurrency = computed(() =>
-	isEurMode.value ? chfToEur(remainingAmount.value) : remainingAmount.value,
+	isEurMode.value ? roundUpToEurNotes(chfToEur(remainingAmount.value)) : remainingAmount.value,
+)
+
+const remainingInputDisplay = computed(() =>
+	isEurMode.value
+		? formatCurrencyUtil(remainingInInputCurrency.value, "EUR")
+		: formatCurrency(remainingAmount.value),
 )
 
 function formatRate(rate) {
@@ -2039,7 +2067,9 @@ function quickAddPayment(method) {
 			showWarning(__("No EUR exchange rate available"))
 			return
 		}
-		_upsertPaymentEntry(method, roundCurrency(amt), chfToEur(amt))
+		// Notes only: round the euros up, the overpayment comes back as CHF change
+		const eur = roundUpToEurNotes(chfToEur(amt))
+		_upsertPaymentEntry(method, eurToChf(eur), eur)
 	} else {
 		_upsertPaymentEntry(method, roundCurrency(amt))
 	}
@@ -2094,6 +2124,10 @@ function addCustomPayment(method, amount) {
 	if (isEurMethod(method)) {
 		if (!(eurRate.value > 0)) {
 			showWarning(__("No EUR exchange rate available"))
+			return
+		}
+		if (!isWholeEurNotes(amt)) {
+			showWarning(__("Euros are accepted in notes only"))
 			return
 		}
 		foreignAmount = amt

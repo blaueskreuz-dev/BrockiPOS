@@ -3,7 +3,7 @@
  * Handles numeric keypad state, input, and keyboard support for payment dialog
  */
 
-import { ref, computed, onMounted, onUnmounted } from "vue"
+import { ref, computed, unref, onMounted, onUnmounted } from "vue"
 
 export function usePaymentNumpad(options = {}) {
 	const numpadDisplay = ref("")
@@ -18,6 +18,11 @@ export function usePaymentNumpad(options = {}) {
 	 * @param {string} char - Character to add ('0'-'9', '.', '00')
 	 */
 	function numpadInput(char) {
+		// Whole amounts only (e.g. euros, which are taken as notes)
+		if (char === "." && !isDecimalAllowed()) {
+			return
+		}
+
 		// Prevent multiple decimal points
 		if (char === "." && numpadDisplay.value.includes(".")) {
 			return
@@ -71,6 +76,11 @@ export function usePaymentNumpad(options = {}) {
 		isEnabled = ref(true),
 		onEnter = null,
 	} = options
+
+	function isDecimalAllowed() {
+		const { allowDecimal = true } = options
+		return typeof allowDecimal === "function" ? allowDecimal() : unref(allowDecimal)
+	}
 
 	/**
 	 * Handle keyboard input for physical keyboard support
