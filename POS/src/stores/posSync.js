@@ -60,7 +60,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	// TOAST NOTIFICATIONS
 	// =========================================================================
 
-	const { showSuccess, showError, showWarning } = useToast()
+	const { showSuccess, showWarning } = useToast()
 
 	// =========================================================================
 	// OFFLINE STATE SUBSCRIPTION
@@ -142,15 +142,6 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	}
 
 	/**
-	 * Delete a pending invoice by ID
-	 * @param {string} id - Invoice ID to delete
-	 */
-	async function deletePending(id) {
-		await offlineWorker.deleteOfflineInvoice(id)
-		await updatePendingCount()
-	}
-
-	/**
 	 * Cache items and customers for offline use
 	 * @param {Array} items - Items to cache
 	 * @param {Array} customers - Customers to cache
@@ -202,21 +193,6 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		}
 	}
 
-	/**
-	 * Delete an offline invoice by ID with user feedback
-	 * @param {string} invoiceId - Invoice ID to delete
-	 */
-	async function deleteOfflineInvoice(invoiceId) {
-		try {
-			await deletePending(invoiceId)
-			await loadPendingInvoices()
-			showSuccess(__("Offline invoice deleted successfully"))
-		} catch (error) {
-			log.error('Failed to delete offline invoice', error)
-			showError(error.message || __("Failed to delete offline invoice"))
-			throw error
-		}
-	}
 
 	/**
 	 * Sync all pending invoices with user feedback
@@ -413,9 +389,9 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		hasPendingInvoices,
 
 		// Actions
+		updatePendingCount,
 		saveInvoiceOffline,
 		loadPendingInvoices,
-		deleteOfflineInvoice,
 		syncAllPending,
 		preloadDataForOffline,
 		checkOfflineCacheAvailability,

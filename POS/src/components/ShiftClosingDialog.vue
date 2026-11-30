@@ -17,8 +17,14 @@
           </button>
         </div>
 
+        <!-- Blocked: offline or unsynced offline invoices would be missing from the shift totals -->
+        <div v-if="closeBlockedReason" class="mb-5 rounded-xl bg-gray-50 dark:bg-gray-800 px-4 py-4">
+          <p class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ __('Shift cannot be closed') }}</p>
+          <p class="text-base text-gray-700 dark:text-gray-300 mt-1">{{ closeBlockedReason }}</p>
+        </div>
+
         <!-- Loading -->
-        <div v-if="closingDataResource.loading" class="py-12 flex flex-col items-center gap-3">
+        <div v-else-if="closingDataResource.loading" class="py-12 flex flex-col items-center gap-3">
           <div class="animate-spin rounded-full h-10 w-10 border-b-4 border-primary"></div>
           <p class="text-base text-gray-500 dark:text-gray-400">{{ __('Loading shift data...') }}</p>
         </div>
@@ -56,7 +62,7 @@
         </template>
 
         <!-- Error (load or submit) -->
-        <div v-if="errorMessage" class="mb-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-4 py-3">
+        <div v-if="errorMessage && !closeBlockedReason" class="mb-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-4 py-3">
           <p class="text-base font-semibold text-red-800 dark:text-red-300">
             {{ closingData ? __('Error Closing Shift') : __('Failed to Load Shift Data') }}
           </p>
@@ -76,7 +82,7 @@
           <button
             type="button"
             class="h-16 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-lg font-bold flex items-center justify-center gap-2 disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 transition-colors duration-75 touch-manipulation"
-            :disabled="!closingData || submitResource.loading"
+            :disabled="!closingData || !!closeBlockedReason || submitResource.loading"
             @click="submitClosing"
           >
             <div v-if="submitResource.loading" class="animate-spin rounded-full h-5 w-5 border-2 border-white/40 border-t-white"></div>
@@ -94,6 +100,7 @@ import { Dialog, FeatherIcon } from "frappe-ui"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useShift, shiftState } from "../composables/useShift"
 import { usePOSShiftStore } from "../stores/posShift"
+import { usePOSSyncStore } from "../stores/posSync"
 
 const props = defineProps({
 	modelValue: {
@@ -116,6 +123,19 @@ const open = computed({
 
 const { getClosingShiftData, submitClosingShift } = useShift()
 const shiftStore = usePOSShiftStore()
+const syncStore = usePOSSyncStore()
+
+const closeBlockedReason = computed(() => {
+	if (syncStore.isOffline) {
+		return __("You are offline. Reconnect to close the shift.")
+	}
+	if (syncStore.pendingInvoicesCount > 0) {
+		return __("{0} offline invoice(s) not yet synced. Sync them before closing the shift.", [
+			syncStore.pendingInvoicesCount,
+		])
+	}
+	return ""
+})
 
 function money(amount) {
 	return (Number.parseFloat(amount) || 0).toFixed(2)
@@ -129,7 +149,14 @@ const errorMessage = ref("")
 // Pause the header's shift timer while the dialog is open
 watch(open, (isOpen) => {
 	shiftStore.shiftTimerPaused = isOpen
-	if (isOpen && props.openingShift) loadClosingData()
+	if (isOpen) syncStore.updatePendingCount()
+	if (isOpen && props.openingShift && !closeBlockedReason.value) loadClosingData()
+})
+
+// Watch the blocked reason, if sync finishes in background while this dialog is open
+// we want to load the closing data
+watch(closeBlockedReason, (reason) => {
+	if (open.value && !reason && !closingData.value && props.openingShift) loadClosingData()
 })
 
 onBeforeUnmount(() => {
@@ -149,7 +176,7 @@ async function loadClosingData() {
 }
 
 async function submitClosing() {
-	if (!closingData.value) return
+	if (!closingData.value || closeBlockedReason.value) return
 	errorMessage.value = ""
 
 	// No counted amounts at close: they're entered later by the counting team.

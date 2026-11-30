@@ -252,7 +252,6 @@
 			<OfflineInvoicesDialog v-model="uiStore.showOfflineInvoicesDialog" :is-offline="offlineStore.isOffline"
 				:pending-invoices="offlineStore.pendingInvoicesList" :is-syncing="offlineStore.isSyncing"
 				:currency="shiftStore.profileCurrency" @sync-all="handleSyncAll"
-				@delete-invoice="handleDeleteOfflineInvoice" @edit-invoice="handleEditOfflineInvoice"
 				@refresh="offlineStore.loadPendingInvoices" />
 
 			<!-- Create/Edit Customer Dialog -->
@@ -430,13 +429,7 @@
 				</template>
 				<template #actions>
 					<div class="flex justify-between items-center w-full">
-						<Button v-if="
-							uiStore.errorRetryAction === 'sync' &&
-							uiStore.errorRetryActionData?.failedInvoiceId
-						" variant="outline" theme="red" @click="handleDeleteFailedInvoice">
-							{{ __("Delete Invoice") }}
-						</Button>
-						<div v-else></div>
+						<div></div>
 						<div class="flex gap-2">
 							<Button variant="subtle" @click="uiStore.clearError()">
 								{{ __("Close") }}
@@ -1386,19 +1379,6 @@ function handleProceedToPayment() {
 	uiStore.showPaymentDialog = true;
 }
 
-async function handleDeleteFailedInvoice() {
-	if (!uiStore.errorRetryActionData?.failedInvoiceId) return;
-
-	const invoiceId = uiStore.errorRetryActionData.failedInvoiceId;
-	uiStore.clearError();
-
-	try {
-		await offlineStore.deleteOfflineInvoice(invoiceId);
-	} catch (error) {
-		// Error is handled in the store
-	}
-}
-
 async function handleErrorRetry() {
 	uiStore.clearError();
 	if (uiStore.errorRetryAction === "payment") {
@@ -1915,48 +1895,6 @@ async function confirmClearCache() {
 	}
 }
 
-async function handleEditOfflineInvoice(invoice) {
-	try {
-		cartStore.clearCart();
-
-		const invoiceData = invoice.data;
-
-		if (invoiceData.customer) {
-			cartStore.setCustomer(invoiceData.customer);
-		}
-
-		if (invoiceData.items && invoiceData.items.length > 0) {
-			for (const item of invoiceData.items) {
-				// Use autoAdd=true to skip stock validation when loading saved invoices
-				// Check both quantity and qty fields since items are stored with 'quantity'
-				cartStore.addItem(
-					item,
-					item.quantity || item.qty || 1,
-					true,
-					shiftStore.currentProfile
-				);
-			}
-		}
-
-		// Initialize cart hash for the loaded cart so watchers work correctly
-		previousCartHash = computeCartHash();
-
-		await offlineStore.deleteOfflineInvoice(invoice.id);
-
-		showSuccess(__("Invoice loaded to cart for editing"));
-	} catch (error) {
-		log.error("Error editing offline invoice:", error);
-	}
-}
-
-async function handleDeleteOfflineInvoice(invoiceId) {
-	try {
-		await offlineStore.deleteOfflineInvoice(invoiceId);
-	} catch (error) {
-		log.error("Error deleting offline invoice:", error);
-	}
-}
-
 async function handleSyncClick() {
 	if (offlineStore.hasPendingInvoices) {
 		await offlineStore.loadPendingInvoices();
@@ -1988,12 +1926,11 @@ async function handleSyncAll() {
 			uiStore.showError(
 				errorContext.title,
 				__(
-					"Failed to sync invoice for {0}\n\n${1}\n\nYou can delete this invoice from the offline queue if you don't need it.",
+					"Failed to sync invoice for {0}\n\n{1}",
 					[firstError.customer, errorContext.message]
 				),
 				errorContext.technicalDetails || __("Invoice ID: {0}", [firstError.invoiceId]),
-				"sync",
-				{ failedInvoiceId: firstError.invoiceId }
+				"sync"
 			);
 		} else if (result.failed > 0) {
 			showWarning(__("{0} invoice(s) failed to sync", [result.failed]));

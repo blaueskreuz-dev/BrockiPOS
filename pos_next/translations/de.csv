@@ -1456,3 +1456,8 @@
 "Euros are accepted in notes only","Euro werden nur als Noten angenommen",""
 "Franc amounts must be in steps of {0}","Franken-Beträge nur in {0}-Schritten",""
 "Rounding Adjustment","Rundungsdifferenz",""
+"Details","Details",""
+"Shift cannot be closed","Schicht kann nicht abgeschlossen werden",""
+"You are offline. Reconnect to close the shift.","Sie sind offline. Stellen Sie die Verbindung wieder her, um die Schicht abzuschliessen.",""
+"{0} offline invoice(s) not yet synced. Sync them before closing the shift.","{0} Offline-Rechnung(en) noch nicht synchronisiert. Synchronisieren Sie diese, bevor Sie die Schicht abschliessen.",""
+"Failed to sync invoice for {0}\n\n{1}","Rechnung für {0} konnte nicht synchronisiert werden.\n\n{1}",""

@@ -65,12 +65,6 @@ export function useOffline() {
 		return await offlineWorker.getOfflineInvoices()
 	}
 
-	// Delete pending invoice using worker
-	const deletePending = async (id) => {
-		await offlineWorker.deleteOfflineInvoice(id)
-		await updatePendingCount()
-	}
-
 	// Cache data using worker
 	const cacheData = async (items, customers) => {
 		try {
@@ -174,7 +168,6 @@ export function useOffline() {
 		saveInvoiceOffline,
 		syncPending,
 		getPending,
-		deletePending,
 		cacheData,
 		searchItems,
 		searchCustomers,
