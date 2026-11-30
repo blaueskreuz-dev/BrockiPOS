@@ -1387,57 +1387,7 @@ def submit_invoice(invoice=None, data=None):
         # Submit invoice
         invoice_doc.submit()
         invoice_submitted = True
-        # Handle wallet transaction reversal for returns
-        wallet_reversal_ok = False
-        if invoice_doc.get("is_return") and invoice_doc.get("return_against"):
-            from pos_next.pos_next.doctype.wallet_transaction.wallet_transaction import reverse_wallet_transactions_for_return
-            try:
-                reverse_wallet_transactions_for_return(
-                    original_invoice=invoice_doc.return_against,
-                    return_invoice=invoice_doc.name
-                )
-                wallet_reversal_ok = True
-            except Exception as wallet_reversal_error:
-                frappe.log_error(
-                    title="Wallet Reversal Error",
-                    message=(
-                        f"Return invoice: {invoice_doc.name}, "
-                        f"Original invoice: {invoice_doc.return_against}, "
-                        f"Error: {str(wallet_reversal_error)}\n{frappe.get_traceback()}"
-                    )
-                )
-                frappe.msgprint(
-                    _("Return invoice submitted successfully, but wallet reversal failed. Please contact administrator."),
-                    alert=True,
-                    indicator="orange"
-                )
 
-        # Credit return amount to customer wallet when "Add to Customer Credit Balance" is enabled.
-        # Only proceed if the wallet reversal above succeeded (or was not needed) to
-        # avoid double-crediting the customer when reversal fails.
-        if invoice_doc.get("is_return"):
-            add_to_customer_balance = invoice.get("add_to_customer_balance")
-            has_return_against = bool(invoice_doc.get("return_against"))
-            if add_to_customer_balance and (wallet_reversal_ok or not has_return_against):
-                from pos_next.pos_next.doctype.wallet_transaction.wallet_transaction import credit_return_to_wallet
-                try:
-                    credit_return_to_wallet(
-                        return_invoice=invoice_doc.name,
-                        amount=abs(flt(invoice_doc.grand_total))
-                    )
-                except Exception as wallet_credit_error:
-                    frappe.log_error(
-                        title="Wallet Credit on Return Error",
-                        message=(
-                            f"Return invoice: {invoice_doc.name}, "
-                            f"Error: {str(wallet_credit_error)}\n{frappe.get_traceback()}"
-                        )
-                    )
-                    frappe.msgprint(
-                        _("Return submitted but wallet credit failed. Please contact administrator."),
-                        alert=True,
-                        indicator="orange"
-                    )
         # Complete the offline sync record
         if sync_record_name:
             _complete_offline_sync(sync_record_name, invoice_doc.name)

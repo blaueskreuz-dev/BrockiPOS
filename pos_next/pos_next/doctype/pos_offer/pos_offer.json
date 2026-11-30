@@ -47,10 +47,7 @@
   "column_break_26",
   "rate",
   "discount_amount",
-  "discount_percentage",
-  "loyalty_point_scheme_section",
-  "loyalty_program",
-  "loyalty_points"
+  "discount_percentage"
  ],
  "fields": [
   {
@@ -229,22 +226,6 @@
    "label": "Product Discount Scheme"
   },
   {
-   "fieldname": "loyalty_point_scheme_section",
-   "fieldtype": "Section Break",
-   "label": "Loyalty Point Scheme"
-  },
-  {
-   "fieldname": "loyalty_program",
-   "fieldtype": "Link",
-   "label": "Default Loyalty Program",
-   "options": "Loyalty Program"
-  },
-  {
-   "fieldname": "loyalty_points",
-   "fieldtype": "Int",
-   "label": "Loyalty Points"
-  },
-  {
    "fieldname": "given_qty",
    "fieldtype": "Float",
    "label": "Given Quantity"
@@ -260,7 +241,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Promo Type",
-   "options": "Item Price\nGive Product\nGrand Total\nLoyalty Point",
+   "options": "Item Price\nGive Product\nGrand Total",
    "reqd": 1
   },
   {
@@ -308,7 +289,7 @@
   }
  ],
  "index_web_pages_for_search": 1,
- "modified": "2021-07-25 17:09:55.634113",
+ "modified": "2026-11-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Offer",

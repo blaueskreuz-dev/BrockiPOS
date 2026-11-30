@@ -530,15 +530,15 @@
 							<span :class="['text-gray-500', isSmallMobile ? 'text-xs' : 'text-sm']">{{ __('Loading...') }}</span>
 						</div>
 						<!-- Payment method tiles (same look as the item selector tiles) -->
-						<div v-else-if="filteredPaymentMethods.length > 0" :class="['grid grid-cols-2 lg:grid-cols-4', isSmallMobile ? 'gap-1.5' : 'gap-2', !isCompactMode && 'lg:gap-3']">
+						<div v-else-if="paymentMethods.length > 0" :class="['grid grid-cols-2 lg:grid-cols-4', isSmallMobile ? 'gap-1.5' : 'gap-2', !isCompactMode && 'lg:gap-3']">
 							<button
-								v-for="method in filteredPaymentMethods"
+								v-for="method in paymentMethods"
 								:key="method.mode_of_payment"
 								@pointerdown="onPaymentMethodDown(method, $event)"
 								@pointerup="onPaymentMethodUp(method)"
 								@pointerleave="onPaymentMethodCancel"
 								@pointercancel="onPaymentMethodCancel"
-								:disabled="(isWalletPaymentMethod(method.mode_of_payment) && availableWalletBalance <= 0 && getMethodTotal(method.mode_of_payment) === 0) || (isEurMethod(method) && !(eurRate > 0))"
+								:disabled="isEurMethod(method) && !(eurRate > 0)"
 								:class="[
 									paymentTileClass,
 									paymentTileStateClass(lastSelectedMethod?.mode_of_payment === method.mode_of_payment)
@@ -548,10 +548,6 @@
 								<!-- EUR rate used for this shift -->
 								<span v-if="isEurMethod(method)" class="text-xs tabular-nums opacity-80">
 									{{ eurRate > 0 ? formatRate(eurRate) : __('No exchange rate') }}
-								</span>
-								<!-- Wallet Balance -->
-								<span v-if="isWalletPaymentMethod(method.mode_of_payment) && walletInfo.wallet_enabled" class="text-xs opacity-90">
-									{{ formatCurrency(availableWalletBalance) }}
 								</span>
 							</button>
 							<!-- Credit Balance as Payment Method -->
@@ -789,7 +785,7 @@ import { offlineWorker } from "@/utils/offline/workerClient"
 import { logger } from "@/utils/logger"
 import { openCashDrawer } from "@/utils/qzTray"
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
-import { Dialog, FeatherIcon, createResource, call } from "frappe-ui"
+import { Dialog, FeatherIcon, createResource } from "frappe-ui"
 import { computed, ref, watch, nextTick } from "vue"
 import { useToast } from "@/composables/useToast"
 import { useLongPress } from "@/composables/useLongPress"
@@ -902,16 +898,6 @@ const customerBalance = ref({
 })
 const loadingCredit = ref(false)
 
-// Wallet state
-const walletInfo = ref({
-	wallet_enabled: false,
-	wallet_exists: false,
-	wallet_balance: 0,
-	wallet_name: null,
-})
-const loadingWallet = ref(false)
-const walletPaymentMethods = ref(new Set()) // Set of mode_of_payment names that are wallet payments
-
 // Delivery date for Sales Orders
 const deliveryDate = ref("")
 const today = new Date().toISOString().split("T")[0]
@@ -990,7 +976,6 @@ const {
 	numpadInput,
 	numpadBackspace,
 	numpadClear,
-	setNumpadValue,
 } = usePaymentNumpad({
 	isEnabled: computed(() => props.modelValue), // Only enabled when dialog is open
 	onEnter: handleNumpadEnter,
@@ -1037,8 +1022,6 @@ const paymentMethodsResource = createResource({
 			const defaultMethod = paymentMethods.value.find((m) => m.default)
 			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0]
 		}
-		// Identify wallet payment methods
-		identifyWalletPaymentMethods()
 	},
 })
 
@@ -1102,81 +1085,6 @@ const customerBalanceResource = createResource({
 	},
 })
 
-// Wallet resource
-const walletInfoResource = createResource({
-	url: "pos_next.api.wallet.get_wallet_info",
-	makeParams() {
-		const customerName = props.customer?.name || props.customer
-		log.debug(
-			"[PaymentDialog] Fetching wallet info for customer:",
-			customerName,
-		)
-		return {
-			customer: customerName,
-			company: props.company,
-			pos_profile: props.posProfile,
-		}
-	},
-	auto: false,
-	onSuccess(data) {
-		log.debug("[PaymentDialog] Wallet info loaded:", data)
-		walletInfo.value = data || {
-			wallet_enabled: false,
-			wallet_exists: false,
-			wallet_balance: 0,
-			wallet_name: null,
-		}
-		loadingWallet.value = false
-	},
-	onError(error) {
-		log.error("[PaymentDialog] Error loading wallet info:", error)
-		walletInfo.value = {
-			wallet_enabled: false,
-			wallet_exists: false,
-			wallet_balance: 0,
-			wallet_name: null,
-		}
-		loadingWallet.value = false
-	},
-})
-
-// Identify which payment methods are wallet payments (batch query)
-async function identifyWalletPaymentMethods() {
-	walletPaymentMethods.value = new Set()
-
-	if (paymentMethods.value.length === 0) return
-
-	try {
-		// Single batch API call instead of N individual calls
-		const methodNames = paymentMethods.value.map((m) => m.mode_of_payment)
-		const result = await call(
-			"pos_next.api.pos_profile.get_wallet_payment_flags",
-			{
-				methods: methodNames,
-			},
-		)
-
-		if (result) {
-			for (const [methodName, isWallet] of Object.entries(result)) {
-				if (isWallet) {
-					walletPaymentMethods.value.add(methodName)
-					log.debug(
-						"[PaymentDialog] Wallet payment method identified:",
-						methodName,
-					)
-				}
-			}
-		}
-	} catch (error) {
-		log.error("[PaymentDialog] Error checking wallet payment methods:", error)
-	}
-}
-
-// Check if a payment method is a wallet payment
-function isWalletPaymentMethod(methodName) {
-	return walletPaymentMethods.value.has(methodName)
-}
-
 // Check if a payment method is a cash payment (allows overpayment/change)
 function isCashPaymentMethod(method) {
 	if (!method) return false
@@ -1190,25 +1098,6 @@ function isCashPaymentMethod(method) {
 	const name = (method.mode_of_payment || "").toLowerCase()
 	return name.includes("cash") || name.includes("نقد") || name.includes("نقدي")
 }
-
-// Get available wallet balance for payment (considering already added wallet payments)
-const availableWalletBalance = computed(() => {
-	const totalWalletPayments = paymentEntries.value
-		.filter((p) => isWalletPaymentMethod(p.mode_of_payment))
-		.reduce((sum, p) => sum + (p.amount || 0), 0)
-	return Math.max(0, walletInfo.value.wallet_balance - totalWalletPayments)
-})
-
-// Filter payment methods - hide wallet methods when loyalty is not enabled
-const filteredPaymentMethods = computed(() => {
-	return paymentMethods.value.filter((method) => {
-		// If it's a wallet payment method, only show when loyalty/wallet is enabled
-		if (isWalletPaymentMethod(method.mode_of_payment)) {
-			return walletInfo.value.wallet_enabled
-		}
-		return true
-	})
-})
 
 // Sales Persons state
 const salesPersons = ref([])
@@ -1855,21 +1744,6 @@ watch(show, (newVal) => {
 		if (creditEnabled) {
 			log.debug("[PaymentDialog] Customer credit/balance should be pre-loaded, current balance:", customerBalance.value)
 		}
-
-		// Load wallet info if customer is selected
-		if (props.customer && props.company) {
-			log.debug("[PaymentDialog] Loading wallet info...")
-			loadingWallet.value = true
-			walletInfoResource.fetch()
-		} else {
-			// Reset wallet info only if no customer
-			walletInfo.value = {
-				wallet_enabled: false,
-				wallet_exists: false,
-				wallet_balance: 0,
-				wallet_name: null,
-			}
-		}
 	}
 })
 
@@ -1882,51 +1756,6 @@ watch(show, (newVal) => {
 function selectPaymentMethod(method) {
 	lastSelectedMethod.value = method
 	log.debug("[PaymentDialog] Selected payment method:", method.mode_of_payment)
-}
-
-// Helper to get default non-wallet payment method
-function getDefaultNonWalletMethod() {
-	// First try to find the default method that's not a wallet payment
-	const defaultMethod = paymentMethods.value.find(
-		(m) => m.default && !isWalletPaymentMethod(m.mode_of_payment),
-	)
-	if (defaultMethod) return defaultMethod
-
-	// Otherwise, find any non-wallet method (preferably Cash)
-	const cashMethod = paymentMethods.value.find(
-		(m) =>
-			!isWalletPaymentMethod(m.mode_of_payment) &&
-			(m.mode_of_payment.toLowerCase().includes("cash") ||
-				m.type?.toLowerCase() === "cash"),
-	)
-	if (cashMethod) return cashMethod
-
-	// Fall back to first non-wallet method
-	return paymentMethods.value.find(
-		(m) => !isWalletPaymentMethod(m.mode_of_payment),
-	)
-}
-
-// Helper to switch to next payment method after partial wallet payment
-function switchToNextPaymentMethod(partialAmount) {
-	const nextMethod = getDefaultNonWalletMethod()
-	if (nextMethod) {
-		lastSelectedMethod.value = nextMethod
-		// Pre-fill numpad with remaining amount for convenience
-		const newRemaining = roundCurrency(remainingAmount.value)
-		if (newRemaining > 0) {
-			setNumpadValue(newRemaining)
-			// Also set mobile custom amount
-			mobileCustomAmount.value = newRemaining.toFixed(2)
-		}
-		showInfo(
-			__("Points applied: {0}. Please pay remaining {1} with {2}", [
-				formatCurrency(partialAmount),
-				formatCurrency(newRemaining),
-				__(nextMethod.mode_of_payment),
-			]),
-		)
-	}
 }
 
 // Consolidate payment entries: if a row with the same mode already exists,
@@ -1947,7 +1776,6 @@ function _upsertPaymentEntry(method, amt, foreignAmount = null) {
 			mode_of_payment: method.mode_of_payment,
 			amount: roundCurrency(amt),
 			type: method.type || __("Cash"),
-			is_wallet_payment: isWalletPaymentMethod(method.mode_of_payment),
 			...(foreignAmount != null && {
 				foreign_currency: "EUR",
 				foreign_amount: roundCurrency(foreignAmount),
@@ -2007,21 +1835,6 @@ function quickAddPayment(method) {
 	lastSelectedMethod.value = method
 
 	let amt = remainingAmount.value
-	let isPartialWalletPayment = false
-
-	// Wallet payment validation: limit to available balance
-	if (isWalletPaymentMethod(method.mode_of_payment)) {
-		const walletAvailable = availableWalletBalance.value
-		if (walletAvailable <= 0) {
-			showWarning(__("No redeemable points available"))
-			return
-		}
-		if (amt > walletAvailable) {
-			// Limit payment to available redeemable points
-			amt = walletAvailable
-			isPartialWalletPayment = true
-		}
-	}
 
 	// Exact amount validation for non-cash payments
 	if (isExactAmountModeActive.value && !isCashPaymentMethod(method)) {
@@ -2074,13 +1887,6 @@ function quickAddPayment(method) {
 		_upsertPaymentEntry(method, roundCurrency(amt))
 	}
 	log.debug("[PaymentDialog] Long press payment added:", method.mode_of_payment)
-
-	// If this was a partial wallet payment, switch to another payment method
-	if (isPartialWalletPayment) {
-		nextTick(() => {
-			switchToNextPaymentMethod(amt)
-		})
-	}
 }
 
 // Initialize long press composable with callbacks
@@ -2134,22 +1940,6 @@ function addCustomPayment(method, amount) {
 		amt = eurToChf(amt)
 	}
 
-	let isPartialWalletPayment = false
-
-	// Wallet payment validation: limit to available balance
-	if (isWalletPaymentMethod(method.mode_of_payment)) {
-		const walletAvailable = availableWalletBalance.value
-		if (walletAvailable <= 0) {
-			showWarning(__("No redeemable points available"))
-			return
-		}
-		if (amt > walletAvailable) {
-			// Limit payment to available redeemable points
-			amt = walletAvailable
-			isPartialWalletPayment = true
-		}
-	}
-
 	// Exact amount validation for non-cash payments
 	if (isExactAmountModeActive.value && !isCashPaymentMethod(method)) {
 		// Calculate the remaining amount after ALL existing payments (cash + non-cash)
@@ -2198,13 +1988,6 @@ function addCustomPayment(method, amount) {
 
 	log.debug("[PaymentDialog] Payment added, new entries:", paymentEntries.value)
 	customAmount.value = ""
-
-	// If this was a partial wallet payment, switch to another payment method
-	if (isPartialWalletPayment) {
-		nextTick(() => {
-			switchToNextPaymentMethod(amt)
-		})
-	}
 }
 
 // Apply existing customer credit to payment

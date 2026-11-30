@@ -11,8 +11,6 @@ Welcome to the POS Next documentation directory. This folder contains comprehens
   - Available languages
   - Troubleshooting
 
-- **[Wallet-Loyalty-User-Guide.md](Wallet-Loyalty-User-Guide.md)** - Wallet and loyalty system user guide
-
 - **[OFFERS_AND_PROMOTIONS.md](OFFERS_AND_PROMOTIONS.md)** - Offers and promotions system
   - Pricing Rules and Promotional Schemes integration
   - Mixed Conditions configuration
@@ -98,9 +96,7 @@ docs/
 ├── PRICING_AND_SUBMISSION.md        # Pricing and invoice submission flow
 ├── STARTUP_SEQUENCE.md              # Application initialization flow
 ├── VERSION_CONTROL.md               # Comprehensive version control guide
-├── QUICKSTART_VERSION.md            # Quick reference guide
-├── Wallet-System-Technical-Guide.md # Wallet system technical docs
-└── Wallet-Loyalty-User-Guide.md     # Wallet and loyalty user guide
+└── QUICKSTART_VERSION.md            # Quick reference guide
 ```
 
 ## 🔗 External Resources

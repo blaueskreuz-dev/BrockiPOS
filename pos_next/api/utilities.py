@@ -6,7 +6,6 @@ from __future__ import unicode_literals
 import frappe
 import json
 from frappe import _
-from frappe.utils import cint
 
 
 @frappe.whitelist()
@@ -80,33 +79,3 @@ def check_user_company():
 		return {"has_company": True, "company": company_name or ""}
 
 	return {"has_company": False, "company": ""}
-
-
-def get_wallet_payment_modes():
-	"""
-	Get list of Mode of Payment names that are marked as wallet payments.
-
-	Returns:
-		list: List of Mode of Payment names with is_wallet_payment=1
-	"""
-	return frappe.get_all(
-		"Mode of Payment",
-		filters={"is_wallet_payment": 1},
-		pluck="name"
-	)
-
-
-def is_wallet_payment_mode(mode_of_payment):
-	"""
-	Check if a Mode of Payment is a wallet payment.
-
-	Args:
-		mode_of_payment: Mode of Payment name
-
-	Returns:
-		bool: True if the mode is a wallet payment
-	"""
-	if not mode_of_payment:
-		return False
-
-	return cint(frappe.get_cached_value("Mode of Payment", mode_of_payment, "is_wallet_payment"))

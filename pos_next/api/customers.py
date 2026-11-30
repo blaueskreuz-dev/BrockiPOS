@@ -92,8 +92,8 @@ def create_customer(
         email_id (str): Email address (optional)
         customer_group (str): Customer group (default: Individual)
         territory (str): Territory (default: All Territories)
-        company (str): Company (optional, used to auto-assign loyalty program)
-        pos_profile (str): POS Profile (optional, preferred for context-aware loyalty assignment)
+        company (str): Company (unused, kept for API compatibility)
+        pos_profile (str): POS Profile (unused, kept for API compatibility)
 
     Returns:
         dict: Created customer document
@@ -105,11 +105,6 @@ def create_customer(
     if not customer_name:
         frappe.throw(_("Customer name is required"))
 
-    loyalty_program = get_default_loyalty_program_from_settings(
-        company=company,
-        pos_profile=pos_profile,
-    )
-
     customer = frappe.get_doc(
         {
             "doctype": "Customer",
@@ -119,133 +114,12 @@ def create_customer(
             "territory": territory or "All Territories",
             "mobile_no": mobile_no or "",
             "email_id": email_id or "",
-            "loyalty_program": loyalty_program,
         }
     )
 
-    frappe.flags.pos_next_customer_company = company
-    frappe.flags.pos_next_customer_pos_profile = pos_profile
-    try:
-        customer.insert()
-    finally:
-        frappe.flags.pos_next_customer_company = None
-        frappe.flags.pos_next_customer_pos_profile = None
+    customer.insert()
 
     return customer.as_dict()
-
-
-def get_default_loyalty_program(company):
-    """
-    Get the default loyalty program for a company.
-    Prefers programs with auto_opt_in enabled.
-
-    Args:
-        company (str): Company name
-
-    Returns:
-        str: Loyalty program name or None
-    """
-    # First try to find a loyalty program with auto_opt_in for the company
-    loyalty_program = frappe.db.get_value(
-        "Loyalty Program",
-        {"company": company, "auto_opt_in": 1},
-        "name"
-    )
-
-    if loyalty_program:
-        return loyalty_program
-
-    # Fallback: any loyalty program for the company
-    loyalty_program = frappe.db.get_value(
-        "Loyalty Program",
-        {"company": company},
-        "name"
-    )
-
-    return loyalty_program
-
-
-def auto_assign_loyalty_program(doc, method=None):
-    """
-    Auto-assign loyalty program to newly created customers.
-    Called as after_insert hook on Customer doctype.
-
-    Uses the default_loyalty_program from POS Settings.
-    If no loyalty program is configured in POS Settings, no auto-assignment occurs.
-
-    Args:
-        doc: Customer document
-        method: Hook method name (not used)
-    """
-    # Skip if customer already has a loyalty program
-    if doc.loyalty_program:
-        return
-
-    company, pos_profile = _get_customer_assignment_context()
-    loyalty_program = get_default_loyalty_program_from_settings(
-        company=company,
-        pos_profile=pos_profile,
-    )
-
-    if loyalty_program:
-        # Use db_set to avoid triggering validate hooks again
-        doc.db_set("loyalty_program", loyalty_program, update_modified=False)
-        frappe.logger().info(
-            f"Auto-assigned loyalty program '{loyalty_program}' to customer '{doc.name}'"
-        )
-
-
-def _get_customer_assignment_context():
-    """Get company/profile context for customer auto-assignment from the current request."""
-    company = getattr(frappe.flags, "pos_next_customer_company", None)
-    pos_profile = getattr(frappe.flags, "pos_next_customer_pos_profile", None)
-
-    form_dict = getattr(frappe.local, "form_dict", None)
-    if form_dict:
-        company = company or form_dict.get("company")
-        pos_profile = pos_profile or form_dict.get("pos_profile")
-
-    return company, pos_profile
-
-
-def get_default_loyalty_program_from_settings(company=None, pos_profile=None):
-    """
-    Get the default loyalty program from POS Settings using explicit context.
-    Returns a program only when the company/profile context is clear enough to avoid
-    assigning the wrong loyalty program.
-
-    Returns:
-        str: Loyalty program name or None if not configured
-    """
-    if pos_profile:
-        pos_settings = frappe.db.get_value(
-            "POS Settings",
-            {"enabled": 1, "pos_profile": pos_profile},
-            "default_loyalty_program",
-        )
-        return pos_settings or None
-
-    if not company:
-        return None
-
-    pos_settings = frappe.get_all(
-        "POS Settings",
-        filters={"enabled": 1, "default_loyalty_program": ["is", "set"]},
-        fields=["pos_profile", "default_loyalty_program"],
-        order_by="modified desc",
-    )
-
-    company_programs = []
-    for row in pos_settings:
-        profile_company = frappe.get_cached_value("POS Profile", row.pos_profile, "company")
-        if profile_company == company:
-            company_programs.append(row.default_loyalty_program)
-
-    unique_programs = list(dict.fromkeys(program for program in company_programs if program))
-    if len(unique_programs) == 1:
-        return unique_programs[0]
-
-    return None
 
 
 @frappe.whitelist()

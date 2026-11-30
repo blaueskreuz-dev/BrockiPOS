@@ -284,51 +284,6 @@ def update_warehouse(pos_profile, warehouse):
 
 
 @frappe.whitelist()
-def get_wallet_payment_flags(methods):
-	"""
-	Get is_wallet_payment flags for multiple payment methods in a single query.
-
-	Args:
-		methods: List of mode_of_payment names (can be JSON string or list)
-
-	Returns:
-		Dict mapping mode_of_payment name to is_wallet_payment flag
-	"""
-	import json
-
-	if not methods:
-		return {}
-
-	# Parse JSON string if needed
-	if isinstance(methods, str):
-		try:
-			methods = json.loads(methods)
-		except json.JSONDecodeError:
-			return {}
-
-	if not isinstance(methods, list) or len(methods) == 0:
-		return {}
-
-	from frappe.query_builder import DocType
-
-	ModeOfPayment = DocType("Mode of Payment")
-
-	query = (
-		frappe.qb.from_(ModeOfPayment)
-		.select(
-			ModeOfPayment.name,
-			ModeOfPayment.is_wallet_payment
-		)
-		.where(ModeOfPayment.name.isin(methods))
-	)
-
-	results = query.run(as_dict=True)
-
-	# Return as dict for easy lookup
-	return {r["name"]: r["is_wallet_payment"] or 0 for r in results}
-
-
-@frappe.whitelist()
 def get_sales_persons(pos_profile=None):
 	"""Get all active individual sales persons (not groups) for POS"""
 	try:

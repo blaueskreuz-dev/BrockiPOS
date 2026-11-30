@@ -3,7 +3,6 @@
 
 """
 Sales Invoice Override
-Handles wallet payments that require party information for Receivable accounts.
 
 """
 
@@ -45,21 +44,10 @@ def _get_post_change_gl_entries_setting():
 	return cint(result[0][0]) if result else 0
 
 class CustomSalesInvoice(SalesInvoice):
-	"""
-	Custom Sales Invoice class that handles wallet payments correctly.
-
-	When a wallet payment is made using a Receivable account, ERPNext requires
-	party information in the GL entry. This override adds party_type and party
-	for wallet payment methods marked with is_wallet_payment.
-	"""
-
 	def make_pos_gl_entries(self, gl_entries):
 		"""
-		Override to add party information for wallet payment accounts.
-
-		The standard ERPNext implementation doesn't set party_type/party for
-		payment mode accounts, which causes validation errors for Receivable
-		accounts (like wallet accounts).
+		Override so the post_change_gl_entries setting is read in a way that works
+		on ERPNext v15 and v16 (see _get_post_change_gl_entries_setting).
 		"""
 		if cint(self.is_pos):
 			skip_change_gl_entries = not _get_post_change_gl_entries_setting()
@@ -96,17 +84,10 @@ class CustomSalesInvoice(SalesInvoice):
 					# Debit entry to payment mode account
 					payment_mode_account_currency = get_account_currency(payment_mode.account)
 
-					# Get party info for wallet payments
-					party_type, party = self.get_party_and_party_type_for_pos_gl_entry(
-						payment_mode.mode_of_payment, payment_mode.account
-					)
-
 					gl_entries.append(
 						self.get_gl_dict(
 							{
 								"account": payment_mode.account,
-								"party_type": party_type,
-								"party": party,
 								"against": self.customer,
 								"debit": payment_mode.base_amount,
 								"debit_in_account_currency": payment_mode.base_amount
@@ -143,21 +124,3 @@ class CustomSalesInvoice(SalesInvoice):
 				return
 
 		super().validate_pos_paid_amount()
-
-	def get_party_and_party_type_for_pos_gl_entry(self, mode_of_payment, account):
-		"""
-		Get party type and party for wallet payment GL entries.
-
-		For wallet payments (Mode of Payment with is_wallet_payment=1),
-		returns Customer as party_type and the invoice customer as party.
-		For regular payments, returns empty strings.
-		"""
-		is_wallet_mode_of_payment = frappe.db.get_value(
-			"Mode of Payment", mode_of_payment, "is_wallet_payment"
-		)
-
-		party_type, party = "", ""
-		if is_wallet_mode_of_payment:
-			party_type, party = "Customer", self.customer
-
-		return party_type, party

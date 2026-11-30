@@ -24,11 +24,6 @@ frappe.ui.form.on("POS Offer", {
 				frappe.throw("Given Quantity most be more then zero");
 			}
 		}
-		if (frm.doc.offer === "Loyalty Point") {
-			if (!frm.doc.loyalty_points > 0) {
-				frappe.throw("Loyalty Points most be more then zero");
-			}
-		}
 		if (
 			frm.doc.apply_type === "Item Group" &&
 			frm.doc.offer === "Give Product" &&
@@ -104,9 +99,9 @@ const controllers = (frm) => {
 	frm.toggle_display("given_qty", frm.doc.offer === "Give Product");
 	frm.toggle_reqd("given_qty", frm.doc.offer === "Give Product");
 
-	frm.toggle_display("price_discount_scheme_section", frm.doc.offer !== "Loyalty Point");
-	frm.toggle_display("discount_type", frm.doc.offer !== "Loyalty Point");
-	frm.toggle_reqd("discount_type", frm.doc.offer !== "Loyalty Point");
+	frm.toggle_display("price_discount_scheme_section", true);
+	frm.toggle_display("discount_type", true);
+	frm.toggle_reqd("discount_type", true);
 
 	frm.toggle_display("rate", frm.doc.discount_type === "Rate");
 	frm.toggle_reqd("rate", frm.doc.discount_type === "Rate");
@@ -116,13 +111,6 @@ const controllers = (frm) => {
 
 	frm.toggle_display("discount_percentage", frm.doc.discount_type === "Discount Percentage");
 	frm.toggle_reqd("discount_percentage", frm.doc.discount_type === "Discount Percentage");
-
-	frm.toggle_display("loyalty_point_scheme_section", frm.doc.offer === "Loyalty Point");
-	frm.toggle_display("loyalty_program", frm.doc.offer === "Loyalty Point");
-	frm.toggle_reqd("loyalty_program", frm.doc.offer === "Loyalty Point");
-
-	frm.toggle_display("loyalty_points", frm.doc.offer === "Loyalty Point");
-	frm.toggle_reqd("loyalty_points", frm.doc.offer === "Loyalty Point");
 
 	if (frm.doc.offer === "Grand Total") {
 		frm.set_df_property("discount_type", "options", ["Discount Percentage"]);
@@ -136,14 +124,13 @@ const controllers = (frm) => {
 	}
 
 	if (frm.doc.apply_on === "Transaction") {
-		frm.set_df_property("offer", "options", ["", "Give Product", "Grand Total", "Loyalty Point"]);
+		frm.set_df_property("offer", "options", ["", "Give Product", "Grand Total"]);
 	} else {
 		frm.set_df_property("offer", "options", [
 			"",
 			"Item Price",
 			"Give Product",
 			"Grand Total",
-			"Loyalty Point",
 		]);
 	}
 
@@ -184,13 +171,6 @@ const set_filters = (frm) => {
 			filters: {
 				company: frm.doc.company,
 				is_group: 0,
-			},
-		};
-	});
-	frm.set_query("loyalty_program", function () {
-		return {
-			filters: {
-				company: frm.doc.company,
 			},
 		};
 	});
