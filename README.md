@@ -1,15 +1,12 @@
-# POSNext for Blaues Kreuz Brockis
+# BrockiPOS
 
-This app is a fork of [POSNext](https://github.com/BrainWise-DEV/POSNext).
+A simplified Point of Sale interface built for Blaues Kreuz Brockis.
 
-It provides a simplified POS interface for all Blaues Kreuz Brockis.
+## Origin & Attribution
 
-## Branches
+BrockiPOS was originally forked from [POSNext](https://github.com/BrainWise-DEV/POSNext) (based on release `v1.16.0`). Full credit goes to the POSNext maintainers for the core architecture and API that this project is built upon.
 
-- `main` is the default branch. All customizations happen here, and pull requests target it.
-- `develop` mirrors upstream POSNext and is never committed to directly.
-
-The fork does not follow upstream `develop`. It is its own interface on top of the POSNext API, based on upstream release `v1.16.0`. Updating/maintaining this as a fork to get upstream updates doesn't make sense anymore, too much things have been removed or added for it. Any sort of security patches, dependency updates and so on are done on it's own.
+Because the interface and feature set have diverged significantly to fit the specific needs of Blaues Kreuz Brockis, this repository has been detached and is now maintained independently. All feature development, dependency updates, and security patches are handled directly in this repo rather than synced from upstream.
 
 ## Development Setup
 
