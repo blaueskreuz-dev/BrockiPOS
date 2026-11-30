@@ -49,6 +49,16 @@
 						<div class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 rounded-xl bg-gray-100 dark:bg-gray-800 p-3">
 							<section>
 								<div :class="groupClass">
+									<SelectField
+										v-model="selectedLocale"
+										:label="__('Language')"
+										:options="localeOptions"
+									/>
+								</div>
+							</section>
+
+							<section>
+								<div :class="groupClass">
 									<CheckboxField
 										v-model="settings.silent_print"
 										:label="__('Silent Print')"
@@ -187,6 +197,7 @@
 <script setup>
 import CheckboxField from "@/components/settings/CheckboxField.vue"
 import SelectField from "@/components/settings/SelectField.vue"
+import { useLocale } from "@/composables/useLocale"
 import { usePOSEvents } from "@/composables/usePOSEvents"
 import { useQzTray } from "@/composables/useQzTray"
 import { useToast } from "@/composables/useToast"
@@ -241,6 +252,16 @@ const {
 	downloadCertificate: handleDownloadQzCertificate,
 } = useQzTray()
 
+// Language
+const { locale, supportedLocales, changeLocale } = useLocale()
+const selectedLocale = ref(locale.value)
+const localeOptions = computed(() =>
+	Object.entries(supportedLocales.value).map(([code, config]) => ({
+		value: code,
+		label: config.nativeName,
+	})),
+)
+
 const certTone = computed(() => {
 	if (qzCertStatus.value === "trusted")
 		return { icon: "text-green-600", text: "text-green-700 dark:text-green-400" }
@@ -290,6 +311,7 @@ function handleClose() {
 function loadSettings() {
 	if (!props.posProfile) return
 	loading.value = true
+	selectedLocale.value = locale.value
 	settings.value.pos_profile = props.posProfile
 	settingsResource.reload()
 }
@@ -320,6 +342,11 @@ async function saveSettings() {
 
 		// Notify listeners (POSSale, cart store, ...) of what changed
 		detectSettingsChanges(settings.value, oldSettings)
+
+		// Language is a per-user setting, applied here alongside the profile settings
+		if (selectedLocale.value && selectedLocale.value !== locale.value) {
+			await changeLocale(selectedLocale.value)
+		}
 
 		showSuccess(__("Settings saved successfully"))
 		handleClose()
