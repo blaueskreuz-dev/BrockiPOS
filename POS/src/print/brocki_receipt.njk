@@ -173,8 +173,7 @@
 		font-size: 9px;
 	}
 
-	.brocki-receipt .footer .no-exchange,
-	.brocki-receipt .footer .no-warranty {
+	.brocki-receipt .footer .footer-line {
 		font-size: 13px;
 		font-weight: bold;
 		letter-spacing: 1px;
@@ -216,7 +215,7 @@
 		</tr>
 		{%- if tax_id %}
 		<tr>
-			<td colspan="2" class="right">{{ tax_id }} MWST</td>
+			<td colspan="2" class="right">{{ tax_id }}</td>
 		</tr>
 		{%- endif %}
 	</table>
@@ -330,8 +329,7 @@
 	{%- endif %}
 
 	<div class="footer">
-		<div>Herzlichen Dank fuer Ihren Besuch.</div>
-		<div class="no-exchange">KEIN UMTAUSCH</div>
-		<div class="no-warranty">KEINE GARANTIE</div>
+		<div class="footer-line">Herzlichen Dank für Ihren Besuch.</div>
+		<div class="footer-line">KEIN UMTAUSCH, KEINE GARANTIE</div>
 	</div>
 </div>
