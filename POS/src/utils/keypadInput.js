@@ -1,19 +1,15 @@
 /**
  * Append a keypad key to a decimal input buffer.
  *
- * Rules: one decimal point, at most two decimals, no leading zeros and an
- * integer part of at most `maxIntegerDigits`. Returns the new buffer, or
- * `null` when the key is rejected so callers can leave their state untouched.
- *
  * @param {string} current - Current buffer, e.g. "12.5"
  * @param {string} key - "0"-"9" or "."
- * @param {{ maxIntegerDigits?: number, max?: number }} [options]
+ * @param {{ maxIntegerDigits?: number, max?: number, currencyAmountsOnly?: boolean }} [options]
  * @returns {string|null}
  */
 export function appendDecimalKey(
 	current,
 	key,
-	{ maxIntegerDigits = 6, max = Number.POSITIVE_INFINITY } = {},
+	{ maxIntegerDigits = 6, max = Number.POSITIVE_INFINITY, currencyAmountsOnly = false } = {},
 ) {
 	const [integer, decimals] = current.split(".")
 
@@ -23,7 +19,9 @@ export function appendDecimalKey(
 
 	let next
 	if (decimals !== undefined) {
-		next = (current + key).replace(/(\.\d{2}).*$/, "$1")
+		if (decimals.length >= 2) return null
+		if (currencyAmountsOnly && !isCurrencyAmountDigit(decimals, key)) return null
+		next = current + key
 	} else {
 		next = (integer + key).replace(/^0+(?=\d)/, "")
 		if (next.length > maxIntegerDigits) return null
@@ -31,4 +29,20 @@ export function appendDecimalKey(
 
 	if (Number.parseFloat(next) > max) return null
 	return next
+}
+
+/**
+ * @param {string} decimals - Decimals typed so far (without the point)
+ * @param {string} key - Digit about to be appended
+ */
+export function isCurrencyAmountDigit(decimals, key) {
+	return decimals.length !== 1 || key === "0" || key === "5"
+}
+
+// This applies to francs only for now, Euro overrides it because it is the exception
+// there is no plan yet to support more currencies in the future so a simple solution like this
+// works fine here
+export function isCurrencyAmount(amount) {
+	const steps = Number(amount) * 20
+	return Math.abs(steps - Math.round(steps)) < 1e-6
 }

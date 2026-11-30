@@ -248,6 +248,7 @@ function isDiscountAllowed(percent) {
 function press(key) {
 	const next = appendDecimalKey(buffer.value ?? "", key, {
 		max: activeTab.value === "discount" ? 100 : undefined,
+		currencyAmountsOnly: activeTab.value === "rate",
 	})
 	if (next !== null) buffer.value = next
 }

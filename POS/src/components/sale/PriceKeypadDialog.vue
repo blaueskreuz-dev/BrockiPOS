@@ -82,7 +82,7 @@ const price = computed(() => Number.parseFloat(buffer.value) || 0)
 const canConfirm = computed(() => price.value > 0)
 
 function press(key) {
-	const next = appendDecimalKey(buffer.value, key)
+	const next = appendDecimalKey(buffer.value, key, { currencyAmountsOnly: true })
 	if (next !== null) buffer.value = next
 }
 

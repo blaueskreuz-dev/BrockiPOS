@@ -3,6 +3,7 @@
  * Handles numeric keypad state, input, and keyboard support for payment dialog
  */
 
+import { isCurrencyAmountDigit } from "@/utils/keypadInput"
 import { ref, computed, unref, onMounted, onUnmounted } from "vue"
 
 export function usePaymentNumpad(options = {}) {
@@ -28,10 +29,13 @@ export function usePaymentNumpad(options = {}) {
 			return
 		}
 
-		// Limit decimal places to 2
+		// Limit decimal places to 2 (second one only 0 or 5 for francs)
 		if (numpadDisplay.value.includes(".")) {
 			const [, decimal] = numpadDisplay.value.split(".")
 			if (decimal && decimal.length >= 2) {
+				return
+			}
+			if (isCurrencyAmountsOnly() && !isCurrencyAmountDigit(decimal, char)) {
 				return
 			}
 		}
@@ -80,6 +84,11 @@ export function usePaymentNumpad(options = {}) {
 	function isDecimalAllowed() {
 		const { allowDecimal = true } = options
 		return typeof allowDecimal === "function" ? allowDecimal() : unref(allowDecimal)
+	}
+
+	function isCurrencyAmountsOnly() {
+		const { currencyAmountsOnly = false } = options
+		return typeof currencyAmountsOnly === "function" ? currencyAmountsOnly() : unref(currencyAmountsOnly)
 	}
 
 	/**

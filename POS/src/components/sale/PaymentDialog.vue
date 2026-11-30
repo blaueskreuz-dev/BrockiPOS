@@ -609,7 +609,7 @@
 										:inputmode="isEurMode ? 'numeric' : 'decimal'"
 										:placeholder="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod) ? __('Exact amount only') : __('Custom')"
 										min="0"
-										:step="isEurMode ? 5 : 0.01"
+										:step="isEurMode ? 5 : 0.05"
 										:disabled="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)"
 										:class="[
 											'w-full border rounded focus:outline-none font-semibold',
@@ -784,6 +784,7 @@ import {
 import { offlineWorker } from "@/utils/offline/workerClient"
 import { logger } from "@/utils/logger"
 import { openCashDrawer } from "@/utils/qzTray"
+import { isCurrencyAmount } from "@/utils/keypadInput"
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
 import { Dialog, FeatherIcon, createResource } from "frappe-ui"
 import { computed, ref, watch, nextTick } from "vue"
@@ -980,6 +981,7 @@ const {
 	isEnabled: computed(() => props.modelValue), // Only enabled when dialog is open
 	onEnter: handleNumpadEnter,
 	allowDecimal: () => !isEurMode.value,
+	currencyAmountsOnly: true,
 })
 
 // Mobile custom amount state
@@ -1938,6 +1940,9 @@ function addCustomPayment(method, amount) {
 		}
 		foreignAmount = amt
 		amt = eurToChf(amt)
+	} else if (!isCurrencyAmount(amt) && roundCurrency(amt) !== roundCurrency(remainingAmount.value)) {
+		showWarning(__("Franc amounts must be in steps of 0.05"))
+		return
 	}
 
 	// Exact amount validation for non-cash payments

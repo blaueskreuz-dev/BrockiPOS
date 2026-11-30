@@ -1454,3 +1454,4 @@
 "No exchange rate","Kein Wechselkurs",""
 "No EUR exchange rate available","Kein EUR-Wechselkurs verfügbar",""
 "Euros are accepted in notes only","Euro werden nur als Noten angenommen",""
+"Franc amounts must be in steps of 0.05","Franken-Beträge nur in 0.05-Schritten",""
