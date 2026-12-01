@@ -17,12 +17,23 @@ The booked template follows ERPNext's rule (own group first, then its ancestors)
 """
 
 import frappe
-from erpnext.stock.get_item_details import (
-	_get_item_tax_template_from_item_group,
-	get_item_tax_map,
-)
+from erpnext.stock.get_item_details import _get_item_tax_template, get_item_tax_map
+from frappe.utils.nestedset import get_ancestors_of
 
 from pos_next.api.items import _get_item_group_with_descendants
+
+
+def _get_item_tax_template_from_item_group(args, item_group):
+	"""Item Tax Template of the group, else of its nearest ancestor that has one.
+
+	Same as ERPNext's helper of the same name, which only exists in newer v15
+	releases, so we keep our own copy.
+	"""
+	for group in [item_group, *get_ancestors_of("Item Group", item_group)]:
+		template = _get_item_tax_template(args, frappe.get_cached_doc("Item Group", group).taxes)
+		if template:
+			return template
+	return None
 
 # Fieldname of the "Kunden-MWST-Satz" custom field on Item Group
 # (Select, options "8.1", "2.6", "0.0")
