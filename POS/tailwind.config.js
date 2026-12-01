@@ -43,6 +43,12 @@ export default {
 					active: "#616d1e",
 					disabled: "#d3d9ab",
 				},
+				danger: {
+					DEFAULT: "#dc2626",
+					hover: "#b91c1c",
+					active: "#991b1b",
+					disabled: "#f5b5b5",
+				},
 			},
 		},
 	},

@@ -21,6 +21,7 @@
 				</span>
 			</button>
 			<button
+				v-if="!discountPercentage"
 				type="button"
 				:disabled="cartEmpty"
 				:class="buttonClass"
@@ -31,9 +32,9 @@
 				</span>
 			</button>
 			<button
+				v-else
 				type="button"
-				:disabled="!discountPercentage"
-				:class="buttonClass"
+				:class="dangerButtonClass"
 				@click="emit('remove-discount')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
@@ -163,6 +164,9 @@
 
 	const buttonClass =
 		"h-20 flex items-center justify-center p-2 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+
+	const dangerButtonClass =
+		"h-20 flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
 
 	const { formatQuantity } = useFormatters()
 
