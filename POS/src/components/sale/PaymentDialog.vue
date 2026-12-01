@@ -660,8 +660,8 @@
 								:class="[
 									'w-full font-bold rounded-lg flex items-center justify-center',
 									isSubmitting
-										? 'bg-secondary-disabled text-white cursor-not-allowed'
-										: 'bg-secondary text-white hover:bg-secondary-hover active:bg-secondary-active',
+										? 'bg-danger-disabled text-white cursor-not-allowed'
+										: 'bg-danger text-white hover:bg-danger-hover active:bg-danger-active',
 									mobileButtonSize.height, 'text-lg'
 								]"
 							>
@@ -720,7 +720,7 @@
 						<button
 							@click="completePayment"
 							:disabled="!canComplete || isSubmitting"
-							class="flex-1 h-20 rounded-xl bg-secondary hover:bg-secondary-hover active:bg-secondary-active disabled:bg-secondary-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
+							class="flex-1 h-20 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
 						>
 							{{ isSubmitting ? __('Processing...') : paymentButtonText }}
 						</button>

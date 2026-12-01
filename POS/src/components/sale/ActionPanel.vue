@@ -132,7 +132,7 @@
 			<button
 				type="button"
 				:disabled="cartEmpty"
-				class="w-full h-24 flex items-center justify-center p-2 rounded-xl bg-secondary hover:bg-secondary-hover active:bg-secondary-active disabled:bg-secondary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-lg text-white touch-manipulation transition-colors duration-75 select-none"
+				class="w-full h-24 flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-lg text-white touch-manipulation transition-colors duration-75 select-none"
 				:aria-label="__('Proceed to payment')"
 				@click="emit('checkout')"
 			>
