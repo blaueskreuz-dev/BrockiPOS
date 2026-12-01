@@ -24,6 +24,12 @@ frappe.ui.form.on("POS Closing Shift", {
 		if (frm.doc.docstatus === 1) set_html_data(frm);
 	},
 
+	refresh(frm) {
+		if (frm.doc.docstatus === 1 && frm.doc.payment_reconciliation?.length) {
+			frm.add_custom_button(__("Count Cash"), () => open_count_dialog(frm)).addClass("btn-primary");
+		}
+	},
+
 	pos_opening_shift(frm) {
 		if (frm.doc.pos_opening_shift && frm.doc.user) {
 			reset_values(frm);
@@ -86,6 +92,46 @@ frappe.ui.form.on("POS Closing Shift Detail", {
 		frappe.model.set_value(cdt, cdn, "difference", flt(row.closing_amount - row.expected_amount));
 	},
 });
+
+// One dialog to enter the counted amount per mode of payment, instead of
+// editing each reconciliation row and clicking "Update" afterwards.
+function open_count_dialog(frm) {
+	const rows = frm.doc.payment_reconciliation;
+	const describe = (row, counted) => {
+		let text = __("Expected: {0}", [format_currency(row.expected_amount)]);
+		if (counted !== null && counted !== undefined && counted !== "") {
+			text += " · " + __("Difference: {0}", [format_currency(flt(counted) - flt(row.expected_amount))]);
+		}
+		return text;
+	};
+
+	const dialog = new frappe.ui.Dialog({
+		title: __("Count Cash"),
+		fields: rows.map((row, i) => {
+			const value = frm.doc.cash_counted ? row.closing_amount : null;
+			return {
+				fieldname: `counted_${i}`,
+				fieldtype: "Currency",
+				label: row.mode_of_payment,
+				reqd: 1,
+				default: value,
+				description: describe(row, value),
+				onchange() {
+					dialog.set_df_property(`counted_${i}`, "description", describe(row, this.get_value()));
+				},
+			};
+		}),
+		primary_action_label: __("Save Count"),
+		primary_action(values) {
+			rows.forEach((row, i) => {
+				frappe.model.set_value(row.doctype, row.name, "closing_amount", flt(values[`counted_${i}`]));
+			});
+			dialog.hide();
+			frm.save("Update");
+		},
+	});
+	dialog.show();
+}
 
 function set_form_data(data, frm) {
 	data.forEach((d) => {
