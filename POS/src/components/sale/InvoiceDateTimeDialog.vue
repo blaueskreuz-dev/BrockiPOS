@@ -1,5 +1,5 @@
 <template>
-	<Dialog disable-outside-click-to-close v-model="show" :options="{ size: 'sm' }">
+	<Dialog disable-outside-click-to-close v-model="show" :options="{ size: 'md' }">
 		<template #body>
 			<div class="bg-white dark:bg-gray-900 p-5 select-none">
 				<div class="flex items-start justify-between mb-4">
@@ -50,7 +50,6 @@
 					:decimal="false"
 					@press="press"
 					@backspace="backspace"
-					@clear="digits[activeField] = ''"
 				>
 					<template #confirm>
 						<button

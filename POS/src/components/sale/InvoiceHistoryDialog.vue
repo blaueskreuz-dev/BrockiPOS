@@ -133,7 +133,6 @@
 							:decimal="false"
 							@press="searchTerm += $event"
 							@backspace="searchTerm = searchTerm.slice(0, -1)"
-							@clear="searchTerm = ''"
 						/>
 
 						<!-- Exact date / time search (receipts without a usable number) -->

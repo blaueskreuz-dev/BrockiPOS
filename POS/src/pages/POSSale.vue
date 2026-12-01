@@ -375,40 +375,30 @@
 				</template>
 			</Dialog>
 
-			<!-- Success Dialog -->
-			<Dialog disable-outside-click-to-close v-model="uiStore.showSuccessDialog"
-				:options="{ title: __('Invoice Created Successfully'), size: 'md' }">
-				<template #body-content>
-					<div class="text-center py-6">
-						<div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
-							<svg class="h-6 w-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-									d="M5 13l4 4L19 7" />
-							</svg>
+			<!-- Change Dialog: shown after "Complete Payment", drawer is open and the receipt is printing -->
+			<Dialog disable-outside-click-to-close v-model="uiStore.showSuccessDialog" :options="{ size: 'lg' }">
+				<template #body>
+					<div class="bg-white dark:bg-gray-900 p-5 select-none text-start">
+						<div class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 overflow-hidden">
+							<div class="flex items-baseline justify-between gap-2 px-5 py-3">
+								<span class="text-xl font-semibold text-gray-600 dark:text-gray-400">{{ __("Total") }}</span>
+								<span class="text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">{{ formatCurrency(uiStore.lastInvoiceTotal) }}</span>
+							</div>
+							<div class="flex items-baseline justify-between gap-2 px-5 py-3">
+								<span class="text-xl font-semibold text-gray-600 dark:text-gray-400">{{ __("Paid") }}</span>
+								<span class="text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">{{ formatCurrency(uiStore.lastPaidAmount) }}</span>
+							</div>
+							<!-- The change is what the cashier needs to read at a glance -->
+							<div class="flex items-center justify-between gap-2 px-5 py-5 bg-green-50 dark:bg-green-900/30">
+								<span class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ __("Change Due") }}</span>
+								<span class="text-[64px] leading-none font-bold text-gray-900 dark:text-gray-100 tabular-nums">{{ formatCurrency(uiStore.lastChangeAmount) }}</span>
+							</div>
 						</div>
-						<h3 class="mt-4 text-lg font-medium text-gray-900">
-							{{
-								__("Invoice {0} created successfully!", [uiStore.lastInvoiceName])
-							}}
-						</h3>
-						<p class="mt-2 text-sm text-gray-500">
-							{{ __("Paid: {0}", [formatCurrency(uiStore.lastPaidAmount)]) }}
-						</p>
-					</div>
-				</template>
-				<template #actions>
-					<div class="flex gap-2">
-						<Button variant="subtle" @click="uiStore.showSuccessDialog = false">
-							{{ __("Close") }}
-						</Button>
-						<Button variant="solid" theme="blue" @click="
-							() => {
-								handlePrintInvoice({ name: uiStore.lastInvoiceName });
-								uiStore.showSuccessDialog = false;
-							}
-						">
-							{{ __("Print Invoice") }}
-						</Button>
+						<button type="button"
+							class="w-full h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-2xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
+							@click="uiStore.showSuccessDialog = false">
+							{{ __("OK") }}
+						</button>
 					</div>
 				</template>
 			</Dialog>
@@ -1429,8 +1419,6 @@ function applyPaymentToCart(paymentData) {
 	}
 }
 
-const shouldAutoPrint = () => shiftStore.autoPrintEnabled || posSettingsStore.silentPrint;
-
 function resetAfterSale(draftId) {
 	uiStore.showPaymentDialog = false;
 	cartStore.clearCart();
@@ -1449,16 +1437,13 @@ async function completeOfflineSale(paymentData, customer, draftId) {
 
 	const name = `OFFLINE-${Date.now()}`;
 	const total = cartStore.grandTotal;
-	uiStore.lastInvoiceName = name;
 	resetAfterSale(draftId);
 
 	showSuccess(__("Invoice saved offline. Will sync when online"));
 
-	if (shouldAutoPrint()) {
-		await printLastOfflineReceipt();
-	} else {
-		uiStore.showSuccess(name, total, paymentData.paid_amount);
-	}
+	// Change info right away, the receipt prints in the background
+	uiStore.showSuccess(name, total, paymentData.paid_amount, paymentData.change_amount);
+	printLastOfflineReceipt().catch((err) => log.error("Error printing offline receipt:", err));
 }
 
 // Same item format as the online submit, so the sync sends what ERPNext expects
@@ -1501,21 +1486,16 @@ async function completeOnlineSale(paymentData, draftId) {
 
 	const name = result.name || result.message?.name || __("Unknown");
 	const total = result.grand_total || result.total || 0;
-	uiStore.lastInvoiceName = name;
 	resetAfterSale(draftId);
+
+	// Change info right away, the receipt prints in the background
+	uiStore.showSuccess(name, total, paymentData.paid_amount || total, paymentData.change_amount);
+	handlePrintInvoice({ name });
 
 	await stockStore.refresh(soldItemCodes, shiftStore.profileWarehouse);
 	loadInvoiceHistoryData().catch((err) =>
 		log.debug("Background invoice cache refresh failed:", err)
 	);
-
-	if (shouldAutoPrint()) {
-		await handlePrintInvoice({ name });
-		showSuccess(__("Invoice {0} created and sent to printer", [name]));
-	} else {
-		uiStore.showSuccess(name, total, paymentData.paid_amount || total);
-		showSuccess(__("Invoice {0} created successfully", [name]));
-	}
 }
 
 function showPaymentError(error) {

@@ -5,7 +5,7 @@
 				v-if="show"
 				class="fixed inset-0 bg-black/30 dark:bg-black/70 dialog-overlay flex items-center justify-center p-4"
 			>
-				<div class="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-900 shadow-2xl p-5 select-none">
+				<div class="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-2xl p-5 select-none">
 					<div class="flex items-start justify-between mb-4">
 						<h3 class="min-w-0 text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
 							{{ __('Cart Discount') }}
@@ -38,7 +38,7 @@
 					<div class="mb-4 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 py-4 text-end tabular-nums">
 						<span
 							:class="[
-								'text-[40px] leading-none font-bold',
+								'text-[48px] leading-none font-bold',
 								buffer ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500',
 							]"
 						>{{ buffer || "0" }}</span>
@@ -49,7 +49,6 @@
 						:disabled-keys="disabledKeys"
 						@press="press"
 						@backspace="backspace"
-						@clear="buffer = ''"
 					>
 						<template #confirm>
 							<button

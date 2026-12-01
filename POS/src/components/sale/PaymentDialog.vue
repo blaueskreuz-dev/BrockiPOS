@@ -1,5 +1,5 @@
 <template>
-	<Dialog disable-outside-click-to-close v-model="show" :options="{ size: dynamicDialogSize }">
+	<Dialog disable-outside-click-to-close v-model="show" :options="{ title: 'payment', size: dynamicDialogSize }">
 		<template #body>
 			<div class="bg-white dark:bg-gray-900 p-5 select-none">
 			<!-- Header (same look as the other Brocki dialogs) -->
@@ -7,22 +7,13 @@
 				<h3 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
 					{{ isSalesOrder ? __('Complete Sales Order') : __('Payment') }}
 				</h3>
-				<div class="flex items-center gap-3">
-					<!-- Open Cash Drawer (manual, same as in the action panel) -->
-					<button
-						class="h-11 px-4 rounded-xl border-2 border-primary text-primary font-semibold text-base hover:bg-primary hover:text-white active:bg-primary-active active:text-white touch-manipulation transition-colors duration-75"
-						@click="handleOpenCashDrawer"
-					>
-						{{ __('Open cash register') }}
-					</button>
-					<button
-						class="-me-2 p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 touch-manipulation"
-						:aria-label="__('Close')"
-						@click="show = false"
-					>
-						<FeatherIcon name="x" class="w-7 h-7" />
-					</button>
-				</div>
+				<button
+					class="-me-2 p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 touch-manipulation"
+					:aria-label="__('Close')"
+					@click="show = false"
+				>
+					<FeatherIcon name="x" class="w-7 h-7" />
+				</button>
 			</div>
 			<!-- Two Column Layout - auto-sized on mobile, constrained on desktop -->
 			<div
@@ -308,7 +299,7 @@
 					<!-- Invoice Summary (payments + totals, the cart behind the dialog shows the items) -->
 					<div class="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-0">
 						<!-- Payments List Header -->
-						<div class="flex items-center justify-between px-4 py-2 border-b border-gray-200 text-base font-semibold text-gray-600">
+						<div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 text-lg font-semibold text-gray-600">
 							<span class="text-start">{{ __('Payment Method') }}</span>
 							<span class="text-end pe-12">{{ __('Amount') }}</span>
 						</div>
@@ -318,17 +309,17 @@
 							<div
 								v-for="(payment, index) in paymentLog"
 								:key="payment.id"
-								class="flex items-center justify-between gap-2 ps-4 pe-1 h-14 text-lg"
+								class="flex items-center justify-between gap-2 ps-4 pe-1 h-16 text-xl"
 							>
 								<span class="flex-1 min-w-0 truncate text-start text-gray-900">{{ __(payment.mode_of_payment) }}</span>
 								<span v-if="payment.foreign_amount != null" class="flex flex-col items-end leading-tight tabular-nums">
 									<span class="font-semibold text-gray-900">{{ formatCurrencyUtil(payment.foreign_amount, 'EUR') }}</span>
-									<span class="text-sm text-gray-500">{{ formatCurrency(payment.amount) }}</span>
+									<span class="text-base text-gray-500">{{ formatCurrency(payment.amount) }}</span>
 								</span>
 								<span v-else class="font-semibold text-gray-900 text-end tabular-nums">{{ formatCurrency(payment.amount) }}</span>
 								<button
 									@click="removeLoggedPayment(index)"
-									class="w-11 h-11 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation"
+									class="w-12 h-12 flex items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation"
 									:title="__('Remove payment')"
 								>
 									<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -417,14 +408,14 @@
 							</div>
 							</div>
 
-							<!-- Totals: Total / Paid / Remaining (or Change Due).
+							<!-- Totals: Total / Paid.
 							     Amounts share the right edge of the payment rows above (pe-12 = width of the remove button). -->
 							<div class="border-t border-gray-200 divide-y divide-gray-200">
 								<!-- Total -->
-								<div class="bg-gray-50 ps-4 pe-12 py-3">
+								<div class="bg-gray-50 ps-4 pe-12 py-4">
 									<div class="flex items-baseline justify-between gap-2">
-										<span class="text-lg font-semibold text-gray-900">{{ __('Total') }}</span>
-										<span class="text-2xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(grandTotal) }}</span>
+										<span class="text-xl font-semibold text-gray-900">{{ __('Total') }}</span>
+										<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(grandTotal) }}</span>
 									</div>
 									<!-- EUR mode: rate used and the CHF total -->
 									<div v-if="isEurMode" class="flex items-baseline justify-between gap-2 text-sm text-gray-500">
@@ -434,34 +425,22 @@
 								</div>
 
 								<!-- Paid -->
-								<div class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-white">
-									<span class="text-lg font-semibold text-gray-600">{{ __('Paid') }}</span>
-									<span class="text-2xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(totalPaid) }}</span>
+								<div class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-white">
+									<span class="text-xl font-semibold text-gray-600">{{ __('Paid') }}</span>
+									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(totalPaid) }}</span>
 								</div>
 
-								<!-- Remaining -->
-								<div v-if="remainingAmount > 0 && !applyWriteOff" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-orange-500">
-									<span class="text-lg font-semibold text-white">{{ __('Remaining') }}</span>
-									<span class="text-2xl font-bold text-white tabular-nums">{{ formatDisplay(remainingAmount) }}</span>
-								</div>
+								<!-- Remaining and change are not shown here: change is shown in its own
+								     dialog after "Complete Payment" (see POSSale.vue) -->
 								<!-- Write-off Applied -->
-								<div v-else-if="applyWriteOff && canWriteOff" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-gray-50">
-									<span class="text-lg font-semibold text-gray-600">{{ __('Write Off') }}</span>
-									<span class="text-2xl font-bold text-gray-900 tabular-nums">{{ formatCurrency(writeOffAmount) }}</span>
+								<div v-if="applyWriteOff && canWriteOff" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-gray-50">
+									<span class="text-xl font-semibold text-gray-600">{{ __('Write Off') }}</span>
+									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatCurrency(writeOffAmount) }}</span>
 								</div>
-								<!-- Change is ALWAYS in company currency (CHF), even after EUR payments -->
-								<div v-else-if="changeAmount > 0 && allowsOverpayment" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-secondary">
-									<span class="text-lg font-semibold text-white">{{ __('Change Due') }}</span>
-									<span class="text-2xl font-bold text-white tabular-nums">{{ formatCurrency(changeAmount) }}</span>
-								</div>
-								<!-- Exact Amount Warning (when overpayment not allowed) -->
-								<div v-else-if="changeAmount > 0 && !allowsOverpayment" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-red-50">
-									<span class="text-lg font-semibold text-red-700">{{ __('Overpayment') }}</span>
-									<span class="text-2xl font-bold text-red-700 tabular-nums">{{ formatCurrency(changeAmount) }}</span>
-								</div>
-								<div v-else class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-3 bg-secondary">
-									<span class="text-lg font-semibold text-white">{{ __('Fully Paid') }}</span>
-									<span class="text-2xl font-bold text-white tabular-nums">{{ formatCurrency(0) }}</span>
+								<!-- Exact Amount Warning (when overpayment not allowed), explains the disabled button -->
+								<div v-else-if="changeAmount > 0 && !allowsOverpayment" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-red-50">
+									<span class="text-xl font-semibold text-red-700">{{ __('Overpayment') }}</span>
+									<span class="text-3xl font-bold text-red-700 tabular-nums">{{ formatCurrency(changeAmount) }}</span>
 								</div>
 							</div>
 
@@ -539,10 +518,10 @@
 									paymentTileStateClass(lastSelectedMethod?.mode_of_payment === method.mode_of_payment)
 								]"
 							>
-								<span class="text-base sm:text-lg font-semibold text-center leading-tight line-clamp-2 break-words">{{ __(method.mode_of_payment) }}</span>
+								<span class="text-base sm:text-lg lg:text-xl font-semibold text-center leading-tight line-clamp-2 break-words">{{ __(method.mode_of_payment) }}</span>
 								<!-- EUR rate used for this shift -->
 								<span v-if="isEurMethod(method)" class="text-xs tabular-nums opacity-80">
-									{{ eurRate > 0 ? formatRate(eurRate) : __('No exchange rate') }}
+									{{ eurRate > 0 ? formatRate(eurRate, 2) : __('No exchange rate') }}
 								</span>
 							</button>
 							<!-- Credit Balance as Payment Method -->
@@ -552,21 +531,10 @@
 								:disabled="remainingAmount === 0 || remainingAvailableCredit === 0"
 								:class="[paymentTileClass, paymentTileStateClass(false)]"
 							>
-								<span class="text-base sm:text-lg font-semibold text-center leading-tight line-clamp-2 break-words">{{ __('Credit Balance') }}</span>
+								<span class="text-base sm:text-lg lg:text-xl font-semibold text-center leading-tight line-clamp-2 break-words">{{ __('Credit Balance') }}</span>
 								<span v-if="getMethodTotal('Customer Credit') > 0" class="text-xs font-bold bg-blue-50 text-primary rounded px-1.5 py-0.5">
 									{{ formatCurrency(getMethodTotal('Customer Credit')) }}
 								</span>
-							</button>
-							<!-- Clear All Payments -->
-							<button
-								v-if="paymentEntries.length > 0"
-								@click="clearAll"
-								:class="[
-									isSmallMobile ? 'h-14' : 'h-16',
-									'flex items-center justify-center p-2 rounded-xl border-2 border-primary bg-primary text-white hover:bg-primary-hover active:bg-primary-active touch-manipulation transition-colors duration-75 select-none'
-								]"
-							>
-								<span class="text-base sm:text-lg font-semibold text-center leading-tight">{{ __('Clear all payments') }}</span>
 							</button>
 						</div>
 						<div v-else :class="['text-gray-500', isSmallMobile ? 'text-xs' : 'text-sm']">{{ __('No payment methods available') }}</div>
@@ -583,7 +551,7 @@
 					</div>
 
 					<div v-if="!lastSelectedMethod && remainingAmount > 0" class="hidden lg:block bg-gray-100 rounded-xl text-center p-3">
-						<p class="text-base text-gray-700">{{ __('Select a payment method to start') }}</p>
+						<p class="text-lg text-gray-700">{{ __('Select a payment method to start') }}</p>
 					</div>
 
 					<!-- Mobile Payment Section - Dynamic & Responsive -->
@@ -706,11 +674,11 @@
 					<!-- Numeric Keypad (Desktop only, same keypad as the other Brocki dialogs) -->
 					<div class="hidden lg:block select-none">
 						<!-- Amount Display -->
-						<div dir="ltr" class="mb-3 rounded-xl bg-gray-100 dark:bg-gray-800 px-4 py-4 text-end tabular-nums">
-							<span class="text-lg font-medium text-gray-500 dark:text-gray-400 me-2">{{ inputCurrencySymbol }}</span>
+						<div dir="ltr" class="mb-3 rounded-xl bg-gray-100 dark:bg-gray-800 px-5 py-5 text-end tabular-nums">
+							<span class="text-xl font-medium text-gray-500 dark:text-gray-400 me-2">{{ inputCurrencySymbol }}</span>
 							<span
 								:class="[
-									'text-[40px] leading-none font-bold',
+									'text-[48px] leading-none font-bold',
 									numpadDisplay ? 'text-gray-900 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500',
 								]"
 							>{{ numpadDisplay || '0.00' }}</span>
@@ -721,16 +689,15 @@
 							:disabled-keys="numpadDisabledKeys"
 							@press="numpadInput"
 							@backspace="numpadBackspace"
-							@clear="numpadClear"
 						>
 							<template #confirm>
 								<button
 									type="button"
 									:disabled="!numpadValue || numpadValue <= 0 || !lastSelectedMethod"
-									class="rounded-xl bg-secondary text-white text-lg font-bold flex flex-col items-center justify-center gap-1 hover:bg-secondary-hover active:bg-secondary-active disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 transition-colors duration-75 touch-manipulation"
+									class="rounded-xl bg-secondary text-white text-xl font-bold flex flex-col items-center justify-center gap-1 hover:bg-secondary-hover active:bg-secondary-active disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 transition-colors duration-75 touch-manipulation"
 									@click="numpadAddPayment"
 								>
-									<FeatherIcon name="check" class="w-7 h-7" />
+									<FeatherIcon name="check" class="w-8 h-8" />
 									{{ __('Add') }}
 								</button>
 							</template>
@@ -744,7 +711,7 @@
 							v-if="allowCreditSale"
 							@click="addCreditAccountPayment"
 							:disabled="paymentEntries.length > 0 || isSubmitting"
-							class="flex-1 h-16 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:cursor-not-allowed text-white text-xl font-bold transition-colors duration-75 touch-manipulation"
+							class="flex-1 h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
 						>
 							{{ isSubmitting ? __('Processing...') : __('Pay on Account') }}
 						</button>
@@ -753,7 +720,7 @@
 						<button
 							@click="completePayment"
 							:disabled="!canComplete || isSubmitting"
-							class="flex-1 h-16 rounded-xl bg-secondary hover:bg-secondary-hover active:bg-secondary-active disabled:bg-secondary-disabled disabled:cursor-not-allowed text-white text-xl font-bold transition-colors duration-75 touch-manipulation"
+							class="flex-1 h-20 rounded-xl bg-secondary hover:bg-secondary-hover active:bg-secondary-active disabled:bg-secondary-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
 						>
 							{{ isSubmitting ? __('Processing...') : paymentButtonText }}
 						</button>
@@ -915,7 +882,7 @@ const {
 
 // Payment method tiles share the item selector tile look
 const paymentTileClass = computed(() => [
-	isSmallMobile.value ? "h-14" : "h-16",
+	isSmallMobile.value ? "h-14" : "h-16 lg:h-20",
 	"flex flex-col items-center justify-center gap-1 p-2 rounded-xl border-2 shadow-sm touch-manipulation transition-colors duration-75 select-none disabled:opacity-50 disabled:cursor-not-allowed",
 ])
 
@@ -1394,8 +1361,9 @@ const remainingInputDisplay = computed(() =>
 		: formatCurrency(remainingAmount.value),
 )
 
-function formatRate(rate) {
-	return `1 € = ${Number(rate).toFixed(4)} ${props.currency}`
+// Display only, calculations always use the full rate
+function formatRate(rate, digits = 4) {
+	return `1 € = ${Number(rate).toFixed(digits)} ${props.currency}`
 }
 
 const totalPaid = computed(() => {
@@ -1780,14 +1748,9 @@ function _upsertPaymentEntry(method, amt, foreignAmount = null) {
 		})
 	}
 	_logPayment(method.mode_of_payment, amt, false, foreignAmount)
-
-	// Every payment method with type "Cash" open the drawer automatically
-	if (isCashPaymentMethod(method)) {
-		handleOpenCashDrawer()
-	}
 }
 
-// Open the cash drawer (manual button and automatic on cash payments)
+// Open the cash drawer on "Complete Payment" with a cash payment
 function handleOpenCashDrawer() {
 	openCashDrawer().catch((err) =>
 		showError(err?.message || __("Failed to open cash register")),
@@ -2051,12 +2014,6 @@ function addCreditAccountPayment() {
 	show.value = false
 }
 
-function clearAll() {
-	paymentEntries.value = []
-	paymentLog.value = []
-	customAmount.value = ""
-}
-
 function completePayment() {
 	log.debug("[PaymentDialog] Complete payment called:", {
 		canComplete: canComplete.value,
@@ -2098,6 +2055,15 @@ function completePayment() {
 	}
 
 	log.debug("[PaymentDialog] Emitting payment-completed:", paymentData)
+
+	const hasCashPayment = paymentEntries.value.some((entry) =>
+		isCashPaymentMethod(
+			paymentMethods.value.find((m) => m.mode_of_payment === entry.mode_of_payment),
+		),
+	)
+	if (hasCashPayment) {
+		handleOpenCashDrawer()
+	}
 
 	emit("payment-completed", paymentData)
 
@@ -2216,3 +2182,11 @@ watch(
 	},
 )
 </script>
+
+<style>
+@media (min-width: 1024px) {
+	.dialog-overlay[data-dialog="payment"] .dialog-content {
+		max-width: 96rem;
+	}
+}
+</style>

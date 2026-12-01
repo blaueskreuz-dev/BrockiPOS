@@ -29,9 +29,9 @@ export function useResponsivePayment() {
 		const width = viewportWidth.value
 		if (width < 640) return "full" // Mobile: full screen
 		if (width < 768) return "full" // Small tablet: full screen for better usability
-		if (width < 1024) return "4xl" // Tablet
-		if (width < 1280) return "5xl" // Small desktop
-		return "6xl" // Large desktop
+		if (width < 1024) return "5xl" // Tablet
+		if (width < 1280) return "6xl" // Small desktop
+		return "7xl" // Large desktop
 	})
 
 	// Check if we're on a mobile device (for mobile-specific behavior)

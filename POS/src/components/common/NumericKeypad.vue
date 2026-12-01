@@ -1,13 +1,13 @@
 <template>
-	<!-- 3 digit columns + an action column (backspace, clear, optional confirm) -->
-	<div class="grid grid-cols-4 auto-rows-[4rem] gap-2 select-none">
+	<!-- 3 digit columns + an action column (backspace, optional confirm) -->
+	<div class="grid grid-cols-4 auto-rows-[5rem] gap-3 select-none">
 		<button
 			v-for="key in digitKeys"
 			:key="key.value"
 			type="button"
 			:style="key.style"
 			:disabled="disabledKeys.includes(key.value)"
-			class="rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-2xl font-semibold text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700 disabled:bg-gray-100 disabled:text-gray-300 disabled:border-gray-200 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 dark:disabled:border-gray-800 transition-colors duration-75 touch-manipulation"
+			class="rounded-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-3xl font-semibold text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700 disabled:bg-gray-100 disabled:text-gray-300 disabled:border-gray-200 dark:disabled:bg-gray-900 dark:disabled:text-gray-600 dark:disabled:border-gray-800 transition-colors duration-75 touch-manipulation"
 			@click="emit('press', key.value)"
 		>
 			{{ key.value }}
@@ -15,24 +15,16 @@
 
 		<button
 			type="button"
-			:style="{ gridColumn: 4, gridRow: hasConfirm ? 1 : '1 / span 2' }"
+			:style="{ gridColumn: 4, gridRow: hasConfirm ? 1 : '1 / span 4' }"
 			class="rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary-hover active:bg-primary-active transition-colors duration-75 touch-manipulation"
 			:aria-label="__('Backspace')"
 			@click="emit('backspace')"
 		>
-			<FeatherIcon name="delete" class="w-6 h-6" />
-		</button>
-		<button
-			type="button"
-			:style="{ gridColumn: 4, gridRow: hasConfirm ? 2 : '3 / span 2' }"
-			class="rounded-xl bg-primary text-base font-semibold text-white hover:bg-primary-hover active:bg-primary-active transition-colors duration-75 touch-manipulation"
-			@click="emit('clear')"
-		>
-			{{ __('Clear') }}
+			<FeatherIcon name="delete" class="w-8 h-8" />
 		</button>
 
-		<!-- The slotted button stretches to fill the bottom two rows of the action column -->
-		<div v-if="hasConfirm" class="grid" style="grid-column: 4; grid-row: 3 / span 2">
+		<!-- The slotted button stretches to fill the bottom three rows of the action column -->
+		<div v-if="hasConfirm" class="grid" style="grid-column: 4; grid-row: 2 / span 3">
 			<slot name="confirm" />
 		</div>
 	</div>
@@ -55,7 +47,7 @@ const props = defineProps({
 	},
 })
 
-const emit = defineEmits(["press", "backspace", "clear"])
+const emit = defineEmits(["press", "backspace"])
 
 const slots = useSlots()
 const hasConfirm = computed(() => Boolean(slots.confirm))
