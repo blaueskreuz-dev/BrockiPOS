@@ -1480,7 +1480,6 @@ function buildOfflineInvoice(paymentData, customer) {
 function buildOfflineReceipt(paymentData) {
 	return buildReceiptContext({
 		items: cartStore.invoiceItems,
-		taxRatesByGroup: cartStore.taxRatesByGroup,
 		payments: cartStore.payments,
 		grandTotal: cartStore.grandTotal,
 		roundingAdjustment: cartStore.roundingAdjustment,

@@ -104,7 +104,7 @@
 									</div>
 									<div class="flex items-center justify-between">
 										<span>{{ __('Tax') }}</span>
-										<span class="text-end tabular-nums">{{ formatCurrency(invoiceData.total_taxes_and_charges) }}</span>
+										<span class="text-end tabular-nums">{{ formatCurrency(customerVat) }}</span>
 									</div>
 									<div v-if="roundingAdjustment" class="flex items-center justify-between">
 										<span>{{ __('Rounding Adjustment') }}</span>
@@ -130,6 +130,7 @@
 <script setup>
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency"
 import { logger } from "@/utils/logger"
+import { customerVatRows } from "@/utils/vat"
 import { Dialog, FeatherIcon, call } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 
@@ -176,6 +177,10 @@ const grandTotal = computed(() => {
 	if (!inv) return 0
 	return !inv.disable_rounded_total && inv.rounded_total ? inv.rounded_total : inv.grand_total
 })
+
+const customerVat = computed(() =>
+	customerVatRows(invoiceData.value).reduce((sum, row) => sum + row.tax, 0),
+)
 
 watch(
 	() => props.modelValue,

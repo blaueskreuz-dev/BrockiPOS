@@ -7,6 +7,7 @@ import { logger } from "@/utils/logger"
 import { roundCurrency, roundToSmallestFraction } from "@/utils/currency"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { generateUUID } from "@/utils/offline/uuid"
+import { customerVatRate, loadCustomerVatRates } from "@/utils/vat"
 
 const log = logger.create("Invoice")
 
@@ -43,7 +44,6 @@ export function useInvoice() {
 	const posOpeningShift = ref(null) // POS Opening Shift name
 	const additionalDiscount = ref(0)
 	const couponCode = ref(null)
-	const taxRatesByGroup = ref({})
 
 	// Submission state - prevents duplicate submissions
 	const isSubmitting = ref(false)
@@ -161,11 +161,6 @@ export function useInvoice() {
 
 		return { rate, price_list_rate: rate }
 	}
-
-	const getTaxRatesResource = createResource({
-		url: "pos_next.api.brocki_tax.get_tax_rates",
-		auto: false,
-	})
 
 	const getDefaultCustomerResource = createResource({
 		url: "pos_next.api.pos_profile.get_default_customer",
@@ -501,15 +496,6 @@ export function useInvoice() {
 		rebuildIncrementalCache()
 	}
 
-	/**
-	 * Brocki VAT rate (percent) for a cart line: the "Kunden-MWST-Satz" of the
-	 * item's own Item Group. Parent groups are not consulted (see brocki_tax.py).
-	 * A group without a rate counts as 0 %.
-	 */
-	function getItemTaxRate(item) {
-		return taxRatesByGroup.value[item.item_group] ?? 0
-	}
-
 	function rebuildIncrementalCache() {
 		/**
 		 * Rebuild cache from scratch - used when bulk operations modify all items
@@ -576,7 +562,7 @@ export function useInvoice() {
 
 		// Extract the tax from the gross amount
 		// Use currency precision for all monetary calculations to match ERPNext
-		const taxRate = getItemTaxRate(item)
+		const taxRate = customerVatRate(item)
 		const grossAmount = roundCurrency(baseAmount - discountAmount)
 		const netAmount = roundCurrency(grossAmount / (1 + taxRate / 100))
 		const taxAmount = roundCurrency(grossAmount - netAmount)
@@ -1072,34 +1058,12 @@ export function useInvoice() {
 		}
 	}
 
-	// Fetch the VAT rates per Item Group from the server. A copy is kept in
-	// localStorage so an offline start can still use the last known rates.
-	async function loadTaxRatesByGroup(profileName) {
-		const storageKey = `pos_next_tax_rates::${profileName}`
-		try {
-			const rates = (await getTaxRatesResource.submit({ pos_profile: profileName })) || {}
-			try {
-				localStorage.setItem(storageKey, JSON.stringify(rates))
-			} catch {}
-			return rates
-		} catch (error) {
-			log.warn("Could not fetch tax rates, using last cached rates", error)
-			try {
-				return JSON.parse(localStorage.getItem(storageKey)) || {}
-			} catch {
-				return {}
-			}
-		}
-	}
-
 	async function loadTaxRules(profileName) {
-		taxRatesByGroup.value = await loadTaxRatesByGroup(profileName)
+		await loadCustomerVatRates(profileName)
 
 		invoiceItems.value.forEach((item) => recalculateItem(item))
 
 		rebuildIncrementalCache()
-
-		return taxRatesByGroup.value
 	}
 
 	return {
@@ -1112,7 +1076,6 @@ export function useInvoice() {
 		posOpeningShift,
 		additionalDiscount,
 		couponCode,
-		taxRatesByGroup,
 		isSubmitting,
 
 		// Computed

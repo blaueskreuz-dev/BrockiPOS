@@ -9,19 +9,19 @@ Event handlers for Sales Invoice document events
 import frappe
 from frappe import _
 
-from pos_next.api.brocki_tax import apply_item_tax_rates
+from pos_next.api.brocki_tax import apply_item_tax_templates
 
 
 def validate(doc, method=None):
 	"""
 	Validate hook for Sales Invoice.
-	Book the Brocki VAT (always tax-inclusive) per item.
+	Book the Brocki VAT (always tax-inclusive) per item from the Item Group's tax template.
 
 	Args:
 		doc: Sales Invoice document
 		method: Hook method name (unused)
 	"""
-	apply_item_tax_rates(doc)
+	apply_item_tax_templates(doc)
 
 
 def before_cancel(doc, method=None):

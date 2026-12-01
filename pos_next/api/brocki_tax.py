@@ -2,21 +2,25 @@
 """
 Brocki VAT rates.
 
-Brockis use one customer-facing VAT rate per Item Group, stored in the custom
-Select field "Kunden-MWST-Satz" on Item Group. This module is the only place
-that reads it. The frontend loads the rates once at startup via get_tax_rates().
+We operate under a non-profit organization which means we use flat-rate tax rules (Pauschalstuersatz).
+This basically just means that every item has two different tax rates:
 
-Yes the tax rates are loaded via item groups even tho the kundenmwstsatz also exists on item.
-Don't ask me why it was decided todo it like that but we have to work with it for now...
+- Intenral: The flat rate from the Item Tax Template on the item's
+  Item Group. This is what lands on the VAT account and in the FIBU.
+- Shown (external): The legal rate the customer sees on screen and on the
+  receipt, stored in the custom Select field "Kunden-MWST-Satz" on Item Group.
+  The frontend loads it once at startup via get_tax_rates(). It is never booked on sales invoices.
 
 IMPORTANT!
-This implementation expects the Tax rate to be on the direct item_group and
-does not care about further parenting!
+The shown rate is read from the direct item_group only, without further parenting!
+The booked template follows ERPNext's rule (own group first, then its ancestors).
 """
 
-import json
-
 import frappe
+from erpnext.stock.get_item_details import (
+	_get_item_tax_template_from_item_group,
+	get_item_tax_map,
+)
 
 from pos_next.api.items import _get_item_group_with_descendants
 
@@ -53,14 +57,14 @@ def get_tax_rates(pos_profile):
 	return {g.name: parse_vat_rate(g.get(CUSTOMER_VAT_FIELD)) for g in groups}
 
 
-def apply_item_tax_rates(doc):
-	"""Book each item of a POS Sales Invoice with the VAT rate of its Item Group.
+def apply_item_tax_templates(doc):
+	"""Book each item of a POS Sales Invoice with the Item Tax Template of its Item Group.
 
-	The tax rows still come from the POS Profile's tax template; it only has to
-	provide the VAT account. The VAT is always booked as included in the price.
-	Every item gets an item_tax_rate that overrides the
-	template rate for that account, so the booked VAT matches the cart.
-	Returns keep the rates copied from their original invoice.
+	The tax rows still come from the POS Profile's tax template. The Item Tax
+	Template only overrides the rate for accounts that also appear in those rows,
+	so both have to use the same VAT account. An item whose group has no template
+	is booked at the profile template's rate. The VAT is always booked as included 
+	in the price. Returns keep the rates copied from their original invoice.
 	"""
 	if not doc.pos_profile or doc.get("is_return"):
 		return
@@ -72,22 +76,21 @@ def apply_item_tax_rates(doc):
 
 	for tax in vat_rows:
 		tax.included_in_print_rate = 1
-	vat_accounts = [tax.account_head for tax in vat_rows]
 
-	# Rate per Item Group of the items on this invoice
-	item_groups = {item.item_group for item in doc.items if item.item_group}
-	rate_by_group = {}
-	if item_groups:
-		rows = frappe.get_all(
-			"Item Group",
-			filters={"name": ["in", list(item_groups)]},
-			fields=["name", CUSTOMER_VAT_FIELD],
-		)
-		rate_by_group = {row.name: parse_vat_rate(row.get(CUSTOMER_VAT_FIELD)) for row in rows}
-
-	# Override the template rate per item; a group without a rate counts as 0 %
 	for item in doc.items:
-		rate = rate_by_group.get(item.item_group) or 0
-		item.item_tax_rate = json.dumps(dict.fromkeys(vat_accounts, rate))
+		template = None
+		if item.item_group:
+			template = _get_item_tax_template_from_item_group(
+				{
+					"company": doc.company,
+					"posting_date": doc.posting_date,
+					"tax_category": doc.get("tax_category"),
+					"base_net_rate": item.base_net_rate,
+					"item_tax_template": item.get("item_tax_template"),
+				},
+				item.item_group,
+			)
+		item.item_tax_template = template
+		item.item_tax_rate = get_item_tax_map(doc.company, template)
 
 	doc.calculate_taxes_and_totals()

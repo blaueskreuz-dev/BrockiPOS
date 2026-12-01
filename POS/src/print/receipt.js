@@ -7,6 +7,7 @@ import { logger } from "@/utils/logger"
 import { printHTML as qzPrintHTML } from "@/utils/qzTray"
 import receiptTemplate from "./brocki_receipt.njk?raw"
 import logoSvg from "@/assets/blaues-kreuz-logo.svg?raw"
+import { computeVatRows, customerVatRate } from "@/utils/vat"
 
 const log = logger.create("Receipt")
 const LOGO_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
@@ -27,7 +28,6 @@ const pad = (n) => String(n).padStart(2, "0")
  *
  * @param {Object} params
  * @param {Array} params.items - cart items (cartStore.invoiceItems)
- * @param {Object} params.taxRatesByGroup - VAT percent per Item Group
  * @param {Array} params.payments - [{ mode_of_payment, amount }]
  * @param {number} params.grandTotal - payable (rounded) total
  * @param {number} [params.roundingAdjustment]
@@ -43,7 +43,6 @@ const pad = (n) => String(n).padStart(2, "0")
  */
 export function buildReceiptContext({
 	items,
-	taxRatesByGroup,
 	payments,
 	grandTotal,
 	roundingAdjustment = 0,
@@ -75,8 +74,8 @@ export function buildReceiptContext({
 			discount_percentage:
 				!isManuallyEdited && item.discount_percentage > 0 ? item.discount_percentage : 0,
 			discount_per_unit: qty ? discount / qty : 0,
-			vat_rate: taxRatesByGroup?.[item.item_group] ?? 0,
-			net: item.amount || 0,
+			vat_rate: customerVatRate(item),
+			amount: finalGross,
 		}
 	})
 
@@ -106,24 +105,17 @@ export function buildReceiptContext({
  * Build the template context from a submitted Sales Invoice
  * (pos_next.api.invoices.get_invoice).
  *
+ * The booked tax is NEVER printed. The VAT shown is the customer
+ * rate ("Kunden-MWST-Satz") of the item's group, extracted from the gross amount.
+ *
  * @param {Object} invoice - Sales Invoice as dict, with `cashier` (owner's full name)
+ * @param {Object} [options]
  * @param {Object} [options]
  * @param {Object} [options.address] - { address_line1, pincode, city, phone }
  * @param {string} [options.taxId] - company VAT number
  */
 export function buildReceiptContextFromInvoice(invoice, { address = null, taxId = null } = {}) {
-	const vatTaxes = (invoice.taxes || []).filter((t) => t.charge_type === "On Net Total")
-
 	const lines = (invoice.items || []).map((item) => {
-		let itemTax = {}
-		try {
-			itemTax = JSON.parse(item.item_tax_rate || "{}") || {}
-		} catch {}
-
-		const vatRate = vatTaxes.reduce(
-			(sum, t) => sum + (t.account_head in itemTax ? itemTax[t.account_head] : t.rate),
-			0,
-		)
 		const unitPrice = item.price_list_rate || item.rate || 0
 		const gross = round2(item.qty * unitPrice)
 		const discount = round2(gross - item.amount)
@@ -136,8 +128,8 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 			discount,
 			discount_percentage: item.discount_percentage || 0,
 			discount_per_unit: unitPrice - item.rate,
-			vat_rate: vatRate,
-			net: item.net_amount || 0,
+			vat_rate: customerVatRate(item),
+			amount: item.amount || 0,
 		}
 	})
 
@@ -154,7 +146,6 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		payments: invoice.payments,
 		changeAmount: invoice.change_amount,
 		outstandingAmount: invoice.outstanding_amount,
-		vatTaxesPresent: vatTaxes.length > 0,
 	})
 }
 
@@ -172,24 +163,9 @@ function formatServerPosting(postingDate, postingTime) {
 }
 
 function assembleContext(lines, meta) {
-	const vatRates = []
-	const vatNet = new Map()
-
-	for (const line of lines) {
-		if (!vatRates.includes(line.vat_rate)) vatRates.push(line.vat_rate)
-		vatNet.set(line.vat_rate, (vatNet.get(line.vat_rate) || 0) + line.net)
-		line.vat_code = vatRates.indexOf(line.vat_rate) + 1
-	}
-
-	// Tax on the summed net per rate
-	const vatRows =
-		meta.vatTaxesPresent === false
-			? []
-			: vatRates.map((rate, index) => {
-					const net = round2(vatNet.get(rate))
-					const tax = round2((net * rate) / 100)
-					return { code: index + 1, rate, net, tax, gross: round2(net + tax) }
-				})
+	const vatRows = computeVatRows(lines, meta.grandTotal - (meta.roundingAdjustment || 0))
+	const codeByRate = new Map(vatRows.map((row) => [row.rate, row.code]))
+	for (const line of lines) line.vat_code = codeByRate.get(line.vat_rate)
 
 	const totalGross = round2(lines.reduce((sum, line) => sum + line.gross, 0))
 
