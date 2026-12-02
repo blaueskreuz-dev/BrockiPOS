@@ -184,6 +184,7 @@ doc_events = {
 		"after_insert": "pos_next.realtime_events.emit_invoice_created_event"
 	},
 	"POS Profile": {
+		"validate": "pos_next.validations.validate_pos_profile",
 		"on_update": "pos_next.realtime_events.emit_pos_profile_updated_event"
 	},
 	"Promotional Scheme": {

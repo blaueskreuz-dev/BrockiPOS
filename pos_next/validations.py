@@ -20,6 +20,13 @@ def validate_item(doc, method):
 			doc.custom_company = ""
 
 
+def validate_pos_profile(doc, method):
+	"""Only SVG files are allowed as receipt logo."""
+	logo = doc.get("brocki_receipt_logo")
+	if logo and not logo.split("?")[0].lower().endswith(".svg"):
+		frappe.throw(_("Receipt Logo must be an SVG file."))
+
+
 @frappe.whitelist()
 def item_query(doctype, txt, searchfield, start, page_len, filters):
 	"""
