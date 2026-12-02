@@ -99,7 +99,7 @@
 								: 'flex-1',
 						]" style="contain: layout style paint">
 							<ItemsSelector ref="itemsSelectorRef" :pos-profile="shiftStore.profileName"
-								:cart-items="cartStore.invoiceItems" :currency="shiftStore.profileCurrency"
+								:cart-items="cartStore.invoiceItems"
 								@item-selected="handleItemSelected" />
 						</div>
 					</keep-alive>
@@ -266,10 +266,6 @@
 
 			<!-- POS Settings -->
 			<POSSettings v-model="showPOSSettings" :pos-profile="shiftStore.profileName" />
-
-			<!-- Stock Lookup Dialog (Products Menu) -->
-			<WarehouseAvailabilityDialog v-model="showStockLookup" mode="search" :pos-profile="shiftStore.profileName"
-				:company="shiftStore.profileCompany" />
 
 			<!-- Invoice Management -->
 			<InvoiceManagement v-model="showInvoiceManagement" :pos-profile="shiftStore.profileName"
@@ -473,7 +469,6 @@ import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 import ReturnInvoiceDialog from "@/components/sale/ReturnInvoiceDialog.vue";
-import WarehouseAvailabilityDialog from "@/components/sale/WarehouseAvailabilityDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
 import InvoiceDetailDialog from "@/components/invoices/InvoiceDetailDialog.vue";
@@ -592,9 +587,6 @@ const showPromotionManagement = ref(false);
 
 // Settings dialog
 const showPOSSettings = ref(false);
-
-// Stock Lookup dialog (Products menu)
-const showStockLookup = ref(false);
 
 // Invoice Management dialog
 const showInvoiceManagement = ref(false);
@@ -1219,37 +1211,7 @@ async function handleShiftClosed() {
 	// Otherwise the welcome screen with "Open Shift" is shown
 }
 
-function handleItemSelected(item, autoAdd = false) {
-	// Auto-add mode
-	if (autoAdd) {
-		try {
-			// Check if item has resolved barcode data (weighted/priced)
-			if (item.resolved_qty && item.resolved_barcode_type) {
-				// Get the unit price for the resolved UOM from uom_prices, or fall back to item rate
-				const resolvedUom = item.resolved_uom || item.uom;
-				const unitRate = item.uom_prices?.[resolvedUom] || item.rate;
-
-				const resolvedItem = {
-					...item,
-					uom: resolvedUom,
-					rate: unitRate,
-					price_list_rate: unitRate,
-					is_resolved_barcode: true, // Mark as readonly
-				};
-				cartStore.addItem(resolvedItem, item.resolved_qty, true, shiftStore.currentProfile);
-			} else {
-				cartStore.addItem(item, 1, true, shiftStore.currentProfile);
-			}
-		} catch (error) {
-			uiStore.showError(
-				__("Insufficient Stock"),
-				error.message,
-				__("Item: {0}", [item.item_code])
-			);
-		}
-		return;
-	}
-
+function handleItemSelected(item) {
 	// Early out-of-stock guard — prevent opening dialogs for zero-stock items
 	// Full qty validation happens in cartStore.addItem()
 	if (!item.has_variants && settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(item)) {

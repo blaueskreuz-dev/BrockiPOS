@@ -81,11 +81,6 @@ export function useOffline() {
 		}
 	}
 
-	// Search cached items using worker
-	const searchItems = async (searchTerm, limit = 50) => {
-		return await offlineWorker.searchCachedItems(searchTerm, limit)
-	}
-
 	// Search cached customers using worker
 	const searchCustomers = async (searchTerm, limit = 20) => {
 		return await offlineWorker.searchCachedCustomers(searchTerm, limit)
@@ -169,7 +164,6 @@ export function useOffline() {
 		syncPending,
 		getPending,
 		cacheData,
-		searchItems,
 		searchCustomers,
 		checkCacheReady,
 		getCacheStats,

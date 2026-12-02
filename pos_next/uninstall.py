@@ -54,6 +54,7 @@ def remove_custom_fields():
 			"Sales Invoice-posa_is_printed",
 			"Item-custom_no_cart_discount",
 			"Item-brocki_pos_button_color",
+			"Item-brocki_pos_ordering_key",
 			# Note: Item-custom_company is shared with Nexus app
 			# Only remove if Nexus is not installed
 		]
@@ -246,6 +247,7 @@ def get_custom_fields_for_cleanup():
 		"Sales Invoice-posa_is_printed",
 		"Item-custom_no_cart_discount",
 		"Item-brocki_pos_button_color",
+		"Item-brocki_pos_ordering_key",
 	])
 
 	# Conditional removal (shared with other apps)

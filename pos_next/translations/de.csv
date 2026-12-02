@@ -1500,3 +1500,5 @@
 "POS Button Color","POS-Tastenfarbe",""
 "Background color of this item's button in the POS.","Hintergrundfarbe der Taste dieses Artikels im POS.",""
 "POS Button Color must be a hex color code.","Die POS-Tastenfarbe muss ein Hex-Farbcode sein.",""
+"POS Ordering Key","POS-Sortierschlüssel",""
+"Position of this item's button in the POS. Lower numbers come first, 0 or empty goes last.","Position der Taste dieses Artikels im POS. Kleinere Zahlen kommen zuerst, 0 oder leer kommt zuletzt.",""

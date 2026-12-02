@@ -40,69 +40,6 @@ export const cacheItems = async (items, priceList = null) => {
 	}
 };
 
-// Get cached items
-export const getCachedItems = async (limit = 100) => {
-	try {
-		const items = await db.items.limit(limit).toArray();
-		return items;
-	} catch (error) {
-		console.error("Error getting cached items:", error);
-		return [];
-	}
-};
-
-// Fuzzy search: matches if any search word is contained in item text
-export const searchCachedItems = async (searchTerm, limit = 50) => {
-	try {
-		if (!searchTerm) {
-			return await db.items.limit(limit).toArray();
-		}
-
-		const term = searchTerm.toLowerCase().trim();
-		const searchWords = term.split(/\s+/).filter(Boolean);
-		const allItems = await db.items.limit(limit * 10).toArray();
-
-		// Filter and score items
-		const results = allItems
-			.map((item) => {
-				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${item.description || ""}`.toLowerCase();
-
-				// Word-order independent: all words must appear somewhere
-				if (!searchWords.every(word => searchable.includes(word))) return null;
-
-				// Score: prefer exact and prefix matches
-				let score = 0;
-				if (item.item_name?.toLowerCase() === term) score = 1000;
-				else if (item.item_code?.toLowerCase() === term) score = 900;
-				else if (item.item_name?.toLowerCase().startsWith(term)) score = 500;
-				else if (item.item_code?.toLowerCase().startsWith(term)) score = 400;
-				else score = 100;
-
-				return { item, score };
-			})
-			.filter(Boolean)
-			.sort((a, b) => b.score - a.score)
-			.slice(0, limit)
-			.map(({ item }) => item);
-
-		return results;
-	} catch (error) {
-		console.error("Error searching cached items:", error);
-		return [];
-	}
-};
-
-// Get item by barcode
-export const getItemByBarcode = async (barcode) => {
-	try {
-		const item = await db.items.where("barcodes").equals(barcode).first();
-		return item;
-	} catch (error) {
-		console.error("Error getting item by barcode:", error);
-		return null;
-	}
-};
-
 // Get cached variants for a template item
 export const getCachedVariants = async (templateItemCode) => {
 	try {

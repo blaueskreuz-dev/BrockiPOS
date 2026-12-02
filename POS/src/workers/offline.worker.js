@@ -31,8 +31,6 @@ const CONFIG = {
 	BATCH_SIZE: 500,               // Optimal for IndexedDB performance
 	MAX_RETRY_ATTEMPTS: 3,
 	RETRY_DELAY_MS: 1000,
-	QUERY_CACHE_SIZE: 100,
-	QUERY_CACHE_TTL_MS: 5 * 60 * 1000, // 5 minutes
 }
 
 // ============================================================================
@@ -47,9 +45,6 @@ let dbInitialized = false
 
 /** @type {Promise|null} Pending init promise (prevents race conditions) */
 let dbInitPromise = null
-
-/** @type {Map<string, {value: any, timestamp: number}>} Query result cache */
-const queryCache = new Map()
 
 /** @type {Map<string, {count: number, totalTime: number, errors: number}>} Performance metrics */
 const metrics = new Map()
@@ -248,63 +243,6 @@ function chunkArray(array, size) {
 	return chunks
 }
 
-// ============================================================================
-// QUERY CACHE MANAGEMENT
-// ============================================================================
-
-/**
- * Cache query result with LRU eviction
- * @param {string} key - Cache key
- * @param {any} value - Value to cache
- */
-function cacheQueryResult(key, value) {
-	// LRU eviction: remove oldest entry when full
-	if (queryCache.size >= CONFIG.QUERY_CACHE_SIZE) {
-		const firstKey = queryCache.keys().next().value
-		queryCache.delete(firstKey)
-	}
-
-	queryCache.set(key, {
-		value,
-		timestamp: Date.now(),
-	})
-}
-
-/**
- * Get cached query result if valid
- * @param {string} key - Cache key
- * @returns {any|null} Cached value or null if expired/missing
- */
-function getCachedQuery(key) {
-	const entry = queryCache.get(key)
-	if (!entry) return null
-
-	// Check TTL
-	if (Date.now() - entry.timestamp > CONFIG.QUERY_CACHE_TTL_MS) {
-		queryCache.delete(key)
-		return null
-	}
-
-	return entry.value
-}
-
-/**
- * Invalidate cache entries by prefix
- * @param {string} prefix - Key prefix to invalidate
- */
-function invalidateCache(prefix) {
-	if (!prefix) {
-		queryCache.clear()
-		return
-	}
-
-	for (const key of queryCache.keys()) {
-		if (key.startsWith(prefix)) {
-			queryCache.delete(key)
-		}
-	}
-}
-
 /**
  * Get performance metrics (for debugging/monitoring)
  * @returns {Object} Current metrics
@@ -312,11 +250,6 @@ function invalidateCache(prefix) {
 function getMetrics() {
 	return {
 		operations: Object.fromEntries(metrics),
-		cache: {
-			size: queryCache.size,
-			maxSize: CONFIG.QUERY_CACHE_SIZE,
-			entries: Array.from(queryCache.keys()).slice(0, 10), // Sample
-		},
 		circuit: {
 			open: circuitBreakerOpen,
 			failures: circuitBreakerFailures,
@@ -483,270 +416,18 @@ function shouldShowItem(item) {
 }
 
 /**
- * Search cached items with intelligent query optimization
- * - Query result caching (5x faster for repeated searches)
- * - Index-based search (O(log n) for single-word queries)
- * - Relevance scoring for better results
- *
- * @param {string} searchTerm - Search query
- * @param {number} limit - Max results
- * @returns {Promise<Array>} Matching items
+ * Get all cached items shown in the POS grid (disabled items and, depending
+ * on display mode, templates or variants are excluded).
+ * Sorting happens in the item store (POS Ordering Key).
+ * @returns {Promise<Array>} Cached items
  */
-async function searchCachedItems(searchTerm = "", limit = 50, offset = 0) {
-	const startTime = performance.now()
-
-	// Check cache first (5-10x faster for repeated queries)
-	const cacheKey = `search:${searchTerm}:${limit}:${offset}`
-	const cached = getCachedQuery(cacheKey)
-	if (cached) {
-		log.debug("Cache hit for search", { searchTerm })
-		return cached
-	}
-
+async function getAllCachedItems() {
 	try {
 		const db = await initDB()
-
-		// Empty search - return top N items sorted alphabetically
-		// Exclude disabled and template items (templates are not shown in grid, variants are)
-		if (!searchTerm || searchTerm.trim().length === 0) {
-			const results = await db.table("items")
-				.orderBy("item_name")
-				.filter(item => shouldShowItem(item))
-				.offset(offset)
-				.limit(limit)
-				.toArray()
-			cacheQueryResult(cacheKey, results)
-			return results
-		}
-
-		const term = searchTerm.toLowerCase().trim()
-		const searchWords = term.split(/\s+/).filter(Boolean)
-
-		// Optimize: Use indexes for single-word searches
-		if (searchWords.length === 1) {
-			// Try barcode index first (most specific)
-			const barcodeResults = await db.table("items")
-				.where("barcodes")
-				.equals(term)
-				.filter(item => !item.disabled)
-				.limit(limit)
-				.toArray()
-
-			if (barcodeResults.length > 0) {
-				cacheQueryResult(cacheKey, barcodeResults)
-				recordMetric('searchCachedItems', performance.now() - startTime, false)
-				return barcodeResults
-			}
-
-			// Try item_code index (second most specific)
-			const codeResults = await db.table("items")
-				.where("item_code")
-				.startsWithIgnoreCase(term)
-				.filter(item => !item.disabled)
-				.limit(limit)
-				.toArray()
-
-			if (codeResults.length > 0) {
-				cacheQueryResult(cacheKey, codeResults)
-				recordMetric('searchCachedItems', performance.now() - startTime, false)
-				return codeResults
-			}
-
-			// Try item_name index
-			const nameResults = await db.table("items")
-				.where("item_name")
-				.startsWithIgnoreCase(term)
-				.filter(item => !item.disabled)
-				.limit(limit)
-				.toArray()
-
-			if (nameResults.length > 0) {
-				cacheQueryResult(cacheKey, nameResults)
-				recordMetric('searchCachedItems', performance.now() - startTime, false)
-				return nameResults
-			}
-		}
-
-		// Fallback: Multi-word or complex search
-		// Fetch larger sample and filter in memory (trade memory for speed)
-		const allItems = await db.table("items")
-			.filter(item => !item.disabled)
-			.limit(limit * 10)
-			.toArray()
-
-		const results = allItems
-			.map(item => {
-				const searchable = `${item.item_code || ""} ${item.item_name || ""} ${item.description || ""}`.toLowerCase()
-
-				// All words must match
-				if (!searchWords.every(word => searchable.includes(word))) {
-					return null
-				}
-
-				// Score for relevance ranking
-				let score = 100
-				if (item.item_name?.toLowerCase() === term) score = 1000
-				else if (item.item_code?.toLowerCase() === term) score = 900
-				else if (item.item_name?.toLowerCase().startsWith(term)) score = 500
-				else if (item.item_code?.toLowerCase().startsWith(term)) score = 400
-
-				return { item, score }
-			})
-			.filter(Boolean)
-			.sort((a, b) => b.score - a.score)
-			.slice(0, limit)
-			.map(({ item }) => item)
-
-		const duration = Math.round(performance.now() - startTime)
-		recordMetric('searchCachedItems', duration, false)
-
-		cacheQueryResult(cacheKey, results)
-		return results
-
+		return await db.table("items").filter(item => shouldShowItem(item)).toArray()
 	} catch (error) {
-		recordMetric('searchCachedItems', performance.now() - startTime, true)
-		log.error("Error searching cached items", error)
+		log.error("Error reading cached items", error)
 		return []
-	}
-}
-
-/**
- * Search cached items filtered by item groups.
- * Uses the item_group index for efficient lookup.
- *
- * @param {string[]} itemGroups - Array of item group names to filter by
- * @param {number} limit - Max results
- * @param {number} offset - Offset for pagination
- * @returns {Promise<Array>} Matching items sorted by item_name
- */
-async function searchCachedItemsByGroup(itemGroups = [], limit = 50, offset = 0) {
-	const startTime = performance.now()
-
-	if (!itemGroups || itemGroups.length === 0) {
-		return searchCachedItems("", limit, offset)
-	}
-
-	const cacheKey = `group:${itemGroups.sort().join(",")}:${limit}:${offset}`
-	const cached = getCachedQuery(cacheKey)
-	if (cached) {
-		log.debug("Cache hit for group search", { itemGroups })
-		return cached
-	}
-
-	try {
-		const db = await initDB()
-
-		// Use item_group index for efficient lookup
-		// Exclude template items (has_variants is set) — only show variants + regular items
-		let allResults = []
-		for (const group of itemGroups) {
-			const items = await db.table("items")
-				.where("item_group")
-				.equals(group)
-				.filter(item => shouldShowItem(item))
-				.toArray()
-			allResults.push(...items)
-		}
-
-		// Sort by item_name for consistent ordering
-		allResults.sort((a, b) => (a.item_name || "").localeCompare(b.item_name || ""))
-
-		// Apply pagination
-		const paginated = allResults.slice(offset, offset + limit)
-
-		const duration = Math.round(performance.now() - startTime)
-		recordMetric('searchCachedItemsByGroup', duration, false)
-		log.debug(`Group search: ${paginated.length} items from ${itemGroups.length} groups in ${duration}ms`)
-
-		cacheQueryResult(cacheKey, paginated)
-		return paginated
-
-	} catch (error) {
-		recordMetric('searchCachedItemsByGroup', performance.now() - startTime, true)
-		log.error("Error searching cached items by group", error)
-		return []
-	}
-}
-
-/**
- * Search cached items filtered by brand.
- * Uses the brand index for efficient lookup.
- *
- * @param {string} brand - Brand name to filter by
- * @param {number} limit - Max results
- * @param {number} offset - Offset for pagination
- * @returns {Promise<Array>} Matching items
- */
-async function searchCachedItemsByBrand(brand, limit = 50, offset = 0) {
-	const startTime = performance.now()
-
-	if (!brand) {
-		// No brand filter → fall back to generic search
-		return searchCachedItems("", limit, offset)
-	}
-
-	const cacheKey = `brand:${brand}:${limit}:${offset}`
-	const cached = getCachedQuery(cacheKey)
-	if (cached) {
-		log.debug("Cache hit for brand search", { brand })
-		return cached
-	}
-
-	try {
-		const db = await initDB()
-
-		// Use brand index for lookup, then sort and paginate in memory
-		let results = await db.table("items")
-			.where("brand")
-			.equals(brand)
-			.filter(item => shouldShowItem(item))
-			.toArray()
-
-		// Stable ordering by item_name for consistent UI
-		results.sort((a, b) => (a.item_name || "").localeCompare(b.item_name || ""))
-
-		const paginated = results.slice(offset, offset + limit)
-
-		const duration = Math.round(performance.now() - startTime)
-		recordMetric('searchCachedItemsByBrand', duration, false)
-		log.debug(`Brand search: ${paginated.length} items for "${brand}" in ${duration}ms`)
-
-		cacheQueryResult(cacheKey, paginated)
-		return paginated
-	} catch (error) {
-		recordMetric('searchCachedItemsByBrand', performance.now() - startTime, true)
-		log.error("Error searching cached items by brand", error)
-		return []
-	}
-}
-
-/**
- * Count cached items filtered by item groups.
- * Uses the item_group index for efficient counting.
- *
- * @param {string[]} itemGroups - Array of item group names to count
- * @returns {Promise<number>} Total count of items in the specified groups
- */
-async function countCachedItemsByGroup(itemGroups = []) {
-	try {
-		const db = await initDB()
-
-		if (!itemGroups || itemGroups.length === 0) {
-			return await db.table("items").filter(item => shouldShowItem(item)).count()
-		}
-
-		let total = 0
-		for (const group of itemGroups) {
-			total += await db.table("items")
-				.where("item_group")
-				.equals(group)
-				.filter(item => shouldShowItem(item))
-				.count()
-		}
-		return total
-	} catch (error) {
-		log.error("Error counting cached items by group", error)
-		return 0
 	}
 }
 
@@ -903,10 +584,6 @@ async function cacheItemsFromServer(items, batchSize) {
 		const duration = Math.round(performance.now() - startTime)
 		recordMetric('cacheItems', duration, false)
 
-		// Invalidate query cache
-		invalidateCache('search:')
-		invalidateCache('items:')
-
 		log.success(`Cached ${totalProcessed} items in ${duration}ms`, {
 			batches: batches.length,
 			throughput: Math.round(totalProcessed / (duration / 1000)) + ' items/s',
@@ -960,9 +637,6 @@ async function cacheCustomersFromServer(customers) {
 		const duration = Math.round(performance.now() - startTime)
 		recordMetric('cacheCustomers', duration, false)
 
-		// Invalidate cache
-		invalidateCache('customers:')
-
 		log.success(`Cached ${customers.length} customers in ${duration}ms`)
 
 		return { success: true, count: customers.length, duration }
@@ -988,9 +662,6 @@ async function clearItemsCache() {
 			await db.table("settings").put({ key: "items_last_sync", value: null })
 		})
 
-		invalidateCache('items')
-		invalidateCache('search')
-
 		log.info("Items cache cleared")
 		return { success: true }
 
@@ -1013,100 +684,11 @@ async function clearCustomersCache() {
 			await db.table("settings").put({ key: "customers_last_sync", value: null })
 		})
 
-		invalidateCache('customers')
-
 		log.info("Customers cache cleared")
 		return { success: true }
 
 	} catch (error) {
 		log.error("Error clearing customers cache", error)
-		throw error
-	}
-}
-
-/**
- * Remove items from specific groups with optimized batch deletion
- * Uses indexed queries and transactions for O(log n) performance
- *
- * @param {Array<string>} itemGroups - Groups to remove
- * @returns {Promise<Object>} Result with removed count
- */
-async function removeItemsByGroups(itemGroups) {
-	if (!itemGroups || itemGroups.length === 0) {
-		return { success: true, removed: 0, pricesRemoved: 0 }
-	}
-
-	const startTime = performance.now()
-
-	try {
-		const db = await initDB()
-		let totalRemoved = 0
-		let totalPricesRemoved = 0
-
-		// Use transaction for ACID guarantees (all-or-nothing)
-		await db.transaction('rw', 'items', 'item_prices', async () => {
-			// Collect item codes for price cleanup (memory efficient)
-			const itemCodesToRemove = []
-
-			// Process groups efficiently using indexes
-			for (const group of itemGroups) {
-				// Use index for O(log n) lookup instead of O(n) table scan
-				const items = await db.table("items")
-					.where("item_group")
-					.equals(group)
-					.primaryKeys() // Fetch only keys (not full objects - saves memory)
-
-				itemCodesToRemove.push(...items)
-
-				// Bulk delete by index (fastest method available)
-				const deleted = await db.table("items")
-					.where("item_group")
-					.equals(group)
-					.delete()
-
-				totalRemoved += deleted
-			}
-
-			// Batch delete associated prices (if any items were removed)
-			if (itemCodesToRemove.length > 0) {
-				// Split into chunks to prevent query size limits
-				const chunks = chunkArray(itemCodesToRemove, 500)
-
-				for (const chunk of chunks) {
-					const pricesDeleted = await db.table("item_prices")
-						.where("item_code")
-						.anyOf(chunk)
-						.delete()
-
-					totalPricesRemoved += pricesDeleted
-				}
-			}
-		})
-
-		const duration = Math.round(performance.now() - startTime)
-		recordMetric('removeItemsByGroups', duration, false)
-
-		// Invalidate cache
-		invalidateCache('items')
-		invalidateCache('search')
-
-		log.success(`Removed ${totalRemoved} items, ${totalPricesRemoved} prices in ${duration}ms`, {
-			groups: itemGroups.length,
-		})
-
-		return {
-			success: true,
-			removed: totalRemoved,
-			pricesRemoved: totalPricesRemoved,
-			duration,
-		}
-
-	} catch (error) {
-		recordMetric('removeItemsByGroups', performance.now() - startTime, true)
-		log.error("Error removing items by groups", {
-			error: error.message,
-			groups: itemGroups,
-		})
 		throw error
 	}
 }
@@ -1662,16 +1244,8 @@ self.onmessage = async (event) => {
 				result = await saveOfflineInvoice(payload.invoiceData)
 				break
 
-			case "SEARCH_ITEMS":
-				result = await searchCachedItems(payload.searchTerm, payload.limit, payload.offset || 0)
-				break
-
-			case "SEARCH_ITEMS_BY_GROUP":
-				result = await searchCachedItemsByGroup(payload.itemGroups, payload.limit, payload.offset || 0)
-				break
-
-			case "COUNT_ITEMS_BY_GROUP":
-				result = await countCachedItemsByGroup(payload.itemGroups)
+			case "GET_ALL_ITEMS":
+				result = await getAllCachedItems()
 				break
 
 			case "SEARCH_CUSTOMERS":
@@ -1685,10 +1259,6 @@ self.onmessage = async (event) => {
 			case "CACHE_CUSTOMERS":
 				result = await cacheCustomersFromServer(payload.customers)
 				break
-			case "SEARCH_ITEMS_BY_BRAND":
-				result = await searchCachedItemsByBrand(payload.brand, payload.limit, payload.offset || 0)
-				break
-
 			case "DELETE_CUSTOMERS":
 				result = await deleteCustomers(payload.customerNames)
 				break
@@ -1699,10 +1269,6 @@ self.onmessage = async (event) => {
 
 			case "CLEAR_CUSTOMERS_CACHE":
 				result = await clearCustomersCache()
-				break
-
-			case "REMOVE_ITEMS_BY_GROUPS":
-				result = await removeItemsByGroups(payload.itemGroups)
 				break
 
 			case "GET_METRICS":
@@ -1739,9 +1305,6 @@ self.onmessage = async (event) => {
 
 			case "SET_SHOW_VARIANTS_AS_ITEMS":
 				showVariantsAsItems = Boolean(payload.value)
-				// Invalidate query cache since display filters changed
-				invalidateCache('search:')
-				invalidateCache('group:')
 				log.info(`Display mode updated: showVariantsAsItems=${showVariantsAsItems}`)
 				result = { success: true, showVariantsAsItems }
 				break

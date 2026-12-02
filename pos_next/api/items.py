@@ -27,10 +27,15 @@ ITEM_RESULT_FIELDS = [
 	"custom_company",
 	"custom_no_cart_discount",
 	"brocki_pos_button_color",
+	"brocki_pos_ordering_key",
 	"disabled",
 ]
 
-ITEM_RESULT_COLUMNS = ",\n\t".join(ITEM_RESULT_FIELDS)
+# Default item order in the POS: POS Ordering Key ascending, unset (0) last, then by name.
+# Keep in sync with compareByPosOrdering in POS/src/stores/itemSearch.js.
+POS_ORDERING_SQL = (
+	"(IFNULL(i.brocki_pos_ordering_key, 0) = 0) ASC, i.brocki_pos_ordering_key ASC, i.item_name ASC"
+)
 
 
 def get_stock_availability(item_code, warehouse):
@@ -308,123 +313,6 @@ def get_item_detail(item, doc=None, warehouse=None, price_list=None, company=Non
 
 
 @frappe.whitelist()
-def search_by_barcode(barcode, pos_profile):
-	"""Search item by barcode"""
-	try:
-		# Parse pos_profile if it's a JSON string
-		if isinstance(pos_profile, str):
-			try:
-				pos_profile = json.loads(pos_profile)
-			except (json.JSONDecodeError, ValueError):
-				pass  # It's already a plain string
-
-		# Ensure pos_profile is a string (handle dict or string input)
-		if isinstance(pos_profile, dict):
-			pos_profile = pos_profile.get("name") or pos_profile.get("pos_profile")
-
-		if not pos_profile:
-			frappe.throw(_("POS Profile is required"))
-
-		# Try to resolve weighted/priced barcodes if barcode_resolver is available
-		resolved_barcode_data = None
-		effective_barcode = barcode
-		from pos_next.services.barcode import resolve_barcode
-		resolved_barcode_data = resolve_barcode(barcode, pos_profile)
-		if resolved_barcode_data and resolved_barcode_data.get("item_barcode"):
-			effective_barcode = resolved_barcode_data["item_barcode"]
-
-		# Search for item by barcode - also get UOM if barcode has specific UOM
-		barcode_data = frappe.db.get_value(
-			"Item Barcode", {"barcode": effective_barcode}, ["parent", "uom"], as_dict=True
-		)
-
-		if barcode_data:
-			item_code = barcode_data.parent
-			barcode_uom = barcode_data.uom
-		else:
-			# Try searching in item code field directly
-			item_code = frappe.db.get_value("Item", {"name": effective_barcode})
-			barcode_uom = None
-
-		if not item_code:
-			frappe.throw(_("Item with barcode {0} not found").format(barcode))
-
-		# Get POS Profile details
-		pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-
-		# Validate POS Profile has required fields
-		if not pos_profile_doc.warehouse:
-			frappe.throw(_("Warehouse not set in POS Profile {0}").format(pos_profile))
-		if not pos_profile_doc.selling_price_list:
-			frappe.throw(_("Selling Price List not set in POS Profile {0}").format(pos_profile))
-		if not pos_profile_doc.company:
-			frappe.throw(_("Company not set in POS Profile {0}").format(pos_profile))
-
-		# Get item doc
-		item_doc = frappe.get_cached_doc("Item", item_code)
-
-		# Check if item is allowed for sales
-		if not item_doc.is_sales_item:
-			frappe.throw(_("Item {0} is not allowed for sales").format(item_code))
-
-		# Prepare item dict for get_item_detail
-		item = {
-			"item_code": item_code,
-			"has_batch_no": item_doc.has_batch_no or 0,
-			"has_serial_no": item_doc.has_serial_no or 0,
-			"is_stock_item": item_doc.is_stock_item or 0,
-			"pos_profile": pos_profile,
-		}
-
-		# Include UOM from barcode if available
-		if barcode_uom:
-			item["uom"] = barcode_uom
-
-		# Get item details
-		item_details = get_item_detail(
-			item=json.dumps(item),
-			warehouse=pos_profile_doc.warehouse,
-			price_list=pos_profile_doc.selling_price_list,
-			company=pos_profile_doc.company,
-		)
-
-		# Ensure warehouse is set on the response (needed for cart/invoice)
-		item_details["warehouse"] = pos_profile_doc.warehouse
-
-		# Build uom_prices map (same pattern as get_items)
-		uom_prices = {}
-		if pos_profile_doc.selling_price_list:
-			ItemPrice = DocType("Item Price")
-			prices = (
-				frappe.qb.from_(ItemPrice)
-				.select(ItemPrice.uom, ItemPrice.price_list_rate)
-				.where(ItemPrice.item_code == item_code)
-				.where(ItemPrice.price_list == pos_profile_doc.selling_price_list)
-				.run(as_dict=True)
-			)
-			for p in prices:
-				if p["uom"]:
-					uom_prices[p["uom"]] = p["price_list_rate"]
-
-		item_details["uom_prices"] = uom_prices
-
-		# Apply resolved barcode data (weighted/priced) to the item details
-		if resolved_barcode_data:
-			from pos_next.services.barcode import compute_resolved_item_data
-			resolved_item_data = compute_resolved_item_data(
-				resolved_barcode_data,
-				item=item_details,
-			)
-			if resolved_item_data:
-				item_details.update(resolved_item_data)
-
-		return item_details
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Search by Barcode Error")
-		frappe.throw(_("Error searching by barcode: {0}").format(str(e)))
-
-
-@frappe.whitelist()
 def get_item_stock(item_code, warehouse):
 	"""Get real-time stock for item"""
 	try:
@@ -538,6 +426,7 @@ def get_item_variants(template_item, pos_profile):
 				Item.custom_company,
 				Item.custom_no_cart_discount,
 				Item.brocki_pos_button_color,
+				Item.brocki_pos_ordering_key,
 				Item.variant_of,
 			)
 			.where(Item.variant_of == template_item)
@@ -744,14 +633,12 @@ def _get_allowed_profile_brands(pos_profile):
 
 def _build_item_base_conditions(
 	pos_profile_doc,
-	item_group=None,
-	brand=None,
 	exclude_variants=True,
 	exclude_templates=False,
 	hide_unavailable=False,
 	warehouse=None,
 ):
-	"""Build base SQL conditions for POS item search with hierarchical item group support.
+	"""Build base SQL conditions for the POS item list.
 
 	Returns:
 		tuple: (conditions, params, extra_joins)
@@ -774,21 +661,19 @@ def _build_item_base_conditions(
 		conditions.append("IFNULL(i.custom_company, '') IN (%s, '')")
 		where_params.append(pos_profile_doc.company)
 
-	if item_group:
-		item_groups = _get_item_group_with_descendants(item_group)
-		placeholders = ", ".join(["%s"] * len(item_groups))
+	allowed_groups = set()
+	for row in pos_profile_doc.get("item_groups") or []:
+		allowed_groups.update(_get_item_group_with_descendants(row.item_group))
+	if allowed_groups:
+		placeholders = ", ".join(["%s"] * len(allowed_groups))
 		conditions.append(f"i.item_group IN ({placeholders})")
-		where_params.extend(item_groups)
+		where_params.extend(allowed_groups)
 
 	allowed_brands = _get_allowed_profile_brands(pos_profile_doc.name)
 	if allowed_brands:
 		placeholders = ", ".join(["%s"] * len(allowed_brands))
 		conditions.append(f"i.brand IN ({placeholders})")
 		where_params.extend(allowed_brands)
-
-	if brand:
-		conditions.append("i.brand = %s")
-		where_params.append(brand)
 
 	extra_joins = ""
 	join_params = []
@@ -1131,49 +1016,24 @@ def _get_bundle_warehouse_availability_bulk(bundle_codes, warehouses):
 
 
 @frappe.whitelist()
-def get_items(pos_profile, search_term=None, item_group=None, start=0, limit=20, include_variants=0, show_variants_as_items=0, brand=None):
-	"""Get items for POS with stock, price, and tax details.
+def get_items(pos_profile, show_variants_as_items=0):
+	"""Get all POS items for the profile with stock, price, and UOM details.
 
-	Filter behaviour:
-	- You may filter by either ``item_group`` (with hierarchical descendants) OR ``brand``.
-	- Providing BOTH ``item_group`` and ``brand`` in the same request is not allowed and will raise a validation error.
-	  This matches the POS frontend behaviour where these filters are mutually exclusive.
+	The POS shows a small, fixed set of item buttons, so there is no search,
+	filtering or paging: every sellable item is returned, sorted by
+	POS Ordering Key.
 	"""
-	# Enforce the same mutual exclusivity as the frontend:
-	# brand filter and item_group filter cannot be used together.
-	if item_group and brand:
-		frappe.throw(
-			_("You can filter by either Item Group or Brand, not both at the same time."),
-		)
-
 	try:
 		pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
 
-		# Try to resolve weighted/priced barcodes if barcode_resolver is available
-		resolved_barcode_data = None
-		effective_search_term = search_term
-		if search_term and len(search_term.strip().split()) == 1:
-			from pos_next.services.barcode import resolve_barcode
-			resolved_barcode_data = resolve_barcode(search_term.strip(), pos_profile)
-			if resolved_barcode_data and resolved_barcode_data.get("item_barcode"):
-				# Use the extracted item barcode for searching
-				effective_search_term = resolved_barcode_data["item_barcode"]
-
-		# FILTERING LOGIC:
 		# When show_variants_as_items=1: Variants shown directly in grid, templates excluded
-		# When show_variants_as_items=0 (default): Templates shown, variants hidden from browse
-
-		# Build base conditions
+		# When show_variants_as_items=0 (default): Templates shown, variants hidden
 		show_variants_mode = int(show_variants_as_items)
-		if show_variants_mode:
-			exclude_variants = False
-			exclude_templates = True
-		else:
-			exclude_variants = not int(include_variants)
-			exclude_templates = False
+		exclude_variants = not show_variants_mode
+		exclude_templates = bool(show_variants_mode)
 		hide_unavailable = getattr(pos_profile_doc, "hide_unavailable_items", 0)
 		conditions, params, extra_joins = _build_item_base_conditions(
-			pos_profile_doc, item_group, brand, exclude_variants=exclude_variants,
+			pos_profile_doc, exclude_variants=exclude_variants,
 			exclude_templates=exclude_templates,
 			hide_unavailable=hide_unavailable, warehouse=pos_profile_doc.warehouse,
 		)
@@ -1184,44 +1044,6 @@ def get_items(pos_profile, search_term=None, item_group=None, start=0, limit=20,
 		group_by_columns = ", ".join([
 			f"i.{col.split(' as ')[0]}" for col in ITEM_RESULT_FIELDS
 		])
-
-		# Add search conditions if search term provided
-		if effective_search_term and effective_search_term.strip():
-			# Split search term into words for fuzzy matching
-			search_words = [word.strip() for word in effective_search_term.split() if word.strip()]
-
-			# Word-order independent: all words must appear somewhere in item fields
-			search_text = "CONCAT(COALESCE(i.name, ''), ' ', COALESCE(i.item_name, ''), ' ', COALESCE(i.item_group, ''), ' ', COALESCE(i.description, ''))"
-			word_conditions = " AND ".join([f"{search_text} LIKE %s"] * len(search_words))
-
-			# Also match if barcode contains the search term
-			barcode_condition = "ib.barcode = %s"
-
-			# Combine: match item fields OR match barcode
-			conditions.append(f"(({word_conditions}) OR {barcode_condition})")
-			params.extend([f"%{word}%" for word in search_words])
-			params.append(effective_search_term)  # For barcode matching
-
-			# Relevance scoring with case-insensitive comparison
-			# Exact barcode match gets highest priority, use MAX() for grouping
-			prefix_pattern = f"{effective_search_term}%"
-			relevance = f"""
-				MAX(CASE
-					WHEN ib.barcode = %s THEN 1500
-					WHEN ib.barcode LIKE %s THEN 1200
-					WHEN LOWER(i.item_name) = LOWER(%s) THEN 1000
-					WHEN LOWER(i.name) = LOWER(%s) THEN 900
-					WHEN LOWER(i.item_name) LIKE LOWER(%s) THEN 500
-					WHEN LOWER(i.name) LIKE LOWER(%s) THEN 400
-					ELSE 100
-				END)
-			"""
-			score_params = [effective_search_term, prefix_pattern, effective_search_term, effective_search_term, prefix_pattern, prefix_pattern]
-			order_by = f"{relevance} DESC, i.item_name ASC"
-		else:
-			# No search term - simple ordering
-			score_params = []
-			order_by = "i.item_name ASC"
 
 		where_clause = " AND ".join(conditions)
 
@@ -1234,12 +1056,10 @@ def get_items(pos_profile, search_term=None, item_group=None, start=0, limit=20,
 			{extra_joins}
 			WHERE {where_clause}
 			GROUP BY {group_by_columns}
-			ORDER BY {order_by}
-			LIMIT %s OFFSET %s
+			ORDER BY {POS_ORDERING_SQL}
 		"""
 
-		all_params = params + score_params + [limit, start]
-		items = frappe.db.sql(query, tuple(all_params), as_dict=1)
+		items = frappe.db.sql(query, tuple(params), as_dict=1)
 
 		# Prepare maps for enrichment
 		item_codes = [item["item_code"] for item in items]
@@ -1474,16 +1294,6 @@ def get_items(pos_profile, search_term=None, item_group=None, start=0, limit=20,
 			if item.get("variant_of") and item["item_code"] in attributes_map:
 				item["attributes"] = attributes_map[item["item_code"]]
 
-		# Apply resolved barcode data (weighted/priced) to the first matching item
-		if resolved_barcode_data and items:
-			from pos_next.services.barcode import compute_resolved_item_data
-			resolved_item_data = compute_resolved_item_data(
-				resolved_barcode_data,
-				item=items[0],
-			)
-			if resolved_item_data:
-				items[0].update(resolved_item_data)
-
 		# Post-filter: hide unavailable bundles
 		# The SQL-level filter exempts non-stock items (is_stock_item=0) since they
 		# have no Bin rows. Bundles are non-stock items whose availability is computed
@@ -1498,242 +1308,6 @@ def get_items(pos_profile, search_term=None, item_group=None, start=0, limit=20,
 	except Exception as e:
 		frappe.log_error(frappe.get_traceback(), "Get Items Error")
 		frappe.throw(_("Error fetching items: {0}").format(str(e)))
-
-
-@frappe.whitelist()
-def get_items_bulk(pos_profile, item_groups=None, start=0, limit=2000, include_variants=0, show_variants_as_items=0):
-	"""
-	Fetch items from multiple item groups in a SINGLE query.
-	Eliminates N+1 problem where frontend was making one API call per group.
-
-	Args:
-		pos_profile: POS Profile name
-		item_groups: JSON array of item group names (optional - if empty, fetch all)
-		start: Offset for pagination (default 0)
-		limit: Max items to return (default 2000)
-		include_variants: If 1, include variant items (for offline caching)
-		show_variants_as_items: If 1, show variants directly and exclude templates
-	"""
-	try:
-		if isinstance(item_groups, str):
-			item_groups = json.loads(item_groups) if item_groups else []
-
-		pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-
-		# Build base conditions using shared helper
-		show_variants_mode = int(show_variants_as_items)
-		if show_variants_mode:
-			exclude_variants = False
-			exclude_templates = True
-		else:
-			exclude_variants = not int(include_variants)
-			exclude_templates = False
-		hide_unavailable = getattr(pos_profile_doc, "hide_unavailable_items", 0)
-		conditions, params, extra_joins = _build_item_base_conditions(
-			pos_profile_doc, exclude_variants=exclude_variants,
-			exclude_templates=exclude_templates,
-			hide_unavailable=hide_unavailable, warehouse=pos_profile_doc.warehouse,
-		)
-
-		if item_groups:
-			# Expand all groups to include their descendants
-			all_groups = set()
-			for group in item_groups:
-				all_groups.update(_get_item_group_with_descendants(group))
-
-			placeholders = ", ".join(["%s"] * len(all_groups))
-			conditions.append(f"i.item_group IN ({placeholders})")
-			params.extend(all_groups)
-
-		item_columns = ",\n\t".join([f"i.{col}" for col in ITEM_RESULT_FIELDS])
-		group_by_columns = ", ".join([f"i.{col.split(' as ')[0]}" for col in ITEM_RESULT_FIELDS])
-
-		where_clause = " AND ".join(conditions)
-		query = f"""
-			SELECT {item_columns},
-				GROUP_CONCAT(DISTINCT ib.barcode) as barcode,
-				GROUP_CONCAT(DISTINCT ib.uom) as barcode_uoms
-			FROM `tabItem` i
-			LEFT JOIN `tabItem Barcode` ib ON ib.parent = i.name
-			{extra_joins}
-			WHERE {where_clause}
-			GROUP BY {group_by_columns}
-			ORDER BY i.item_name ASC
-			LIMIT %s OFFSET %s
-		"""
-		all_params = params + [int(limit), int(start)]
-		items = frappe.db.sql(query, tuple(all_params), as_dict=1)
-
-		if not items:
-			return []
-
-		# Bulk enrichment (same as get_items)
-		item_codes = [item["item_code"] for item in items]
-		conversion_map = defaultdict(dict)
-		uom_map = {}
-		uom_prices_map = {}
-
-		# UOM conversions
-		if item_codes:
-			conversions = frappe.get_all(
-				"UOM Conversion Detail",
-				filters={"parent": ["in", item_codes]},
-				fields=["parent", "uom", "conversion_factor"],
-			)
-			for row in conversions:
-				uom_map.setdefault(row.parent, []).append(
-					{"uom": row.uom, "conversion_factor": row.conversion_factor}
-				)
-				if row.uom:
-					conversion_map[row.parent][row.uom] = row.conversion_factor
-
-		# Prices
-		price_list = pos_profile_doc.selling_price_list
-		if price_list and item_codes:
-			ItemPrice = DocType("Item Price")
-			prices = (
-				frappe.qb.from_(ItemPrice)
-				.select(ItemPrice.item_code, ItemPrice.uom, ItemPrice.price_list_rate)
-				.where(ItemPrice.price_list == price_list)
-				.where(ItemPrice.item_code.isin(item_codes))
-				.where(ItemPrice.selling == 1)
-				.run(as_dict=True)
-			)
-			for p in prices:
-				uom_prices_map.setdefault(p.item_code, {})[p.uom] = flt(p.price_list_rate)
-
-		# Stock
-		warehouse = pos_profile_doc.warehouse
-		stock_map = {}
-		if warehouse and item_codes:
-			warehouses = [warehouse]
-			if frappe.db.get_value("Warehouse", warehouse, "is_group"):
-				warehouses = frappe.db.get_descendants("Warehouse", warehouse) or []
-
-			Bin = DocType("Bin")
-			stock_data = (
-				frappe.qb.from_(Bin)
-				.select(Bin.item_code, fn.Sum(Bin.actual_qty).as_("qty"))
-				.where(Bin.item_code.isin(item_codes))
-				.where(Bin.warehouse.isin(warehouses))
-				.groupby(Bin.item_code)
-				.run(as_dict=True)
-			)
-			stock_map = {s.item_code: flt(s.qty) for s in stock_data}
-
-		# Bundle availability
-		bundle_availability_map = {}
-		if item_codes and warehouse:
-			bundle_availability_map = _calculate_bundle_availability_bulk(
-				item_codes, warehouse
-			)
-
-		# Variant attributes (only when variants are included)
-		attributes_map = {}
-		if not exclude_variants:
-			variant_codes = [item["item_code"] for item in items if item.get("variant_of")]
-			if variant_codes:
-				attributes = frappe.get_all(
-					"Item Variant Attribute",
-					filters={"parent": ["in", variant_codes]},
-					fields=["parent", "attribute", "attribute_value"],
-				)
-				for attr in attributes:
-					attributes_map.setdefault(attr["parent"], {})[attr["attribute"]] = attr["attribute_value"]
-
-		# Enrich items
-		for item in items:
-			item_code = item["item_code"]
-			stock_uom = item.get("stock_uom")
-
-			# Price: prefer stock_uom, then None/empty UOM (Item Price without UOM)
-			prices = uom_prices_map.get(item_code, {})
-			item["rate"] = flt(prices.get(stock_uom) or prices.get(None) or prices.get("") or 0)
-			item["price_list_rate"] = item["rate"]
-			item["uom"] = stock_uom
-			item["price_uom"] = stock_uom
-			item["conversion_factor"] = 1
-			item["price_list_rate_price_uom"] = item["rate"]
-
-			# Stock: stock items use Bin, bundles use component-based availability
-			item["actual_qty"] = (
-				stock_map.get(item_code, 0)
-				if item.get("is_stock_item")
-				else bundle_availability_map.get(item_code, 0)
-			)
-			item["warehouse"] = warehouse
-
-			# Bundle marker
-			if item_code in bundle_availability_map:
-				item["is_bundle"] = True
-
-			# UOMs
-			all_uoms = uom_map.get(item_code, []) or []
-			item["item_uoms"] = [u for u in all_uoms if u.get("uom") != stock_uom]
-			item["uom_prices"] = prices
-
-			# Variant attributes
-			if item.get("variant_of") and item_code in attributes_map:
-				item["attributes"] = attributes_map[item_code]
-
-		# Post-filter: hide unavailable bundles
-		if hide_unavailable and bundle_availability_map:
-			items = [
-				item for item in items
-				if not item.get("is_bundle") or item.get("actual_qty", 0) > 0
-			]
-
-		return items
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Get Items Bulk Error")
-		frappe.throw(_("Error fetching items: {0}").format(str(e)))
-
-
-@frappe.whitelist()
-def get_items_count(pos_profile, item_group=None, brand=None, include_variants=0, show_variants_as_items=0):
-	"""
-	Get total count of POS-eligible items for progress tracking and smart pagination.
-
-	Uses the same filtering logic as get_items (via _build_item_base_conditions)
-	to ensure consistent results. Lightweight — no enrichment, just COUNT.
-
-	Args:
-		pos_profile: POS Profile name
-		item_group: Optional item group filter (expands to descendants)
-		include_variants: If 1, include variant items in the count
-		show_variants_as_items: If 1, count variants directly and exclude templates
-
-	Returns:
-		int: Total count of distinct matching items
-	"""
-	try:
-		pos_profile_doc = frappe.get_cached_doc("POS Profile", pos_profile)
-		show_variants_mode = int(show_variants_as_items)
-		if show_variants_mode:
-			exclude_variants = False
-			exclude_templates = True
-		else:
-			exclude_variants = not int(include_variants)
-			exclude_templates = False
-		hide_unavailable = getattr(pos_profile_doc, "hide_unavailable_items", 0)
-		conditions, params, extra_joins = _build_item_base_conditions(
-			pos_profile_doc, item_group, brand, exclude_variants=exclude_variants,
-			exclude_templates=exclude_templates,
-			hide_unavailable=hide_unavailable, warehouse=pos_profile_doc.warehouse,
-		)
-
-		where_clause = " AND ".join(conditions)
-		query = f"""
-			SELECT COUNT(DISTINCT i.name) as total
-			FROM `tabItem` i
-			{extra_joins}
-			WHERE {where_clause}
-		"""
-		result = frappe.db.sql(query, tuple(params), as_dict=1)
-		return result[0].total if result else 0
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Get Items Count Error")
-		frappe.throw(_("Error fetching items count: {0}").format(str(e)))
 
 
 @frappe.whitelist()
@@ -1784,91 +1358,6 @@ def get_item_details(item_code, pos_profile, customer=None, qty=1, uom=None):  #
 	except Exception as e:
 		frappe.log_error(frappe.get_traceback(), "Get Item Details Error")
 		frappe.throw(_("Error fetching item details: {0}").format(str(e)))
-
-
-@frappe.whitelist()
-def get_item_groups(pos_profile):
-	"""Get item groups configured in POS Profile with hierarchy info for filtering."""
-	cache_key = f"pos_item_groups:{pos_profile}"
-	cached = frappe.cache().get_value(cache_key)
-	if cached:
-		return cached
-
-	try:
-		POSItemGroup = DocType("POS Item Group")
-		ItemGroup = DocType("Item Group")
-
-		configured_groups = (
-			frappe.qb.from_(POSItemGroup)
-			.select(POSItemGroup.item_group)
-			.distinct()
-			.where(POSItemGroup.parent == pos_profile)
-			.orderby(POSItemGroup.item_group)
-			.run(pluck="item_group")
-		)
-
-		if not configured_groups:
-			result = (
-				frappe.qb.from_(ItemGroup)
-				.select(ItemGroup.name.as_("item_group"))
-				.where(ItemGroup.is_group == 0)
-				.orderby(ItemGroup.name)
-				.limit(50)
-				.run(as_dict=True)
-			)
-			frappe.cache().set_value(cache_key, result, expires_in_sec=300)
-			return result
-
-		result = []
-		for group_name in configured_groups:
-			descendants = _get_item_group_with_descendants(group_name)
-			result.append({
-				"item_group": group_name,
-				"is_group": len(descendants) > 1,
-				"child_groups": descendants[1:] if len(descendants) > 1 else [],
-			})
-
-		frappe.cache().set_value(cache_key, result, expires_in_sec=300)
-		return result
-
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Get Item Groups Error")
-		frappe.throw(_("Error fetching item groups: {0}").format(str(e)))
-
-
-@frappe.whitelist()
-def get_brands(pos_profile):
-	"""Get brands configured in POS Profile for filtering."""
-	cache_key = f"pos_brands:{pos_profile}"
-	cached = frappe.cache().get_value(cache_key)
-	if cached:
-		return cached
-
-	try:
-		# Reuse shared helper so profile brand configuration has a single source of truth
-		configured_brands = _get_pos_profile_configured_brands(pos_profile)
-
-		if not configured_brands:
-			# No brands configured on the POS Profile → show all active brands
-			# as filter options, while the actual item query remains
-			# unrestricted by brand (since `_get_allowed_profile_brands`
-			# will also see an empty list and skip brand conditions).
-			Brand = DocType("Brand")
-			result = (
-				frappe.qb.from_(Brand)
-				.select(Brand.name.as_("brand"))
-				.orderby(Brand.name)
-				.run(as_dict=True)
-			)
-		else:
-			result = [{"brand": brand_name} for brand_name in configured_brands]
-
-		frappe.cache().set_value(cache_key, result, expires_in_sec=300)
-		return result
-
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Get Brands Error")
-		frappe.throw(_("Error fetching brands: {0}").format(str(e)))
 
 
 @frappe.whitelist()

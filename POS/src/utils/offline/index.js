@@ -34,9 +34,6 @@ export {
 
 export {
 	cacheItems,
-	getCachedItems,
-	searchCachedItems as searchCachedItemsOld,
-	getItemByBarcode,
 	getItemWithPrice,
 	cacheCustomers,
 	searchCachedCustomers as searchCachedCustomersOld,
@@ -54,13 +51,11 @@ export {
 	isCacheReady,
 	isStockCacheReady,
 	isManualOffline,
-	cacheItemsFromServer,
 	cacheCustomersFromServer,
 	cachePaymentMethodsFromServer,
 	getCachedPaymentMethods,
 	cacheSalesPersonsFromServer,
 	getCachedSalesPersons,
-	searchCachedItems,
 	searchCachedCustomers,
 	getCachedItem,
 	getCachedCustomer,

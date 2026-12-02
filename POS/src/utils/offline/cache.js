@@ -157,41 +157,6 @@ export const toggleManualOffline = async () => {
 	return newState
 }
 
-// Load items from server (returns data for worker to cache)
-export const cacheItemsFromServer = async (posProfile) => {
-	try {
-		console.log("Fetching items from server...")
-
-		const response = await call("pos_next.api.items.get_items", {
-			pos_profile: posProfile,
-			start: 0,
-			limit: 9999, // Get all items
-		})
-
-		if (response.message && Array.isArray(response.message)) {
-			const items = response.message
-
-			// Process items to add searchable fields
-			const processedItems = items.map((item) => ({
-				...item,
-				barcodes: item.item_barcode
-					? Array.isArray(item.item_barcode)
-						? item.item_barcode.map((b) => b.barcode).filter(Boolean)
-						: [item.item_barcode]
-					: [],
-			}))
-
-			console.log(`Fetched ${processedItems.length} items from server`)
-			return { items: processedItems }
-		}
-
-		return { items: [] }
-	} catch (error) {
-		console.error("Error fetching items from server:", error)
-		throw error
-	}
-}
-
 // Load customers from server (returns data for worker to cache)
 export const cacheCustomersFromServer = async (posProfile) => {
 	try {
@@ -214,33 +179,6 @@ export const cacheCustomersFromServer = async (posProfile) => {
 	} catch (error) {
 		console.error("Error fetching customers from server:", error)
 		throw error
-	}
-}
-
-// Search items in cache
-export const searchCachedItems = async (searchTerm = "", limit = 50) => {
-	try {
-		if (!searchTerm) {
-			return await db.items.limit(limit).toArray()
-		}
-
-		const term = searchTerm.toLowerCase()
-
-		// Search by item code, name, or barcode
-		const results = await db.items
-			.where("item_code")
-			.startsWithIgnoreCase(term)
-			.or("item_name")
-			.startsWithIgnoreCase(term)
-			.or("barcodes")
-			.equals(term)
-			.limit(limit)
-			.toArray()
-
-		return results
-	} catch (error) {
-		console.error("Error searching cached items:", error)
-		return []
 	}
 }
 

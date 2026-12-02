@@ -345,15 +345,11 @@ class OfflineWorkerClient {
 			case "GET_INVOICE_COUNT":
 				return 0
 			case "GET_INVOICES":
-			case "SEARCH_ITEMS":
-			case "SEARCH_ITEMS_BY_GROUP":
-			case "SEARCH_ITEMS_BY_BRAND":
+			case "GET_ALL_ITEMS":
 			case "SEARCH_CUSTOMERS":
 			case "GET_PAYMENT_METHODS":
 			case "GET_CACHED_OFFERS":
 				return []
-			case "COUNT_ITEMS_BY_GROUP":
-				return 0
 			case "IS_CACHE_READY":
 				return false
 			case "GET_CACHE_STATS":
@@ -375,7 +371,6 @@ class OfflineWorkerClient {
 			case "UPDATE_STOCK_QUANTITIES":
 			case "CLEAR_ITEMS_CACHE":
 			case "CLEAR_CUSTOMERS_CACHE":
-			case "REMOVE_ITEMS_BY_GROUPS":
 			case "CACHE_OFFERS":
 			case "CLEAR_OFFERS_CACHE":
 				// For write operations, throw error so caller knows to handle differently
@@ -406,20 +401,8 @@ class OfflineWorkerClient {
 		return this.sendMessage("SAVE_INVOICE", { invoiceData })
 	}
 
-	async searchCachedItems(searchTerm = "", limit = 50, offset = 0) {
-		return this.sendMessage("SEARCH_ITEMS", { searchTerm, limit, offset })
-	}
-
-	async searchCachedItemsByGroup(itemGroups = [], limit = 50, offset = 0) {
-		return this.sendMessage("SEARCH_ITEMS_BY_GROUP", { itemGroups, limit, offset })
-	}
-
-	async searchCachedItemsByBrand(brand, limit = 50, offset = 0) {
-		return this.sendMessage("SEARCH_ITEMS_BY_BRAND", { brand, limit, offset })
-	}
-
-	async countCachedItemsByGroup(itemGroups = []) {
-		return this.sendMessage("COUNT_ITEMS_BY_GROUP", { itemGroups })
+	async getAllCachedItems() {
+		return this.sendMessage("GET_ALL_ITEMS")
 	}
 
 	async searchCachedCustomers(searchTerm = "", limit = 20) {
@@ -493,9 +476,6 @@ class OfflineWorkerClient {
 		return this.sendMessage("CLEAR_CUSTOMERS_CACHE")
 	}
 
-	async removeItemsByGroups(itemGroups) {
-		return this.sendMessage("REMOVE_ITEMS_BY_GROUPS", { itemGroups })
-	}
 
 	// ========================================================================
 	// PERIODIC STOCK SYNC API
