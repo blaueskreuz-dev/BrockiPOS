@@ -687,8 +687,10 @@
 						<NumericKeypad
 							:decimal="!isEurMode"
 							:disabled-keys="numpadDisabledKeys"
+							clearable
 							@press="numpadInput"
 							@backspace="numpadBackspace"
+							@clear="numpadClear"
 						>
 							<template #confirm>
 								<button

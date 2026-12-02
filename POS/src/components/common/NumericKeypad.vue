@@ -1,5 +1,5 @@
 <template>
-	<!-- 3 digit columns + an action column (backspace, optional confirm) -->
+	<!-- 3 digit columns + an action column (backspace, optional clear, optional confirm) -->
 	<div class="grid grid-cols-4 auto-rows-[5rem] gap-3 select-none">
 		<button
 			v-for="key in digitKeys"
@@ -15,16 +15,25 @@
 
 		<button
 			type="button"
-			:style="{ gridColumn: 4, gridRow: hasConfirm ? 1 : '1 / span 4' }"
+			:style="{ gridColumn: 4, gridRow: backspaceRows }"
 			class="rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary-hover active:bg-primary-active transition-colors duration-75 touch-manipulation"
 			:aria-label="__('Backspace')"
 			@click="emit('backspace')"
 		>
 			<FeatherIcon name="delete" class="w-8 h-8" />
 		</button>
+		<button
+			v-if="clearable"
+			type="button"
+			:style="{ gridColumn: 4, gridRow: hasConfirm ? 2 : '3 / span 2' }"
+			class="rounded-xl bg-primary text-xl font-semibold text-white hover:bg-primary-hover active:bg-primary-active transition-colors duration-75 touch-manipulation"
+			@click="emit('clear')"
+		>
+			{{ __('Clear') }}
+		</button>
 
-		<!-- The slotted button stretches to fill the bottom three rows of the action column -->
-		<div v-if="hasConfirm" class="grid" style="grid-column: 4; grid-row: 2 / span 3">
+		<!-- The slotted button stretches to fill the remaining rows of the action column -->
+		<div v-if="hasConfirm" class="grid" :style="{ gridColumn: 4, gridRow: clearable ? '3 / span 2' : '2 / span 3' }">
 			<slot name="confirm" />
 		</div>
 	</div>
@@ -45,12 +54,24 @@ const props = defineProps({
 		type: Array,
 		default: () => [],
 	},
+	/** Show a "Clear" key in the action column (emits "clear") */
+	clearable: {
+		type: Boolean,
+		default: false,
+	},
 })
 
-const emit = defineEmits(["press", "backspace"])
+const emit = defineEmits(["press", "backspace", "clear"])
 
 const slots = useSlots()
 const hasConfirm = computed(() => Boolean(slots.confirm))
+
+// Backspace takes the first row next to confirm, otherwise the top half
+// (with clear) or the whole action column
+const backspaceRows = computed(() => {
+	if (hasConfirm.value) return 1
+	return props.clearable ? "1 / span 2" : "1 / span 4"
+})
 
 const digitKeys = computed(() => {
 	const rows = ["7", "8", "9", "4", "5", "6", "1", "2", "3"].map(
