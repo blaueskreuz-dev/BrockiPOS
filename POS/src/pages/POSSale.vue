@@ -128,7 +128,7 @@
 						@save-draft="handleSaveDraft" @show-drafts="openDraftDialog"
 						@show-discount="uiStore.showCartDiscountDialog = true"
 						@remove-discount="cartStore.clearCartDiscount" @show-return="openReturnDialog"
-						@show-history="openHistoryDialog" @reprint-last="handleReprintLastInvoice"
+						@show-history="openHistoryDialog" @reprint-last="showReprintConfirm = true"
 						@checkout="handleProceedToPayment" />
 
 					<!-- Mobile Floating Cart Button -->
@@ -300,6 +300,32 @@
 								class="h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
 								@click="confirmRemoveItem">
 								{{ __("Remove") }}
+							</button>
+						</div>
+					</div>
+				</template>
+			</Dialog>
+
+			<!-- Reprint Last Invoice Confirmation Dialog -->
+			<Dialog disable-outside-click-to-close v-model="showReprintConfirm" :options="{ size: 'md' }">
+				<template #body>
+					<div class="bg-white dark:bg-gray-900 p-5 select-none text-start">
+						<h3 class="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">
+							{{ __("Reprint Invoice?") }}
+						</h3>
+						<p class="mb-6 text-lg text-gray-700 dark:text-gray-300">
+							{{ __("The last receipt will be printed again") }}
+						</p>
+						<div class="grid grid-cols-2 gap-3">
+							<button type="button"
+								class="h-20 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-xl font-semibold hover:bg-gray-200 active:bg-gray-300 dark:hover:bg-gray-700 dark:active:bg-gray-600 transition-colors duration-75 touch-manipulation"
+								@click="showReprintConfirm = false">
+								{{ __("Cancel") }}
+							</button>
+							<button type="button"
+								class="h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
+								@click="confirmReprintLastInvoice">
+								{{ __("Print") }}
 							</button>
 						</div>
 					</div>
@@ -2069,6 +2095,13 @@ async function printServerInvoice(invoiceData, { reprint = false } = {}) {
  * Uses the invoice submitted in this session if known, otherwise asks the server
  * to prevent reprint issues on offline states getting back online or page reloads
  */
+const showReprintConfirm = ref(false);
+
+function confirmReprintLastInvoice() {
+	showReprintConfirm.value = false;
+	handleReprintLastInvoice();
+}
+
 async function handleReprintLastInvoice() {
 	if (offlineStore.isOffline) {
 		await reprintLastOfflineInvoice();

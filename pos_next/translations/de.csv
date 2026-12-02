@@ -1467,6 +1467,8 @@
 "Open cash register","Kassenschublade öffnen",""
 "Failed to open cash register","Kassenschublade konnte nicht geöffnet werden",""
 "Reprint Invoice","Bon Nachdruck",""
+"Reprint Invoice?","Bon nachdrucken?",""
+"The last receipt will be printed again","Der letzte Bon wird erneut gedruckt",""
 "Failed to print invoice","Bon konnte nicht gedruckt werden",""
 "Hold","Bon parkieren","cart"
 "Drafts","Bon holen","cart"
