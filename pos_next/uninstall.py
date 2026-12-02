@@ -55,6 +55,7 @@ def remove_custom_fields():
 			"Item-custom_no_cart_discount",
 			"Item-brocki_pos_button_color",
 			"Item-brocki_pos_ordering_key",
+			"POS Payment Method-prefill_checkout_amount",
 			# Note: Item-custom_company is shared with Nexus app
 			# Only remove if Nexus is not installed
 		]
@@ -248,6 +249,7 @@ def get_custom_fields_for_cleanup():
 		"Item-custom_no_cart_discount",
 		"Item-brocki_pos_button_color",
 		"Item-brocki_pos_ordering_key",
+		"POS Payment Method-prefill_checkout_amount",
 	])
 
 	# Conditional removal (shared with other apps)
