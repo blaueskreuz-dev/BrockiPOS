@@ -3,37 +3,22 @@
 		<Transition :name="isRTL ? 'toast-slide-rtl' : 'toast-slide-ltr'">
 			<div
 				v-if="showToast && toastNotification"
-				class="fixed top-4 end-4 z-[9999] max-w-md"
+				class="fixed top-4 end-4 z-[9999] w-[32rem] max-w-[calc(100vw-2rem)]"
 			>
+				<!-- Tap anywhere on the toast to dismiss it -->
 				<div
 					:class="[
-						'rounded-lg shadow-xl p-4 flex items-start gap-3',
+						'rounded-xl shadow-xl px-6 py-5 cursor-pointer select-none touch-manipulation',
 						toastStyles.container
 					]"
+					@click="hideToast"
 				>
-					<div class="flex-shrink-0">
-						<FeatherIcon
-							:name="toastStyles.icon"
-							:class="['w-5 h-5', toastStyles.iconColor]"
-						/>
-					</div>
-					<div class="flex-1 min-w-0">
-						<p :class="['text-sm font-semibold', toastStyles.titleColor]">
-							{{ toastNotification.title }}
-						</p>
-						<p :class="['text-sm mt-1', toastStyles.messageColor]">
-							{{ toastNotification.message }}
-						</p>
-					</div>
-					<button
-						@click="hideToast"
-						class="flex-shrink-0"
-					>
-						<FeatherIcon
-							name="x"
-							:class="['w-4 h-4', toastStyles.closeColor]"
-						/>
-					</button>
+					<p :class="['text-xl font-bold', toastStyles.titleColor]">
+						{{ toastNotification.title }}
+					</p>
+					<p :class="['text-lg mt-1', toastStyles.messageColor]">
+						{{ toastNotification.message }}
+					</p>
 				</div>
 			</div>
 		</Transition>
@@ -44,7 +29,6 @@
 import { computed } from "vue"
 import { useToast } from "@/composables/useToast"
 import { useLocale } from "@/composables/useLocale"
-import { FeatherIcon } from "frappe-ui"
 
 const { toastNotification, showToast, hideToast } = useToast()
 const { isRTL } = useLocale()
@@ -52,36 +36,24 @@ const { isRTL } = useLocale()
 // Toast type to style mapping
 const TOAST_TYPE_STYLES = {
 	success: {
-		container: "bg-green-50 border-s-4 border-green-500",
-		icon: "check-circle",
-		iconColor: "text-green-600",
+		container: "bg-green-50 border-s-8 border-green-500",
 		titleColor: "text-green-900",
 		messageColor: "text-green-700",
-		closeColor: "text-green-600 hover:text-green-900",
 	},
 	error: {
-		container: "bg-red-50 border-s-4 border-red-500",
-		icon: "x-circle",
-		iconColor: "text-red-600",
+		container: "bg-red-50 border-s-8 border-red-500",
 		titleColor: "text-red-900",
 		messageColor: "text-red-700",
-		closeColor: "text-red-600 hover:text-red-900",
 	},
 	warning: {
-		container: "bg-orange-50 border-s-4 border-orange-500",
-		icon: "alert-circle",
-		iconColor: "text-orange-600",
+		container: "bg-orange-50 border-s-8 border-orange-500",
 		titleColor: "text-orange-900",
 		messageColor: "text-orange-700",
-		closeColor: "text-orange-600 hover:text-orange-900",
 	},
 	info: {
-		container: "bg-blue-50 border-s-4 border-blue-500",
-		icon: "info",
-		iconColor: "text-blue-600",
+		container: "bg-blue-50 border-s-8 border-blue-500",
 		titleColor: "text-blue-900",
 		messageColor: "text-blue-700",
-		closeColor: "text-blue-600 hover:text-blue-900",
 	},
 }
 
