@@ -938,6 +938,7 @@ const {
 	numpadInput,
 	numpadBackspace,
 	numpadClear,
+	setNumpadValue,
 } = usePaymentNumpad({
 	isEnabled: computed(() => props.modelValue), // Only enabled when dialog is open
 	onEnter: handleNumpadEnter,
@@ -1360,6 +1361,23 @@ const remainingInputDisplay = computed(() =>
 		? formatCurrencyUtil(remainingInInputCurrency.value, "EUR")
 		: formatCurrency(remainingAmount.value),
 )
+
+function prefillKeypad() {
+	const amount = remainingInInputCurrency.value
+	if (lastSelectedMethod.value?.prefill_checkout_amount && amount > 0) {
+		setNumpadValue(amount)
+		return true
+	}
+	return false
+}
+
+watch(lastSelectedMethod, () => {
+	if (show.value && !prefillKeypad()) numpadClear()
+})
+
+watch([show, remainingInInputCurrency], () => {
+	if (show.value) prefillKeypad()
+})
 
 // Display only, calculations always use the full rate
 function formatRate(rate, digits = 4) {

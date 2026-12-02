@@ -122,6 +122,7 @@ def get_payment_methods(pos_profile):
 				POSPaymentMethod.mode_of_payment,
 				POSPaymentMethod.default,
 				POSPaymentMethod.allow_in_returns,
+				POSPaymentMethod.prefill_checkout_amount,
 				Coalesce(ModeOfPayment.type, "Cash").as_("type"),
 				Coalesce(Account.account_type, "").as_("account_type")
 			)
