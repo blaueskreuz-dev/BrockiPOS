@@ -3,6 +3,8 @@
 # For license information, please see license.txt
 
 from __future__ import unicode_literals
+import re
+
 import frappe
 from frappe import _
 
@@ -18,6 +20,11 @@ def validate_item(doc, method):
 	if doc.is_new():
 		if not doc.get("custom_company"):
 			doc.custom_company = ""
+
+	color = (doc.get("brocki_pos_button_color") or "").strip()
+	if color and not re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})", color):
+		frappe.throw(_("POS Button Color must be a hex color code."))
+	doc.brocki_pos_button_color = color
 
 
 def validate_pos_profile(doc, method):
