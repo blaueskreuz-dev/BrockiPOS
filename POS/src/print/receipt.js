@@ -199,7 +199,12 @@ function assembleContext(lines, meta) {
 }
 
 export function renderReceiptHTML(context) {
-	const body = compiledReceipt.render({ ...context, logo: context.logo || DEFAULT_LOGO })
+	// A custom profile logo already contains the shop name
+	const body = compiledReceipt.render({
+		...context,
+		logo: context.logo || DEFAULT_LOGO,
+		show_pos_profile_name: !context.logo,
+	})
 	return `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"><title>Beleg</title><style>body { margin: 0; }</style></head>

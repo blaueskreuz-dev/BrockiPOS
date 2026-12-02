@@ -1494,3 +1494,6 @@
 "Expected: {0}","Erwartet: {0}",""
 "Difference: {0}","Differenz: {0}",""
 "Save Count","Zählung speichern",""
+"Receipt Logo (SVG)","Bon-Logo (SVG)",""
+"SVG printed at the top of receipts. Leave empty for the default logo.","SVG, das oben auf dem Bon gedruckt wird. Leer lassen für das Standard-Logo.",""
+"Receipt Logo must be an SVG file.","Das Bon-Logo muss eine SVG-Datei sein.",""

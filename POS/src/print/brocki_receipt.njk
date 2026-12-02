@@ -186,7 +186,10 @@
 	{%- endif %}
 	{%- if logo %}
 	<div class="center logo"><img src="{{ logo }}" alt="Blaues Kreuz"></div>
-	{%- endif %}	<div class="center shop-name">{{ shop_name }}</div>
+	{%- endif %}
+	{%- if show_pos_profile_name %}
+	<div class="center shop-name">{{ shop_name }}</div>
+	{%- endif %}
 	{%- if company %}
 	<div class="center company-name">{{ company }}</div>
 	{%- endif %}
