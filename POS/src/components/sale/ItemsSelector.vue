@@ -9,7 +9,8 @@
 		</div>
 
 		<!-- Initial Loading State - Show spinner while fetching items -->
-		<div v-if="loading && (!filteredItems || filteredItems.length === 0)" class="flex-1 flex items-center justify-center p-3">
+		<div v-if="loading && (!filteredItems || filteredItems.length === 0)"
+			class="flex-1 flex items-center justify-center p-3">
 			<div class="text-center py-8">
 				<div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
 				<p class="mt-3 text-xs text-gray-500">{{ __('Loading items...') }}</p>
@@ -17,26 +18,16 @@
 		</div>
 
 		<!-- Empty State - Only show when NOT loading and truly no items -->
-		<div
-			v-else-if="!loading && (!filteredItems || filteredItems.length === 0)"
-			class="flex-1 flex items-center justify-center p-3"
-		>
+		<div v-else-if="!loading && (!filteredItems || filteredItems.length === 0)"
+			class="flex-1 flex items-center justify-center p-3">
 			<div class="text-center py-8">
-				<svg
-					class="mx-auto h-8 w-8 text-gray-400"
-					fill="none"
-					stroke="currentColor"
-					viewBox="0 0 24 24"
-				>
-					<path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-					/>
+				<svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+						d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
 				</svg>
 				<p v-if="searchTerm || selectedFilterLabel" class="mt-2 text-xs font-medium text-gray-700">
-					<span v-if="searchTerm && selectedFilterLabel">{{ __('No results for {0} in {1}', [searchTerm, selectedFilterLabel]) }}</span>
+					<span
+						v-if="searchTerm && selectedFilterLabel">{{ __('No results for {0} in {1}', [searchTerm, selectedFilterLabel]) }}</span>
 					<span v-else-if="selectedFilterLabel">{{ __('No results in {0}', [selectedFilterLabel]) }}</span>
 					<span v-else>{{ __('No results for {0}', [searchTerm]) }}</span>
 				</p>
@@ -46,25 +37,18 @@
 
 		<!-- Grid View -->
 		<div v-if="viewMode === 'grid'" key="grid" class="flex-1 flex flex-col overflow-hidden min-h-0">
-			<div
-				ref="gridScrollContainer"
-				class="flex-1 overflow-y-auto p-1.5 sm:p-3"
-				style="min-height: 0;"
-			>
+			<div ref="gridScrollContainer" class="flex-1 overflow-y-auto p-1.5 sm:p-3" style="min-height: 0;">
 				<div class="grid grid-cols-6 gap-2 sm:gap-3">
-					<div
-						v-for="(item, index) in displayedItems"
-						:key="item.item_code"
+					<div v-for="item in displayedItems" :key="item.item_code"
 						@touchstart.passive="getOptimizedClickHandler(item).touchstart"
 						@touchmove.passive="getOptimizedClickHandler(item).touchmove"
 						@touchend.passive="getOptimizedClickHandler(item).touchend"
-						@click="getOptimizedClickHandler(item).click"
-						:class="[
-							getTileTheme(index),
-							'h-40 flex items-center justify-center p-2 rounded-xl shadow-md text-white touch-manipulation transition-colors duration-75 cursor-pointer select-none'
-						]"
-					>
-						<h3 class="text-sm sm:text-base font-semibold text-center leading-tight line-clamp-3 break-words">
+						@click="getOptimizedClickHandler(item).click" :class="[
+							item.brocki_pos_button_color ? '' : 'bg-gray-500',
+							'h-40 flex items-center justify-center p-2 rounded-xl shadow-md text-white hover:brightness-90 active:brightness-75 touch-manipulation transition-[filter] duration-75 cursor-pointer select-none'
+						]" :style="item.brocki_pos_button_color ? { backgroundColor: item.brocki_pos_button_color } : null">
+						<h3
+							class="text-sm sm:text-base font-semibold text-center leading-tight line-clamp-3 break-words">
 							{{ item.item_name }}
 						</h3>
 					</div>
@@ -93,75 +77,49 @@
 						]) }}
 					</div>
 					<div class="flex items-center gap-1 order-1 sm:order-2">
-						<button
-							@click="goToPage(1)"
-							:disabled="currentPage === 1"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === 1
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to first page')"
-						>
+						<button @click="goToPage(1)" :disabled="currentPage === 1" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === 1
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to first page')">
 							<span class="hidden xs:inline">{{ __('First') }}</span>
 							<span class="xs:hidden">&laquo;</span>
 						</button>
-						<button
-							@click="previousPage"
-							:disabled="currentPage === 1"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === 1
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to previous page')"
-						>
+						<button @click="previousPage" :disabled="currentPage === 1" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === 1
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to previous page')">
 							<span class="hidden xs:inline">{{ __('Previous') }}</span>
 							<span class="xs:hidden">&lsaquo;</span>
 						</button>
 						<div class="flex items-center gap-0.5 sm:gap-1">
-							<button
-								v-for="page in getPaginationRange()"
-								:key="page"
-								@click="goToPage(page)"
-								:class="[
-									'min-w-[28px] sm:min-w-[32px] px-1.5 sm:px-2.5 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color,border-color] duration-75 touch-manipulation',
-									currentPage === page
-										? 'bg-blue-600 text-white border-blue-600'
-										: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-								]"
-								:aria-label="__('Go to page {0}', [page])"
-							>
+							<button v-for="page in getPaginationRange()" :key="page" @click="goToPage(page)" :class="[
+								'min-w-[28px] sm:min-w-[32px] px-1.5 sm:px-2.5 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color,border-color] duration-75 touch-manipulation',
+								currentPage === page
+									? 'bg-blue-600 text-white border-blue-600'
+									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+							]" :aria-label="__('Go to page {0}', [page])">
 								{{ page }}
 							</button>
 						</div>
-						<button
-							@click="nextPage"
-							:disabled="currentPage === totalPages"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === totalPages
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to next page')"
-						>
+						<button @click="nextPage" :disabled="currentPage === totalPages" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === totalPages
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to next page')">
 							<span class="hidden xs:inline">{{ __('Next') }}</span>
 							<span class="xs:hidden">&rsaquo;</span>
 						</button>
-						<button
-							@click="goToPage(totalPages)"
-							:disabled="currentPage === totalPages"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === totalPages
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to last page')"
-						>
+						<button @click="goToPage(totalPages)" :disabled="currentPage === totalPages" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === totalPages
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to last page')">
 							<span class="hidden xs:inline">{{ __('Last') }}</span>
 							<span class="xs:hidden">&raquo;</span>
 						</button>
@@ -172,95 +130,96 @@
 
 		<!-- Table View -->
 		<div v-if="viewMode === 'list'" key="list" class="flex-1 flex flex-col overflow-hidden min-h-0">
-			<div
-				ref="listScrollContainer"
-				class="flex-1 overflow-x-auto overflow-y-auto"
-				style="min-height: 0;"
-			>
+			<div ref="listScrollContainer" class="flex-1 overflow-x-auto overflow-y-auto" style="min-height: 0;">
 				<table v-if="displayedItems.length > 0" class="min-w-full divide-y divide-gray-200">
 					<thead class="bg-gray-50 sticky top-0 z-10">
 						<tr>
-							<th scope="col" class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[50px] sm:w-[60px]">{{ __('Image') }}</th>
-							<th scope="col" class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 max-w-[120px] sm:max-w-[180px] md:max-w-[200px]">{{ __('Name') }}</th>
-							<th scope="col" class="hidden sm:table-cell px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 sm:max-w-[150px]">{{ __('Code') }}</th>
-							<th scope="col" class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[70px] sm:w-[100px]">{{ __('Rate') }}</th>
-							<th scope="col" class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[70px] sm:w-[100px]">{{ __('Qty') }}</th>
-							<th scope="col" class="hidden md:table-cell px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 md:w-[80px]">{{ __('UOM') }}</th>
+							<th scope="col"
+								class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[50px] sm:w-[60px]">
+								{{ __('Image') }}</th>
+							<th scope="col"
+								class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 max-w-[120px] sm:max-w-[180px] md:max-w-[200px]">
+								{{ __('Name') }}</th>
+							<th scope="col"
+								class="hidden sm:table-cell px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 sm:max-w-[150px]">
+								{{ __('Code') }}</th>
+							<th scope="col"
+								class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[70px] sm:w-[100px]">
+								{{ __('Rate') }}</th>
+							<th scope="col"
+								class="px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 w-[70px] sm:w-[100px]">
+								{{ __('Qty') }}</th>
+							<th scope="col"
+								class="hidden md:table-cell px-2 sm:px-3 py-2 sm:py-2.5 text-start text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider bg-gray-50 border-b-2 border-gray-200 sticky top-0 z-10 md:w-[80px]">
+								{{ __('UOM') }}</th>
 						</tr>
 					</thead>
 					<tbody class="bg-white divide-y divide-gray-200">
-						<tr
-							v-for="item in displayedItems"
-							:key="item.item_code"
+						<tr v-for="item in displayedItems" :key="item.item_code"
 							@touchstart.passive="getOptimizedClickHandler(item).touchstart"
 							@touchmove.passive="getOptimizedClickHandler(item).touchmove"
 							@touchend.passive="getOptimizedClickHandler(item).touchend"
 							@click="getOptimizedClickHandler(item).click"
-							class="group cursor-pointer hover:bg-blue-50 hover:shadow-md transition-[background-color,box-shadow] duration-100 touch-manipulation active:bg-blue-100"
-						>
+							class="group cursor-pointer hover:bg-blue-50 hover:shadow-md transition-[background-color,box-shadow] duration-100 touch-manipulation active:bg-blue-100">
 							<td class="px-2 sm:px-3 py-2 whitespace-nowrap w-[50px] sm:w-[60px]">
-								<div class="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
-									<LazyImage
-										v-if="item.image"
-										:src="item.image"
-										:alt="item.item_name"
-										container-class="relative w-full h-full"
-										img-class="w-full h-full object-cover"
-										root-margin="100px"
-									>
+								<div
+									class="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded flex items-center justify-center overflow-hidden">
+									<LazyImage v-if="item.image" :src="item.image" :alt="item.item_name"
+										container-class="relative w-full h-full" img-class="w-full h-full object-cover"
+										root-margin="100px">
 										<template #error>
-											<svg class="h-4 w-4 sm:h-5 sm:w-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+											<svg class="h-4 w-4 sm:h-5 sm:w-5 text-gray-300" fill="none"
+												stroke="currentColor" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+													d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
 											</svg>
 										</template>
 									</LazyImage>
-									<svg v-else class="h-4 w-4 sm:h-5 sm:w-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+									<svg v-else class="h-4 w-4 sm:h-5 sm:w-5 text-gray-300" fill="none"
+										stroke="currentColor" viewBox="0 0 24 24">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+											d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
 									</svg>
 								</div>
 							</td>
 							<td class="px-2 sm:px-3 py-2 max-w-[120px] sm:max-w-[180px] md:max-w-[200px]">
-								<div class="text-xs sm:text-sm font-medium text-gray-900 truncate" :title="item.item_name">
+								<div class="text-xs sm:text-sm font-medium text-gray-900 truncate"
+									:title="item.item_name">
 									{{ item.item_name }}
 								</div>
-								<div v-if="item.attributes" class="text-[8px] sm:text-[9px] text-gray-400 truncate leading-tight">
+								<div v-if="item.attributes"
+									class="text-[8px] sm:text-[9px] text-gray-400 truncate leading-tight">
 									{{ Object.values(item.attributes).join(' / ') }}
 								</div>
 							</td>
 							<td class="hidden sm:table-cell px-2 sm:px-3 py-2 whitespace-nowrap sm:max-w-[150px]">
-								<div class="text-xs sm:text-sm text-gray-500 truncate" :title="item.item_code">{{ item.item_code }}</div>
+								<div class="text-xs sm:text-sm text-gray-500 truncate" :title="item.item_code">
+									{{ item.item_code }}</div>
 							</td>
 							<td class="px-2 sm:px-3 py-2 whitespace-nowrap w-[70px] sm:w-[100px]">
-								<div class="text-xs sm:text-sm font-semibold text-blue-600">{{ formatCurrency(item.rate || item.price_list_rate || 0) }}</div>
+								<div class="text-xs sm:text-sm font-semibold text-blue-600">
+									{{ formatCurrency(item.rate || item.price_list_rate || 0) }}</div>
 							</td>
 							<td class="px-2 sm:px-3 py-2 whitespace-nowrap w-[70px] sm:w-[100px]">
 								<!-- Stock Badge - Tap to select, long press to view warehouse availability -->
-								<div
-									v-if="(item.is_stock_item || item.is_bundle) && !item.has_variants"
-									@pointerdown="onLongPressStart(item)"
-									@pointerup="onLongPressEnd"
-									@pointercancel="clearLongPress"
-									@pointerleave="clearLongPress"
-									:class="[
+								<div v-if="(item.is_stock_item || item.is_bundle) && !item.has_variants"
+									@pointerdown="onLongPressStart(item)" @pointerup="onLongPressEnd"
+									@pointercancel="clearLongPress" @pointerleave="clearLongPress" :class="[
 										'inline-block px-1.5 sm:px-3 py-0.5 sm:py-1.5 rounded-md shadow-sm',
 										'text-[10px] sm:text-sm font-bold cursor-pointer select-none',
 										'hover:scale-105 hover:shadow-md transition-all duration-200',
 										getStockStatus((item.actual_qty ?? item.stock_qty ?? 0)).color,
 										getStockStatus((item.actual_qty ?? item.stock_qty ?? 0)).textColor
-									]"
-									:title="__('Check availability in other warehouses')"
-								>
+									]" :title="__('Check availability in other warehouses')">
 									{{ Math.floor((item.actual_qty ?? item.stock_qty ?? 0)) }}
 								</div>
-								<span
-									v-else
-									class="text-xs sm:text-sm text-gray-400 italic"
-								>
+								<span v-else class="text-xs sm:text-sm text-gray-400 italic">
 									{{ __('N/A') }}
 								</span>
 							</td>
 							<td class="hidden md:table-cell px-2 sm:px-3 py-2 whitespace-nowrap md:w-[80px]">
-								<div class="text-xs sm:text-sm text-gray-500">{{ item.uom || item.stock_uom || __('Nos', null, 'UOM') }}</div>
+								<div class="text-xs sm:text-sm text-gray-500">
+									{{ item.uom || item.stock_uom || __('Nos', null, 'UOM') }}</div>
 							</td>
 						</tr>
 						<!-- Loading More Indicator Row -->
@@ -294,75 +253,49 @@
 						]) }}
 					</div>
 					<div class="flex items-center gap-1 order-1 sm:order-2">
-						<button
-							@click="goToPage(1)"
-							:disabled="currentPage === 1"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === 1
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to first page')"
-						>
+						<button @click="goToPage(1)" :disabled="currentPage === 1" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === 1
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to first page')">
 							<span class="hidden xs:inline">{{ __('First') }}</span>
 							<span class="xs:hidden">&laquo;</span>
 						</button>
-						<button
-							@click="previousPage"
-							:disabled="currentPage === 1"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === 1
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to previous page')"
-						>
+						<button @click="previousPage" :disabled="currentPage === 1" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === 1
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to previous page')">
 							<span class="hidden xs:inline">{{ __('Previous') }}</span>
 							<span class="xs:hidden">&lsaquo;</span>
 						</button>
 						<div class="flex items-center gap-0.5 sm:gap-1">
-							<button
-								v-for="page in getPaginationRange()"
-								:key="page"
-								@click="goToPage(page)"
-								:class="[
-									'min-w-[28px] sm:min-w-[32px] px-1.5 sm:px-2.5 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color,border-color] duration-75 touch-manipulation',
-									currentPage === page
-										? 'bg-blue-600 text-white border-blue-600'
-										: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-								]"
-								:aria-label="__('Go to page {0}', [page])"
-							>
+							<button v-for="page in getPaginationRange()" :key="page" @click="goToPage(page)" :class="[
+								'min-w-[28px] sm:min-w-[32px] px-1.5 sm:px-2.5 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color,border-color] duration-75 touch-manipulation',
+								currentPage === page
+									? 'bg-blue-600 text-white border-blue-600'
+									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+							]" :aria-label="__('Go to page {0}', [page])">
 								{{ page }}
 							</button>
 						</div>
-						<button
-							@click="nextPage"
-							:disabled="currentPage === totalPages"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === totalPages
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to next page')"
-						>
+						<button @click="nextPage" :disabled="currentPage === totalPages" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === totalPages
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to next page')">
 							<span class="hidden xs:inline">{{ __('Next') }}</span>
 							<span class="xs:hidden">&rsaquo;</span>
 						</button>
-						<button
-							@click="goToPage(totalPages)"
-							:disabled="currentPage === totalPages"
-							:class="[
-								'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
-								currentPage === totalPages
-									? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-									: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
-							]"
-							:aria-label="__('Go to last page')"
-						>
+						<button @click="goToPage(totalPages)" :disabled="currentPage === totalPages" :class="[
+							'px-2 sm:px-3 py-1.5 text-[10px] sm:text-xs font-medium rounded-lg border transition-[background-color] duration-75 touch-manipulation',
+							currentPage === totalPages
+								? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+								: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 active:bg-gray-100'
+						]" :aria-label="__('Go to last page')">
 							<span class="hidden xs:inline">{{ __('Last') }}</span>
 							<span class="xs:hidden">&raquo;</span>
 						</button>
@@ -373,14 +306,9 @@
 	</div>
 
 	<!-- Warehouse Availability Dialog -->
-	<WarehouseAvailabilityDialog
-		v-if="warehouseDialogItem"
-		v-model="showWarehouseDialog"
-		:item-code="warehouseDialogItem.itemCode"
-		:item-name="warehouseDialogItem.itemName"
-		:uom="warehouseDialogItem.uom"
-		:company="warehouseDialogItem.company"
-	/>
+	<WarehouseAvailabilityDialog v-if="warehouseDialogItem" v-model="showWarehouseDialog"
+		:item-code="warehouseDialogItem.itemCode" :item-name="warehouseDialogItem.itemName"
+		:uom="warehouseDialogItem.uom" :company="warehouseDialogItem.company" />
 </template>
 
 <script setup>
@@ -972,25 +900,6 @@ function handleClickOutside(event) {
 	}
 }
 
-// Apply colors to item tiles
-const tileThemePalette = [
-  { bg: 'bg-blue-600', hover: 'hover:bg-blue-700', active: 'active:bg-blue-800' },
-  { bg: 'bg-green-600', hover: 'hover:bg-green-700', active: 'active:bg-green-800' },
-  { bg: 'bg-amber-600', hover: 'hover:bg-amber-700', active: 'active:bg-amber-800' },
-  { bg: 'bg-red-600', hover: 'hover:bg-red-700', active: 'active:bg-red-800' },
-  { bg: 'bg-cyan-600', hover: 'hover:bg-cyan-700', active: 'active:bg-cyan-800' },
-  { bg: 'bg-purple-600', hover: 'hover:bg-purple-700', active: 'active:bg-purple-800' },
-  { bg: 'bg-orange-600', hover: 'hover:bg-orange-700', active: 'active:bg-orange-800' },
-  { bg: 'bg-teal-600', hover: 'hover:bg-teal-700', active: 'active:bg-teal-800' },
-  { bg: 'bg-pink-600', hover: 'hover:bg-pink-700', active: 'active:bg-pink-800' },
-  { bg: 'bg-violet-600', hover: 'hover:bg-violet-700', active: 'active:bg-violet-800' },
-  { bg: 'bg-yellow-600', hover: 'hover:bg-yellow-700', active: 'active:bg-yellow-800' }
-];
-
-const getTileTheme = (index) => {
-  const theme = tileThemePalette[index % tileThemePalette.length];
-  return `${theme.bg} ${theme.hover} ${theme.active}`;
-};
 
 // Check if an item can be added to cart based on stock
 </script>
@@ -998,17 +907,19 @@ const getTileTheme = (index) => {
 <style scoped>
 /* Hide scrollbar for Chrome, Safari and Opera */
 .scrollbar-hide::-webkit-scrollbar {
-    display: none;
+	display: none;
 }
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+	-ms-overflow-style: none;
+	/* IE and Edge */
+	scrollbar-width: none;
+	/* Firefox */
 }
 
 /* Performance optimizations for low-end devices */
-[class*="grid-cols-"] > div {
+[class*="grid-cols-"]>div {
 	/* Tell browser which properties will change */
 	will-change: opacity;
 	/* Use GPU acceleration for transforms */
@@ -1018,7 +929,8 @@ const getTileTheme = (index) => {
 }
 
 /* Optimize scroll containers */
-.overflow-y-auto, .overflow-x-auto {
+.overflow-y-auto,
+.overflow-x-auto {
 	/* Enable smooth scrolling with GPU acceleration */
 	-webkit-overflow-scrolling: touch;
 	/* Create stacking context for better compositing */
