@@ -10,7 +10,7 @@ import logoSvg from "@/assets/blaues-kreuz-logo.svg?raw"
 import { computeVatRows, customerVatRate } from "@/utils/vat"
 
 const log = logger.create("Receipt")
-const LOGO_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+const DEFAULT_LOGO = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
 	logoSvg.replace(/#005ca8/gi, "#000"),
 )}`
 
@@ -37,6 +37,7 @@ const pad = (n) => String(n).padStart(2, "0")
  * @param {string} params.company
  * @param {Object} [params.address] - { address_line1, pincode, city, phone }
  * @param {string} [params.taxId] - company VAT number
+ * @param {string} [params.logo] - POS Profile receipt logo as data URI
  * @param {string} params.cashier
  * @param {string} [params.invoiceName] - left empty for offline sales for now
  * @param {Date} [params.date]
@@ -52,6 +53,7 @@ export function buildReceiptContext({
 	company,
 	address = null,
 	taxId = null,
+	logo = null,
 	cashier,
 	invoiceName = null,
 	date = new Date(),
@@ -85,6 +87,7 @@ export function buildReceiptContext({
 		cashier,
 		address,
 		taxId,
+		logo,
 		invoiceName,
 		posting: formatPosting({
 			year: date.getFullYear(),
@@ -110,11 +113,11 @@ export function buildReceiptContext({
  *
  * @param {Object} invoice - Sales Invoice as dict, with `cashier` (owner's full name)
  * @param {Object} [options]
- * @param {Object} [options]
  * @param {Object} [options.address] - { address_line1, pincode, city, phone }
  * @param {string} [options.taxId] - company VAT number
+ * @param {string} [options.logo] - POS Profile receipt logo as data URI
  */
-export function buildReceiptContextFromInvoice(invoice, { address = null, taxId = null } = {}) {
+export function buildReceiptContextFromInvoice(invoice, { address = null, taxId = null, logo = null } = {}) {
 	const lines = (invoice.items || []).map((item) => {
 		const unitPrice = item.price_list_rate || item.rate || 0
 		const gross = round2(item.qty * unitPrice)
@@ -139,6 +142,7 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		cashier: invoice.cashier || invoice.owner,
 		address,
 		taxId,
+		logo,
 		invoiceName: invoice.name,
 		posting: formatServerPosting(invoice.posting_date, invoice.posting_time),
 		grandTotal: invoice.rounded_total || invoice.grand_total,
@@ -175,6 +179,7 @@ function assembleContext(lines, meta) {
 		cashier: meta.cashier,
 		address: meta.address,
 		tax_id: meta.taxId,
+		logo: meta.logo,
 		invoice_name: meta.invoiceName,
 		posting_date: meta.posting.date,
 		posting_time: meta.posting.time,
@@ -194,7 +199,7 @@ function assembleContext(lines, meta) {
 }
 
 export function renderReceiptHTML(context) {
-	const body = compiledReceipt.render({ logo: LOGO_DATA_URI, ...context })
+	const body = compiledReceipt.render({ ...context, logo: context.logo || DEFAULT_LOGO })
 	return `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"><title>Beleg</title><style>body { margin: 0; }</style></head>

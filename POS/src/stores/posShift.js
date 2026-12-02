@@ -23,6 +23,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	const profileCustomer = computed(() => currentProfile.value?.customer)
 	const profileAddress = computed(() => shiftState.value.company_address)
 	const companyTaxId = computed(() => currentCompany.value?.tax_id)
+	const receiptLogo = computed(() => shiftState.value.receipt_logo)
 	const autoPrintEnabled = computed(
 		() => currentProfile.value?.print_receipt_on_order_complete,
 	)
@@ -109,6 +110,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 		profileCustomer,
 		profileAddress,
 		companyTaxId,
+		receiptLogo,
 		autoPrintEnabled,
 		writeOffAccount,
 		writeOffCostCenter,

@@ -1474,6 +1474,7 @@ function buildOfflineReceipt(paymentData) {
 		company: shiftStore.profileCompany,
 		address: shiftStore.profileAddress,
 		taxId: shiftStore.companyTaxId,
+		logo: shiftStore.receiptLogo,
 		cashier: userData.getDisplayName(),
 	});
 }
@@ -2129,6 +2130,7 @@ async function printServerInvoice(invoiceData, { reprint = false } = {}) {
 		const context = buildReceiptContextFromInvoice(invoice, {
 			address: shiftStore.profileAddress,
 			taxId: shiftStore.companyTaxId,
+			logo: shiftStore.receiptLogo,
 		});
 		context.reprint = reprint;
 		await printReceipt(context, { silent: posSettingsStore.silentPrint });

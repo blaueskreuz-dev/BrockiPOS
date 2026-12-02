@@ -22,8 +22,7 @@ def validate_item(doc, method):
 
 def validate_pos_profile(doc, method):
 	"""Only SVG files are allowed as receipt logo."""
-	logo = doc.get("brocki_receipt_logo")
-	if logo and not logo.split("?")[0].lower().endswith(".svg"):
+	if doc.brocki_receipt_logo and not doc.brocki_receipt_logo.lower().endswith(".svg"):
 		frappe.throw(_("Receipt Logo must be an SVG file."))
 
 

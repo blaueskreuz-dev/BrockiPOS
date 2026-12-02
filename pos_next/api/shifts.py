@@ -4,6 +4,7 @@
 
 from __future__ import unicode_literals
 import json
+from urllib.parse import quote
 import frappe
 from frappe import _
 from frappe.utils import nowdate, nowtime, get_datetime
@@ -86,6 +87,7 @@ def check_opening_shift(user=None):
 	data["pos_profile"] = frappe.get_doc("POS Profile", shift_data["pos_profile"])
 	data["company"] = frappe.get_doc("Company", data["pos_profile"].company)
 	data["company_address"] = get_profile_address(data["pos_profile"])
+	data["receipt_logo"] = get_profile_logo(data["pos_profile"])
 	# Include server timestamp so frontend can compute shift duration
 	# without timezone mismatch (period_start_date is in server timezone)
 	data["server_now"] = str(get_datetime())
@@ -133,6 +135,7 @@ def create_opening_shift(pos_profile, company, balance_details):
 	data["pos_profile"] = frappe.get_doc("POS Profile", pos_profile)
 	data["company"] = frappe.get_doc("Company", company)
 	data["company_address"] = get_profile_address(data["pos_profile"])
+	data["receipt_logo"] = get_profile_logo(data["pos_profile"])
 
 	return data
 
@@ -147,6 +150,14 @@ def get_profile_address(pos_profile):
 		["address_line1", "pincode", "city", "phone"],
 		as_dict=True,
 	)
+
+
+def get_profile_logo(pos_profile):
+	"""Receipt logo SVG as data URI, sent with the shift so it is available offline."""
+	if not pos_profile.brocki_receipt_logo:
+		return None
+	content = frappe.get_doc("File", {"file_url": pos_profile.brocki_receipt_logo}).get_content()
+	return "data:image/svg+xml;charset=utf-8," + quote(content)
 
 
 @frappe.whitelist()
