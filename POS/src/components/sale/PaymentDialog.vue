@@ -1362,23 +1362,6 @@ const remainingInputDisplay = computed(() =>
 		: formatCurrency(remainingAmount.value),
 )
 
-function prefillKeypad() {
-	const amount = remainingInInputCurrency.value
-	if (lastSelectedMethod.value?.prefill_checkout_amount && amount > 0) {
-		setNumpadValue(amount)
-		return true
-	}
-	return false
-}
-
-watch(lastSelectedMethod, () => {
-	if (show.value && !prefillKeypad()) numpadClear()
-})
-
-watch([show, remainingInInputCurrency], () => {
-	if (show.value) prefillKeypad()
-})
-
 // Display only, calculations always use the full rate
 function formatRate(rate, digits = 4) {
 	return `1 € = ${Number(rate).toFixed(digits)} ${props.currency}`
@@ -1684,6 +1667,23 @@ watch(
 	{ immediate: true },
 )
 
+function prefillKeypad() {
+	const amount = remainingInInputCurrency.value
+	if (lastSelectedMethod.value?.prefill_checkout_amount && amount > 0) {
+		setNumpadValue(amount)
+		return true
+	}
+	return false
+}
+
+watch(lastSelectedMethod, () => {
+	if (show.value && !prefillKeypad()) numpadClear()
+})
+
+watch(remainingInInputCurrency, () => {
+	if (show.value) prefillKeypad()
+})
+
 watch(show, (newVal) => {
 	if (newVal) {
 		// Reset state when dialog opens (but NOT customerBalance - it's pre-fetched)
@@ -1719,6 +1719,7 @@ watch(show, (newVal) => {
 			const defaultMethod = paymentMethods.value.find((m) => m.default)
 			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0]
 		}
+		prefillKeypad()
 
 		// Customer credit and balance is pre-fetched when customer changes (see watcher above)
 		// Just log for debugging
