@@ -31,6 +31,12 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	const writeOffCostCenter = computed(() => currentProfile.value?.write_off_cost_center)
 	const writeOffLimit = computed(() => currentProfile.value?.write_off_limit || 0)
 
+	const isShiftFromEarlierDay = computed(() => {
+		const postingDate = currentShift.value?.posting_date
+		return Boolean(hasOpenShift.value && postingDate)
+			&& new Date(postingDate).toDateString() !== new Date().toDateString()
+	})
+
 	// Actions
 	function updateShiftDuration() {
 		if (!hasOpenShift.value || !currentShift.value?.period_start_date) {
@@ -115,6 +121,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 		writeOffAccount,
 		writeOffCostCenter,
 		writeOffLimit,
+		isShiftFromEarlierDay,
 
 		// Actions
 		updateShiftDuration,

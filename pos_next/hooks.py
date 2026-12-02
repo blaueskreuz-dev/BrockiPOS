@@ -179,7 +179,10 @@ doc_events = {
 	"Sales Invoice": {
 		"validate": "pos_next.api.sales_invoice_hooks.validate",
 		"before_cancel": "pos_next.api.sales_invoice_hooks.before_cancel",
-		"on_submit": "pos_next.realtime_events.emit_stock_update_event",
+		"on_submit": [
+			"pos_next.realtime_events.emit_stock_update_event",
+			"pos_next.api.sales_invoice_hooks.update_closed_shift",
+		],
 		"on_cancel": "pos_next.realtime_events.emit_stock_update_event",
 		"after_insert": "pos_next.realtime_events.emit_invoice_created_event"
 	},
@@ -196,6 +199,11 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
+	"cron": {
+		"0 0 * * *": [
+			"pos_next.tasks.auto_close_shifts.auto_close_open_shifts",
+		],
+	},
 	"hourly": [
 		"pos_next.tasks.branding_monitor.monitor_branding_integrity",
 	],

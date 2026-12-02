@@ -77,14 +77,35 @@ class POSClosingShift(Document):
             else:
                 d.difference = 0
 
+    def refresh_totals(self):
+        """
+        Recalculate the expected amounts after an invoice synced into this
+        already closed shift. Counted cash (closing_amount) is kept.
+        """
+        counted = {d.mode_of_payment: d.closing_amount for d in self.payment_reconciliation}
+
+        opening = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
+        calculate_totals(self, opening.as_dict())
+
+        for d in self.payment_reconciliation:
+            d.closing_amount = counted.get(d.mode_of_payment)
+        self.update_payment_reconciliation()
+
+        self.flags.ignore_validate_update_after_submit = True
+        self.flags.ignore_permissions = True
+        self.save()
+        self._set_closing_entry_invoices()
+
     def before_update_after_submit(self):
         """Record the later cash count on an already submitted shift."""
         before = self.get_doc_before_save()
         old_amounts = {
-            d.name: flt(d.closing_amount) for d in (before.payment_reconciliation if before else [])
+            d.mode_of_payment: flt(d.closing_amount)
+            for d in (before.payment_reconciliation if before else [])
         }
         changed = any(
-            flt(d.closing_amount) != old_amounts.get(d.name) for d in self.payment_reconciliation
+            flt(d.closing_amount) != old_amounts.get(d.mode_of_payment, 0)
+            for d in self.payment_reconciliation
         )
         if not changed:
             return
@@ -565,10 +586,8 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
 @frappe.whitelist()
 def make_closing_shift_from_opening(opening_shift):
     opening_shift = json.loads(opening_shift)
-    doctype = "Sales Invoice"
-    invoice_field = "sales_invoice"
 
-    submit_printed_invoices(opening_shift.get("name"), doctype)
+    submit_printed_invoices(opening_shift.get("name"), "Sales Invoice")
 
     # Initialize closing shift document
     closing_shift = frappe.new_doc("POS Closing Shift")
@@ -580,6 +599,29 @@ def make_closing_shift_from_opening(opening_shift):
         "user": opening_shift.get("user"),
         "company": opening_shift.get("company"),
     })
+
+    summary, pos_transactions = calculate_totals(closing_shift, opening_shift)
+
+    # Build response with display-only fields
+    result = closing_shift.as_dict()
+    result.update({
+        "returns_total": summary["returns_total"],
+        "returns_count": summary["returns_count"],
+        "sales_total": summary["sales_total"],
+        "sales_count": summary["sales_count"],
+        "pos_transactions": pos_transactions,  # Include return info for display
+    })
+
+    return result
+
+
+def calculate_totals(closing_shift, opening_shift):
+    """
+    Fill totals and child tables of a closing shift from the opening shift
+    invoices and payments. Returns (summary, pos_transactions with return info).
+    """
+    doctype = "Sales Invoice"
+    invoice_field = "sales_invoice"
 
     company_currency = frappe.get_cached_value("Company", closing_shift.company, "default_currency")
     cash_mode = _get_cash_mode_of_payment(opening_shift.get("pos_profile"))
@@ -638,17 +680,7 @@ def make_closing_shift_from_opening(opening_shift):
     closing_shift.set("taxes", taxes)
     closing_shift.set("pos_payments", pos_payments_table)
 
-    # Build response with display-only fields
-    result = closing_shift.as_dict()
-    result.update({
-        "returns_total": summary["returns_total"],
-        "returns_count": summary["returns_count"],
-        "sales_total": summary["sales_total"],
-        "sales_count": summary["sales_count"],
-        "pos_transactions": pos_transactions,  # Include return info for display
-    })
-
-    return result
+    return summary, pos_transactions
 
 
 @frappe.whitelist()

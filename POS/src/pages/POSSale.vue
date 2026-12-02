@@ -44,6 +44,12 @@
 				</template>
 			</POSHeader>
 
+			<!-- Shift from an earlier day -->
+			<div v-if="shiftStore.isShiftFromEarlierDay"
+				class="shrink-0 bg-amber-100 text-amber-900 px-4 py-2 text-base font-semibold text-center select-none">
+				{{ __("This shift is from a previous day and was closed automatically. Please reload the page or restart the system.") }}
+			</div>
+
 			<!-- Main Content: Responsive Layout -->
 			<div v-if="shiftStore.hasOpenShift" class="flex-1 flex overflow-hidden relative"
 				style="max-height: calc(100vh - var(--header-height, 60px))">
@@ -759,8 +765,17 @@ onMounted(async () => {
 		{ immediate: true }
 	);
 
+	// On each visibility change we ask the server if the shift is still active
+	// to prevent issues with cached shifts when a pc has not been shut down over night
+	// and the shift auto closed
+	const handleVisibilityChange = () => {
+		if (document.visibilityState === "visible") recheckShift();
+	};
+	document.addEventListener("visibilitychange", handleVisibilityChange);
+
 	// Store cleanup function for unmount
 	onUnmounted(() => {
+		document.removeEventListener("visibilitychange", handleVisibilityChange);
 		cleanup();
 		stopActivityTracking();
 		qzDisconnect();
@@ -863,6 +878,25 @@ onMounted(async () => {
 		_initializedKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
 	}
 });
+
+async function recheckShift() {
+	if (!shiftStore.hasOpenShift || offlineStore.isOffline) return;
+	if (uiStore.showPaymentDialog || cartStore.isSubmitting) return;
+
+	try {
+		await shiftStore.checkShift();
+	} catch (error) {
+		log.warn("Shift recheck failed:", error);
+	}
+}
+
+watch(
+	() => offlineStore.isOffline,
+	(isOffline) => {
+		if (!isOffline) recheckShift();
+	}
+);
+
 
 watch(
 	() => shiftStore.hasOpenShift,
