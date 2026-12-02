@@ -3,16 +3,6 @@
 		<div class="grid grid-cols-2 content-start gap-2">
 			<button
 				type="button"
-				:disabled="cartEmpty"
-				:class="buttonClass"
-				@click="emit('clear-cart')"
-			>
-				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Clear Cart") }}
-				</span>
-			</button>
-			<button
-				type="button"
 				:class="buttonClass"
 				@click="lockSession()"
 			>
@@ -179,5 +169,5 @@
 	const displaySubtotal = computed(() => totals.value.displaySubtotal)
 	const displayGrandTotal = computed(() => totals.value.displayGrandTotal)
 
-	const emit = defineEmits(["clear-cart", "save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "checkout"])
+	const emit = defineEmits(["save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "checkout"])
 </script>
