@@ -31,10 +31,12 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	const writeOffCostCenter = computed(() => currentProfile.value?.write_off_cost_center)
 	const writeOffLimit = computed(() => currentProfile.value?.write_off_limit || 0)
 
+	const today = ref(new Date().toDateString())
+
 	const isShiftFromEarlierDay = computed(() => {
 		const postingDate = currentShift.value?.posting_date
 		return Boolean(hasOpenShift.value && postingDate)
-			&& new Date(postingDate).toDateString() !== new Date().toDateString()
+			&& new Date(postingDate).toDateString() !== today.value
 	})
 
 	// Actions
@@ -78,6 +80,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	function updateCurrentTime() {
 		const now = new Date()
 		currentTime.value = now.toLocaleTimeString(DEFAULT_LOCALE, { hour12: false })
+		today.value = now.toDateString()
 	}
 
 	function startTimers() {

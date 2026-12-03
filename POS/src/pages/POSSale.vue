@@ -44,12 +44,6 @@
 				</template>
 			</POSHeader>
 
-			<!-- Shift from an earlier day -->
-			<div v-if="shiftStore.isShiftFromEarlierDay"
-				class="shrink-0 bg-amber-100 text-amber-900 px-4 py-2 text-base font-semibold text-center select-none">
-				{{ __("This shift is from a previous day and was closed automatically. Please reload the page or restart the system.") }}
-			</div>
-
 			<!-- Main Content: Responsive Layout -->
 			<div v-if="shiftStore.hasOpenShift" class="flex-1 flex overflow-hidden relative"
 				style="max-height: calc(100vh - var(--header-height, 60px))">
@@ -334,6 +328,27 @@
 								{{ __("Print") }}
 							</button>
 						</div>
+					</div>
+				</template>
+			</Dialog>
+
+			<!-- Shift from an earlier day (fallback while the server can't confirm it was closed).
+			     Only :model-value is bound, so Escape / outside clicks can't close it -->
+			<Dialog disable-outside-click-to-close
+				:model-value="shiftStore.isShiftFromEarlierDay" :options="{ size: 'md' }">
+				<template #body>
+					<div class="bg-white dark:bg-gray-900 p-5 select-none text-start">
+						<h3 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">
+							{{ __("Shift closed") }}
+						</h3>
+						<p class="text-lg text-gray-700 dark:text-gray-300 mb-5">
+							{{ __("This shift is from a previous day and was closed automatically. Please reload the page or restart the system.") }}
+						</p>
+						<button type="button"
+							class="h-20 w-full rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
+							@click="reloadPage">
+							{{ __("Reload") }}
+						</button>
 					</div>
 				</template>
 			</Dialog>
@@ -878,6 +893,19 @@ onMounted(async () => {
 		_initializedKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
 	}
 });
+
+function reloadPage() {
+	window.location.reload();
+}
+
+// We have to actively check if a shift has been closed remotely by the background job to prevent
+// any issues with syncing invoices
+watch(
+	() => shiftStore.isShiftFromEarlierDay,
+	(stale) => {
+		if (stale && !offlineStore.isOffline) shiftStore.checkShift();
+	}
+);
 
 async function recheckShift() {
 	if (!shiftStore.hasOpenShift || offlineStore.isOffline) return;
