@@ -176,28 +176,18 @@ def get_shift_stats(opening_shift):
 		fields=["name", "is_return", "base_grand_total", "base_rounded_total", "base_net_total"],
 	)
 
-	stats = {
-		"total": 0,
-		"sales_total": 0,
-		"sales_count": 0,
-		"returns_total": 0,
-		"returns_count": 0,
-		"items_sold": 0,
-		"items": [],
-	}
+	stats = {"total": 0, "sales_count": 0, "items_sold": 0, "items": []}
 	if not invoices:
 		return stats
 
 	factors = {}
+	returns = set()
 	for inv in invoices:
-		total = flt(inv.base_rounded_total) or flt(inv.base_grand_total)
 		factors[inv.name] = flt(inv.base_grand_total) / flt(inv.base_net_total) if flt(inv.base_net_total) else 0
-		stats["total"] += total
+		stats["total"] += flt(inv.base_rounded_total) or flt(inv.base_grand_total)
 		if inv.is_return:
-			stats["returns_total"] += abs(total)
-			stats["returns_count"] += 1
+			returns.add(inv.name)
 		else:
-			stats["sales_total"] += total
 			stats["sales_count"] += 1
 
 	rows = frappe.get_all(
@@ -215,7 +205,8 @@ def get_shift_stats(opening_shift):
 		)
 		item["amount"] += flt(row.base_net_amount) * factors[row.parent]
 		item["qty"] += qty
-		stats["items_sold"] += qty
+		if row.parent not in returns:
+			stats["items_sold"] += qty
 
 	stats["items"] = sorted(items.values(), key=lambda i: i["amount"], reverse=True)
 
