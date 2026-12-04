@@ -98,7 +98,6 @@ def get_initial_data():
 		"write_off_account": pos_profile.write_off_account,
 		"write_off_cost_center": pos_profile.write_off_cost_center,
 		"write_off_limit": pos_profile.write_off_limit or 0,
-		"print_format": pos_profile.get("print_format"),
 		"auto_print": pos_profile.get("print_receipt_on_order_complete", 0),
 		"country": pos_profile.get("country"),
 		"ignore_pricing_rule": pos_profile.ignore_pricing_rule or 0,
