@@ -2,14 +2,12 @@
 # Copyright (c) 2025, BrainWise and contributors
 # For license information, please see license.txt
 
-from __future__ import unicode_literals
 import json
 from functools import lru_cache
 import frappe
 from frappe import _
-from frappe.utils import flt, cint, nowdate, nowtime, get_datetime, cstr
-from erpnext.stock.doctype.batch.batch import get_batch_qty, get_batch_no
-from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+from frappe.utils import flt, cint, nowdate, cstr
+from erpnext.stock.doctype.batch.batch import get_batch_qty
 
 
 # ==========================================
