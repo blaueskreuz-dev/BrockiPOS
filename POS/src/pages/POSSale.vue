@@ -243,8 +243,7 @@
 			<!-- Invoice History Dialog -->
 			<InvoiceHistoryDialog v-model="uiStore.showHistoryDialog" :pos-profile="shiftStore.profileName"
 				:pos-opening-shift="shiftStore.currentShift?.name" :currency="shiftStore.profileCurrency"
-				@view-invoice="handleViewInvoice" @print-invoice="handleReprintInvoice"
-				@return-created="handleReturnCreated" />
+				@view-invoice="handleViewInvoice" @print-invoice="handleReprintInvoice" />
 
 			<CancelInvoiceDialog v-model="uiStore.showCancelInvoiceDialog" :is-offline="offlineStore.isOffline"
 				:pos-opening-shift="shiftStore.currentShift?.name"
@@ -745,7 +744,6 @@ onMounted(async () => {
 		// Show notification for specific important changes
 		const changeLabels = {
 			allow_credit_sale: __("Credit Sale"),
-			allow_return: __("Returns"),
 			allow_write_off_change: __("Write Off Change"),
 			allow_partial_payment: __("Partial Payment"),
 			silent_print: __("Silent Print"),
@@ -1784,11 +1782,6 @@ async function handleLoadDraft(draft) {
 	} catch (error) {
 		log.error("Error loading draft:", error);
 	}
-}
-
-function handleReturnCreated(returnInvoice) {
-	// Success message is already shown by ReturnInvoiceDialog
-	log.debug("Return invoice created:", returnInvoice.name)
 }
 
 function handleReturnCompleted({ name, total, items, payments }) {

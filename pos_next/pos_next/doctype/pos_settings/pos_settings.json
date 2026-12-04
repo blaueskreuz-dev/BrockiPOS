@@ -17,7 +17,6 @@
   "column_break_general",
   "allow_credit_sale",
   "allow_customer_credit_payment",
-  "allow_return",
   "allow_partial_payment",
   "use_exact_amount",
   "enable_sales_persons",
@@ -35,9 +34,6 @@
   "allow_select_sales_order",
   "create_only_sales_order",
   "column_break_operations",
-  "allow_return_without_invoice",
-  "return_validity_days",
-  "allow_free_batch_return",
   "section_break_pricing",
   "decimal_precision",
   "section_break_customer",
@@ -156,13 +152,6 @@
   },
   {
    "default": "0",
-   "description": "Enable product returns",
-   "fieldname": "allow_return",
-   "fieldtype": "Check",
-   "label": "Allow Return"
-  },
-  {
-   "default": "0",
    "description": "Enable partial payment for invoices",
    "fieldname": "allow_partial_payment",
    "fieldtype": "Check",
@@ -272,27 +261,6 @@
   {
    "fieldname": "column_break_operations",
    "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "description": "Process returns without invoice reference",
-   "fieldname": "allow_return_without_invoice",
-   "fieldtype": "Check",
-   "label": "Allow Return Without Invoice"
-  },
-  {
-   "default": "0",
-   "fieldname": "return_validity_days",
-   "fieldtype": "Int",
-   "label": "Return Validity Days",
-   "description": "Number of days allowed for invoice returns. Set to 0 for unlimited returns.",
-   "depends_on": "allow_return"
-  },
-  {
-   "default": "0",
-   "fieldname": "allow_free_batch_return",
-   "fieldtype": "Check",
-   "label": "Allow Free Batch Return"
   },
   {
    "collapsible": 1,
@@ -475,7 +443,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

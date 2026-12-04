@@ -47,7 +47,6 @@ declare module 'vue' {
     PriceKeypadDialog: typeof import('./src/components/sale/PriceKeypadDialog.vue')['default']
     PromotionManagement: typeof import('./src/components/sale/PromotionManagement.vue')['default']
     ReturnDialog: typeof import('./src/components/sale/ReturnDialog.vue')['default']
-    ReturnInvoiceDialog: typeof import('./src/components/sale/ReturnInvoiceDialog.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SelectField: typeof import('./src/components/settings/SelectField.vue')['default']

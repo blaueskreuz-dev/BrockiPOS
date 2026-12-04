@@ -76,14 +76,6 @@
 								</span>
 								<div class="flex items-center justify-end gap-2">
 									<button
-										v-if="canCreateReturn(invoice)"
-										type="button"
-										:class="[actionButtonClass, 'bg-secondary hover:bg-secondary-hover active:bg-secondary-active']"
-										@click="openReturnModal(invoice)"
-									>
-										{{ __('Return') }}
-									</button>
-									<button
 										type="button"
 										:class="[actionButtonClass, 'bg-primary hover:bg-primary-hover active:bg-primary-active']"
 										@click="printInvoice(invoice)"
@@ -174,16 +166,6 @@
 		:time="timeFilter"
 		@apply="applyDateTime"
 	/>
-
-	<!-- Return Invoice Dialog -->
-	<ReturnInvoiceDialog
-		v-model="showReturnDialog"
-		:pos-profile="posProfile"
-		:pos-opening-shift="posOpeningShift"
-		:currency="currency"
-		:preselected-invoice="selectedInvoiceForReturn"
-		@return-created="handleReturnCreated"
-	/>
 </template>
 
 <script setup>
@@ -198,7 +180,6 @@ import { searchInvoices } from "@/utils/invoiceSearch"
 import { Dialog, FeatherIcon } from "frappe-ui"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import InvoiceDateTimeDialog from "./InvoiceDateTimeDialog.vue"
-import ReturnInvoiceDialog from "./ReturnInvoiceDialog.vue"
 
 const { showError } = useToast()
 
@@ -218,13 +199,11 @@ function formatCurrency(amount) {
 
 const emit = defineEmits([
 	"update:modelValue",
-	"create-return",
 	"view-invoice",
 	"print-invoice",
-	"return-created",
 ])
 
-const gridCols = "grid grid-cols-[minmax(0,1fr)_11rem_9rem_21rem] items-center gap-3"
+const gridCols = "grid grid-cols-[minmax(0,1fr)_11rem_9rem_14rem] items-center gap-3"
 
 const actionButtonClass = "w-24 h-14 flex items-center justify-center rounded-xl text-white text-lg font-semibold shadow-sm transition-colors duration-75 touch-manipulation"
 
@@ -258,10 +237,6 @@ function applyDateTime({ date, time }) {
 const page = ref(0)
 const pageSize = 20
 const hasMore = ref(true)
-
-// Return dialog state
-const showReturnDialog = ref(false)
-const selectedInvoiceForReturn = ref(null)
 
 const loading = ref(false)
 
@@ -324,13 +299,6 @@ watch([dateFilter, timeFilter], loadInvoices)
 
 onBeforeUnmount(() => clearTimeout(searchTimeout))
 
-// Clear selected invoice when return dialog closes
-watch(showReturnDialog, (val) => {
-	if (!val) {
-		selectedInvoiceForReturn.value = null
-	}
-})
-
 function loadInvoices() {
 	clearTimeout(searchTimeout)
 	page.value = 0
@@ -348,30 +316,6 @@ function viewInvoice(invoice) {
 
 function printInvoice(invoice) {
 	emit("print-invoice", invoice)
-}
-
-function canCreateReturn(invoice) {
-	// Can create return if:
-	// 1. Invoice is submitted (docstatus === 1)
-	// 2. Not already a return invoice
-	// 3. Status is not "Credit Note Issued" (already has a return)
-	return (
-		invoice.docstatus === 1 &&
-		!invoice.is_return &&
-		invoice.status !== "Credit Note Issued"
-	)
-}
-
-function openReturnModal(invoice) {
-	selectedInvoiceForReturn.value = invoice
-	showReturnDialog.value = true
-}
-
-function handleReturnCreated(returnInvoice) {
-	// Refresh the invoice list to show updated statuses
-	loadInvoices()
-	// Emit the event to parent
-	emit("return-created", returnInvoice)
 }
 </script>
 

@@ -17,7 +17,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		disable_rounded_total: 1, // Disable rounding for accurate totals
 		allow_credit_sale: 0,
 		allow_customer_credit_payment: 0,
-		allow_return: 0,
 		allow_write_off_change: 0,
 		allow_partial_payment: 0,
 		use_exact_amount: 0,
@@ -33,8 +32,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allow_sales_order: 0,
 		allow_select_sales_order: 0,
 		create_only_sales_order: 0,
-		allow_return_without_invoice: 0,
-		allow_free_batch_return: 0,
 		// Pricing & Display
 		decimal_precision: "2",
 		// Customer Settings
@@ -92,7 +89,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const allowCustomerCreditPayment = computed(() =>
 		Boolean(settings.value.allow_customer_credit_payment),
 	)
-	const allowReturn = computed(() => Boolean(settings.value.allow_return))
 	const allowWriteOffChange = computed(() =>
 		Boolean(settings.value.allow_write_off_change),
 	)
@@ -135,12 +131,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	)
 	const createOnlySalesOrder = computed(() =>
 		Boolean(settings.value.create_only_sales_order),
-	)
-	const allowReturnWithoutInvoice = computed(() =>
-		Boolean(settings.value.allow_return_without_invoice),
-	)
-	const allowFreeBatchReturn = computed(() =>
-		Boolean(settings.value.allow_free_batch_return),
 	)
 
 	// Computed - Pricing & Display
@@ -276,7 +266,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			disable_rounded_total: 1,
 			allow_credit_sale: 0,
 			allow_customer_credit_payment: 0,
-			allow_return: 0,
 			allow_write_off_change: 0,
 			allow_partial_payment: 0,
 			use_exact_amount: 0,
@@ -290,8 +279,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			allow_sales_order: 0,
 			allow_select_sales_order: 0,
 			create_only_sales_order: 0,
-			allow_return_without_invoice: 0,
-			allow_free_batch_return: 0,
 			decimal_precision: "2",
 			allow_customer_purchase_order: 0,
 			allow_duplicate_customer_names: 0,
@@ -381,7 +368,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		disableRoundedTotal,
 		allowCreditSale,
 		allowCustomerCreditPayment,
-		allowReturn,
 		allowWriteOffChange,
 		allowPartialPayment,
 		useExactAmount,
@@ -399,8 +385,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allowSalesOrder,
 		allowSelectSalesOrder,
 		createOnlySalesOrder,
-		allowReturnWithoutInvoice,
-		allowFreeBatchReturn,
 
 		// Computed - Pricing & Display
 		decimalPrecision,
