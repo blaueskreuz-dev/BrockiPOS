@@ -39,6 +39,8 @@
 
 <script setup>
 import { useToast } from "@/composables/useToast"
+import { usePOSShiftStore } from "@/stores/posShift"
+import { logCashDrawerOpen } from "@/utils/cashDrawerLog"
 import { openCashDrawer } from "@/utils/qzTray"
 import { Dialog, FeatherIcon } from "frappe-ui"
 
@@ -50,6 +52,7 @@ defineProps({
 const emit = defineEmits(["update:modelValue", "show-shift-stats"])
 
 const { showError } = useToast()
+const shiftStore = usePOSShiftStore()
 
 const groupGridClass = "grid grid-cols-3 gap-2"
 // Same shape as the ActionPanel buttons
@@ -63,6 +66,10 @@ function close() {
 
 async function handleOpenCashDrawer() {
 	close()
+	logCashDrawerOpen({
+		posProfile: shiftStore.profileName,
+		posOpeningShift: shiftStore.currentShift?.name,
+	})
 	try {
 		await openCashDrawer()
 	} catch (err) {
