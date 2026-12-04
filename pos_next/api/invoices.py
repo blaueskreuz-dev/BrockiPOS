@@ -1612,9 +1612,18 @@ def delete_invoice(invoice):
 
 
 @frappe.whitelist()
-def cleanup_old_drafts(pos_profile=None, max_age_hours=48):
+def cancel_invoice(invoice_name):
     """
-    Clean up old draft invoices to prevent stock reservation issues.
+    Cancelling an invoice reverses everything, so the sale no longer shows up anywhere in the shift.
+    """
+    doc = frappe.get_doc("Sales Invoice", invoice_name)
+    doc.flags.ignore_permissions = True
+    doc.cancel()
+
+
+@frappe.whitelist()
+def cleanup_old_drafts(pos_profile=None, max_age_hours=48):
+    """Clean up old draft invoices to prevent stock reservation issues.
     Deletes drafts older than max_age_hours (default 24 hours).
     """
     from datetime import datetime, timedelta

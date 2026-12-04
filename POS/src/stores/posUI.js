@@ -23,6 +23,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const { isOpen: showPriceKeypad } = useDialog("priceKeypad")
 	const { isOpen: showCartDiscountDialog } = useDialog("cartDiscount")
 	const { isOpen: showHistoryDialog } = useDialog("history")
+	const { isOpen: showCancelInvoiceDialog } = useDialog("cancelInvoice")
 	const { isOpen: showOfflineInvoicesDialog } = useDialog("offlineInvoices")
 	const { isOpen: showCreateCustomerDialog } = useDialog("createCustomer")
 	const { isOpen: showLogoutDialog } = useDialog("logout")
@@ -162,6 +163,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showPriceKeypad.value = false
 		showCartDiscountDialog.value = false
 		showHistoryDialog.value = false
+		showCancelInvoiceDialog.value = false
 		showOfflineInvoicesDialog.value = false
 		showCreateCustomerDialog.value = false
 		showLogoutDialog.value = false
@@ -186,6 +188,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showPriceKeypad,
 		showCartDiscountDialog,
 		showHistoryDialog,
+		showCancelInvoiceDialog,
 		showOfflineInvoicesDialog,
 		showCreateCustomerDialog,
 		showLogoutDialog,

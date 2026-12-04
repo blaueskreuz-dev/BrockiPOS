@@ -12,6 +12,7 @@ declare module 'vue' {
     ActionPanel: typeof import('./src/components/sale/ActionPanel.vue')['default']
     AutocompleteSelect: typeof import('./src/components/common/AutocompleteSelect.vue')['default']
     BatchSerialDialog: typeof import('./src/components/sale/BatchSerialDialog.vue')['default']
+    CancelInvoiceDialog: typeof import('./src/components/sale/CancelInvoiceDialog.vue')['default']
     CartDiscountDialog: typeof import('./src/components/sale/CartDiscountDialog.vue')['default']
     CheckboxField: typeof import('./src/components/settings/CheckboxField.vue')['default']
     ClearCacheOverlay: typeof import('./src/components/common/ClearCacheOverlay.vue')['default']

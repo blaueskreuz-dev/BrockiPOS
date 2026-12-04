@@ -194,7 +194,8 @@ import {
 	formatCurrency as formatCurrencyUtil,
 } from "@/utils/currency"
 import { formatPostingDateTime } from "@/utils/dateTime"
-import { Dialog, FeatherIcon, call } from "frappe-ui"
+import { searchInvoices } from "@/utils/invoiceSearch"
+import { Dialog, FeatherIcon } from "frappe-ui"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import InvoiceDateTimeDialog from "./InvoiceDateTimeDialog.vue"
 import ReturnInvoiceDialog from "./ReturnInvoiceDialog.vue"
@@ -280,43 +281,18 @@ async function fetchInvoices({ append = false } = {}) {
 	loading.value = true
 	const term = searchTerm.value.trim()
 
-	const filters = [
-		["is_pos", "=", 1],
-		["pos_profile", "=", props.posProfile],
-	]
-	if (term) filters.push(["name", "like", `%${term}%`])
-	if (dateFilter.value) filters.push(["posting_date", "=", dateFilter.value])
-	if (timeFilter.value) {
-		// The receipt prints HH:mm, so match every second of that minute
-		filters.push(
-			["posting_time", ">=", `${timeFilter.value}:00`],
-			["posting_time", "<=", `${timeFilter.value}:59.999999`],
-		)
-	}
-
 	try {
-		const data = await call("frappe.client.get_list", {
-			doctype: "Sales Invoice",
-			filters,
-			fields: [
-				"name",
-				"customer",
-				"customer_name",
-				"posting_date",
-				"posting_time",
-				"grand_total",
-				"status",
-				"docstatus",
-				"is_return",
-			],
-			order_by: "modified desc",
-			limit_start: page.value * pageSize,
-			limit_page_length: pageSize,
+		const rows = await searchInvoices({
+			term,
+			posProfile: props.posProfile,
+			date: dateFilter.value,
+			time: timeFilter.value,
+			start: page.value * pageSize,
+			limit: pageSize,
 		})
 
 		if (seq !== requestSeq) return
 
-		const rows = Array.isArray(data) ? data : []
 		invoices.value = append ? [...invoices.value, ...rows] : rows
 		hasMore.value = rows.length === pageSize
 	} catch (error) {

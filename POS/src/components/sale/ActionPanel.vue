@@ -82,6 +82,7 @@
 			<button
 				type="button"
 				:class="buttonClass"
+				@click="emit('show-cancel-invoice')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
 					{{ __("Cancel Invoice") }}
@@ -169,5 +170,5 @@
 	const displaySubtotal = computed(() => totals.value.displaySubtotal)
 	const displayGrandTotal = computed(() => totals.value.displayGrandTotal)
 
-	const emit = defineEmits(["save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "checkout"])
+	const emit = defineEmits(["save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "show-cancel-invoice", "checkout"])
 </script>

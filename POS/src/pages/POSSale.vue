@@ -129,7 +129,7 @@
 						@show-discount="uiStore.showCartDiscountDialog = true"
 						@remove-discount="cartStore.clearCartDiscount" @show-return="openReturnDialog"
 						@show-history="openHistoryDialog" @reprint-last="showReprintConfirm = true"
-						@checkout="handleProceedToPayment" />
+						@show-cancel-invoice="openCancelInvoiceDialog" @checkout="handleProceedToPayment" />
 
 					<!-- Mobile Floating Cart Button -->
 					<button v-if="
@@ -247,6 +247,10 @@
 				:pos-opening-shift="shiftStore.currentShift?.name" :currency="shiftStore.profileCurrency"
 				@view-invoice="handleViewInvoice" @print-invoice="handleReprintInvoice"
 				@return-created="handleReturnCreated" />
+
+			<CancelInvoiceDialog v-model="uiStore.showCancelInvoiceDialog" :is-offline="offlineStore.isOffline"
+				:pos-opening-shift="shiftStore.currentShift?.name"
+				:currency="shiftStore.profileCurrency" />
 
 			<!-- Offline Invoices Dialog -->
 			<OfflineInvoicesDialog v-model="uiStore.showOfflineInvoicesDialog" :is-offline="offlineStore.isOffline"
@@ -484,6 +488,7 @@ import CustomerDialog from "@/components/sale/CustomerDialog.vue";
 import DraftInvoicesDialog from "@/components/sale/DraftInvoicesDialog.vue";
 import InvoiceCart from "@/components/sale/InvoiceCart.vue";
 import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
+import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
 import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OffersDialog from "@/components/sale/OffersDialog.vue";
@@ -1662,6 +1667,14 @@ function openHistoryDialog() {
 	}
 
 	uiStore.showHistoryDialog = true;
+}
+
+function openCancelInvoiceDialog() {
+	if (!canAccessShiftActions.value) {
+		return;
+	}
+
+	uiStore.showCancelInvoiceDialog = true;
 }
 
 function openReturnDialog() {
