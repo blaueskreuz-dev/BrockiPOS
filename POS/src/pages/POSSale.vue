@@ -37,9 +37,9 @@
 					</button>
 				</template>
 				<template #additional-actions>
-					<button v-if="canAccessShiftActions" @click="handleCloseShift()"
+					<button v-if="canAccessShiftActions" @click="openShiftStatsDialog()"
 						class="user-menu-item text-gray-900 hover:bg-gray-100 active:bg-gray-200">
-						{{ __("Close Shift") }}
+						{{ __("Shift Statistics") }}
 					</button>
 				</template>
 			</POSHeader>
@@ -198,9 +198,7 @@
 			<!-- Shift Opening Dialog -->
 			<ShiftOpeningDialog v-model="uiStore.showOpenShiftDialog" @shift-opened="handleShiftOpened" />
 
-			<!-- Shift Closing Dialog -->
-			<ShiftClosingDialog v-model="uiStore.showCloseShiftDialog" :opening-shift="shiftStore.currentShift?.name"
-				@shift-closed="handleShiftClosed" />
+			<ShiftStatsDialog v-model="uiStore.showShiftStatsDialog" :opening-shift="shiftStore.currentShift?.name" />
 
 			<!-- Draft Invoices Dialog -->
 			<DraftInvoicesDialog v-model="uiStore.showDraftDialog" :currency="shiftStore.profileCurrency"
@@ -360,21 +358,11 @@
 				<template #body>
 					<div class="bg-white dark:bg-gray-900 p-5 select-none text-start">
 						<h3 class="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">
-							{{ shiftStore.hasOpenShift ? __("Your Shift is Still Open!") : __("Sign Out?") }}
+							{{ __("Sign Out?") }}
 						</h3>
 						<p class="mb-6 text-lg text-gray-700 dark:text-gray-300">
-							{{
-								shiftStore.hasOpenShift
-									? __("Close your shift first to save all transactions properly")
-									: __("You will be logged out of POS Next")
-							}}
+							{{ __("You will be logged out of POS Next") }}
 						</p>
-
-						<button v-if="shiftStore.hasOpenShift" type="button" :disabled="session.logout.loading"
-							class="mb-3 w-full h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
-							@click="logoutWithCloseShift">
-							{{ __("Close Shift & Sign Out") }}
-						</button>
 
 						<div class="grid grid-cols-2 gap-3">
 							<button type="button" :disabled="session.logout.loading"
@@ -386,8 +374,7 @@
 								class="h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none text-white text-xl font-bold shadow-lg transition-colors duration-75 touch-manipulation"
 								@click="confirmLogout">
 								<template v-if="session.logout.loading">{{ __("Signing Out...") }}</template>
-								<template v-else>{{ shiftStore.hasOpenShift ? __("Skip & Sign Out") : __("Sign Out")
-									}}</template>
+								<template v-else>{{ __("Sign Out") }}</template>
 							</button>
 						</div>
 					</div>
@@ -474,7 +461,7 @@ let _posInitPromise = null
 </script>
 
 <script setup>
-import ShiftClosingDialog from "@/components/ShiftClosingDialog.vue";
+import ShiftStatsDialog from "@/components/ShiftStatsDialog.vue";
 import ShiftOpeningDialog from "@/components/ShiftOpeningDialog.vue";
 import ClearCacheOverlay from "@/components/common/ClearCacheOverlay.vue";
 import SessionLockScreen from "@/components/common/SessionLockScreen.vue";
@@ -589,7 +576,6 @@ const offersDialogRef = ref(null);
 const containerRef = ref(null);
 const dividerRef = ref(null);
 const pendingPaymentAfterCustomer = ref(false);
-const logoutAfterClose = ref(false);
 const editCustomer = ref(null); // Customer being edited (null for create mode)
 const showClearCacheDialog = ref(false);
 const clearCacheOverlayRef = ref(null);
@@ -1266,20 +1252,6 @@ async function handleShiftOpened() {
 	showSuccess(__("You can now start making sales"));
 }
 
-async function handleShiftClosed() {
-	uiStore.showCloseShiftDialog = false;
-	showSuccess(__("Shift closed successfully"));
-
-	// Check if logout should happen after closing shift
-	if (logoutAfterClose.value) {
-		logoutAfterClose.value = false;
-		_initializedKey = null;
-		await cleanupUserSession();
-		session.logout.submit();
-	}
-	// Otherwise the welcome screen with "Open Shift" is shown
-}
-
 function handleItemSelected(item) {
 	// Early out-of-stock guard — prevent opening dialogs for zero-stock items
 	// Full qty validation happens in cartStore.addItem()
@@ -1652,12 +1624,12 @@ async function handleOptionSelected(option) {
 	}
 }
 
-function handleCloseShift() {
+function openShiftStatsDialog() {
 	if (!canAccessShiftActions.value) {
 		return;
 	}
 
-	uiStore.showCloseShiftDialog = true;
+	uiStore.showShiftStatsDialog = true;
 }
 
 function openDraftDialog() {
@@ -1705,17 +1677,9 @@ function formatCurrency(amount) {
 }
 
 async function confirmLogout() {
-	logoutAfterClose.value = false;
 	_initializedKey = null;
 	await cleanupUserSession();
 	session.logout.submit();
-}
-
-function logoutWithCloseShift() {
-	// Open close shift dialog and remember to logout after closing
-	logoutAfterClose.value = true;
-	uiStore.showLogoutDialog = false;
-	uiStore.showCloseShiftDialog = true;
 }
 
 async function handleSaveDraft() {

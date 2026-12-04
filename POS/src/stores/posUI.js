@@ -14,7 +14,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const { isOpen: showCustomerDialog } = useDialog("customer")
 	const { isOpen: showSuccessDialog } = useDialog("success")
 	const { isOpen: showOpenShiftDialog } = useDialog("openShift")
-	const { isOpen: showCloseShiftDialog } = useDialog("closeShift")
+	const { isOpen: showShiftStatsDialog } = useDialog("shiftStats")
 	const { isOpen: showDraftDialog } = useDialog("draft")
 	const { isOpen: showReturnDialog } = useDialog("return")
 	const { isOpen: showCouponDialog } = useDialog("coupon")
@@ -156,7 +156,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showCustomerDialog.value = false
 		showSuccessDialog.value = false
 		showOpenShiftDialog.value = false
-		showCloseShiftDialog.value = false
+		showShiftStatsDialog.value = false
 		showDraftDialog.value = false
 		showReturnDialog.value = false
 		showCouponDialog.value = false
@@ -181,7 +181,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showCustomerDialog,
 		showSuccessDialog,
 		showOpenShiftDialog,
-		showCloseShiftDialog,
+		showShiftStatsDialog,
 		showDraftDialog,
 		showReturnDialog,
 		showCouponDialog,

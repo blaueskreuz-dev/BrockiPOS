@@ -22,7 +22,7 @@
           <div class="animate-spin rounded-full h-10 w-10 border-b-4 border-primary"></div>
         </div>
 
-        <!-- Existing open shift: resume or close -->
+        <!-- Existing open shift: resume -->
         <template v-else-if="existingShift">
           <div class="grid grid-cols-2 gap-2 mb-5">
             <div class="rounded-xl bg-gray-50 dark:bg-gray-800 px-4 py-3 min-w-0">
@@ -35,24 +35,13 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              class="h-16 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-lg font-semibold active:bg-gray-200 dark:active:bg-gray-700 disabled:opacity-50 transition-colors duration-75 touch-manipulation"
-              :disabled="showClosingDialog"
-              @click="showClosingDialog = true"
-            >
-              {{ __('Close Shift') }}
-            </button>
-            <button
-              type="button"
-              class="h-16 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-lg font-bold flex items-center justify-center gap-2 transition-colors duration-75 touch-manipulation"
-              @click="resumeShift"
-            >
-              <FeatherIcon name="play" class="w-6 h-6" />
-              {{ __('Resume Shift') }}
-            </button>
-          </div>
+          <button
+            type="button"
+            class="w-full h-16 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-lg font-bold transition-colors duration-75 touch-manipulation"
+            @click="resumeShift"
+          >
+            {{ __('Resume Shift') }}
+          </button>
         </template>
 
         <!-- Pick a profile: one tap opens the shift -->
@@ -86,13 +75,6 @@
       </div>
     </template>
   </Dialog>
-
-  <ShiftClosingDialog
-    v-if="existingShift"
-    v-model="showClosingDialog"
-    :opening-shift="existingShift?.pos_opening_shift?.name"
-    @shift-closed="handleExistingShiftClosed"
-  />
 </template>
 
 <script setup>
@@ -101,7 +83,6 @@
 import { Dialog, FeatherIcon, createResource } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 import { useShift } from "../composables/useShift"
-import ShiftClosingDialog from "./ShiftClosingDialog.vue"
 
 const props = defineProps({
 	modelValue: Boolean,
@@ -130,7 +111,6 @@ const dialogDataResource = createResource({
 
 const loading = ref(false)
 const existingShift = ref(null)
-const showClosingDialog = ref(false)
 const openingProfile = ref(null)
 const errorMessage = ref("")
 
@@ -203,13 +183,6 @@ function resumeShift() {
 function closeDialog(reason) {
 	open.value = false
 	emit("dialog-closed", { reason })
-}
-
-async function handleExistingShiftClosed() {
-	showClosingDialog.value = false
-	existingShift.value = null
-	// Refresh shift state; the profile list is shown again to open a new one
-	await checkOpeningShift.fetch()
 }
 
 function errorText(error) {

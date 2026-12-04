@@ -583,7 +583,6 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
     return transaction
 
 
-@frappe.whitelist()
 def make_closing_shift_from_opening(opening_shift):
     opening_shift = json.loads(opening_shift)
 
@@ -683,7 +682,6 @@ def calculate_totals(closing_shift, opening_shift):
     return summary, pos_transactions
 
 
-@frappe.whitelist()
 def submit_closing_shift(closing_shift):
     closing_shift = json.loads(closing_shift)
     closing_shift_doc = frappe.get_doc(closing_shift)

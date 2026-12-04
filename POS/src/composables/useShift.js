@@ -122,39 +122,6 @@ export function useShift() {
 		},
 	})
 
-	// Get closing shift data
-	const getClosingShiftData = createResource({
-		url: "pos_next.api.shifts.get_closing_shift_data",
-		makeParams({ opening_shift }) {
-			return { opening_shift }
-		},
-		auto: false,
-	})
-
-	// Submit closing shift
-	const submitClosingShift = createResource({
-		url: "pos_next.api.shifts.submit_closing_shift",
-		makeParams({ closing_shift }) {
-			return { closing_shift: JSON.stringify(closing_shift) }
-		},
-		onSuccess() {
-			shiftState.value = {
-				pos_opening_shift: null,
-				pos_profile: null,
-				company: null,
-				company_address: null,
-				receipt_logo: null,
-				isOpen: false,
-				_initialElapsedMs: 0,
-				_receivedAt: 0,
-			}
-			localStorage.removeItem("pos_shift_data")
-		},
-		onError(error) {
-			console.error("Error submitting closing shift:", error)
-		},
-	})
-
 	// Computed properties
 	const hasOpenShift = computed(() => shiftState.value.isOpen)
 	const currentShift = computed(() => shiftState.value.pos_opening_shift)
@@ -173,7 +140,5 @@ export function useShift() {
 		checkOpeningShift,
 		getOpeningDialogData,
 		createOpeningShift,
-		getClosingShiftData,
-		submitClosingShift,
 	}
 }

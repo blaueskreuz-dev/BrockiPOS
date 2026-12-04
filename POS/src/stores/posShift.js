@@ -11,7 +11,6 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	// Additional shift state
 	const currentTime = ref("")
 	const shiftDuration = ref("")
-	const shiftTimerPaused = ref(false)
 
 	// Computed
 	const profileName = computed(() => currentProfile.value?.name)
@@ -45,9 +44,6 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 			shiftDuration.value = ""
 			return
 		}
-
-		// Freeze the counter when closing dialog is open
-		if (shiftTimerPaused.value) return
 
 		// Elapsed = initial elapsed (server_now - shift_start, computed at fetch time)
 		//         + time since we received the data (local clock only)
@@ -109,7 +105,6 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 		hasOpenShift,
 		currentTime,
 		shiftDuration,
-		shiftTimerPaused,
 
 		// Computed
 		profileName,

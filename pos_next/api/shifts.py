@@ -7,7 +7,7 @@ import json
 from urllib.parse import quote
 import frappe
 from frappe import _
-from frappe.utils import nowdate, nowtime, get_datetime
+from frappe.utils import flt, get_datetime, nowdate, nowtime
 
 
 @frappe.whitelist()
@@ -161,41 +161,62 @@ def get_profile_logo(pos_profile):
 
 
 @frappe.whitelist()
-def get_closing_shift_data(opening_shift):
-	"""Get data for closing shift"""
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import make_closing_shift_from_opening
+def get_shift_stats(opening_shift):
+	opening_user = frappe.db.get_value("POS Opening Shift", opening_shift, "user")
+	if not opening_user:
+		frappe.throw(_("Shift {0} not found").format(opening_shift))
+	if opening_user != frappe.session.user and not frappe.has_permission(
+		"POS Opening Shift", "read", opening_shift
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
-	try:
-		# Get the opening shift document
-		opening_shift_doc = frappe.get_doc("POS Opening Shift", opening_shift)
+	invoices = frappe.get_all(
+		"Sales Invoice",
+		filters={"docstatus": 1, "posa_pos_opening_shift": opening_shift},
+		fields=["name", "is_return", "base_grand_total", "base_rounded_total", "base_net_total"],
+	)
 
-		# Convert to dict with proper datetime serialization
-		opening_shift_dict = opening_shift_doc.as_dict()
-		opening_shift_json = json.dumps(opening_shift_dict, default=str)
+	stats = {
+		"total": 0,
+		"sales_total": 0,
+		"sales_count": 0,
+		"returns_total": 0,
+		"returns_count": 0,
+		"items_sold": 0,
+		"items": [],
+	}
+	if not invoices:
+		return stats
 
-		# Create closing shift from opening shift (returns a dict)
-		closing_data = make_closing_shift_from_opening(opening_shift_json)
+	factors = {}
+	for inv in invoices:
+		total = flt(inv.base_rounded_total) or flt(inv.base_grand_total)
+		factors[inv.name] = flt(inv.base_grand_total) / flt(inv.base_net_total) if flt(inv.base_net_total) else 0
+		stats["total"] += total
+		if inv.is_return:
+			stats["returns_total"] += abs(total)
+			stats["returns_count"] += 1
+		else:
+			stats["sales_total"] += total
+			stats["sales_count"] += 1
 
-		# Ensure datetime values are JSON serializable
-		return json.loads(json.dumps(closing_data, default=str))
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Get Closing Shift Data Error")
-		frappe.throw(_("Error getting closing shift data: {0}").format(str(e)))
+	rows = frappe.get_all(
+		"Sales Invoice Item",
+		filters={"parenttype": "Sales Invoice", "parent": ["in", list(factors)]},
+		fields=["parent", "item_code", "item_name", "item_group", "qty", "base_net_amount"],
+	)
 
+	items = {}
+	for row in rows:
+		qty = flt(row.qty)
+		item = items.setdefault(
+			row.item_code,
+			{"item_code": row.item_code, "item_name": row.item_name, "item_group": row.item_group, "amount": 0, "qty": 0},
+		)
+		item["amount"] += flt(row.base_net_amount) * factors[row.parent]
+		item["qty"] += qty
+		stats["items_sold"] += qty
 
-@frappe.whitelist()
-def submit_closing_shift(closing_shift):
-	"""Submit closing shift"""
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import submit_closing_shift as submit_shift
+	stats["items"] = sorted(items.values(), key=lambda i: i["amount"], reverse=True)
 
-	try:
-		# closing_shift is already a JSON string from frontend
-		# If it's a dict, convert to JSON string
-		if isinstance(closing_shift, dict):
-			closing_shift = json.dumps(closing_shift)
-
-		result = submit_shift(closing_shift)
-		return {"name": result, "status": "success"}
-	except Exception as e:
-		frappe.log_error(frappe.get_traceback(), "Submit Closing Shift Error")
-		frappe.throw(_("Error submitting closing shift: {0}").format(str(e)))
+	return stats
