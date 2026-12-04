@@ -1499,6 +1499,8 @@
 "POS Button Color must be a hex color code.","Die POS-Tastenfarbe muss ein Hex-Farbcode sein.",""
 "POS Ordering Key","POS-Sortierschlüssel",""
 "Position of this item's button in the POS. Lower numbers come first, 0 or empty goes last.","Position der Taste dieses Artikels im POS. Kleinere Zahlen kommen zuerst, 0 oder leer kommt zuletzt.",""
+"Allow Returns","Retoure erlaubt",""
+"Show this item in the POS return dialog.","Diesen Artikel im Retoure-Dialog des POS anzeigen.",""
 "Prefill Checkout Amount","Restbetrag vorausfüllen",""
 "Enter the remaining amount automatically when this payment method is selected at checkout.","Beim Bezahlen den Restbetrag automatisch eintragen, wenn diese Zahlungsart gewählt wird.",""
 "This shift is from a previous day and was closed automatically. Please reload the page or restart the system.","Diese Schicht ist von einem früheren Tag und wurde automatisch geschlossen. Bitte laden Sie die Seite neu oder starten Sie das System neu.",""

@@ -28,6 +28,7 @@ ITEM_RESULT_FIELDS = [
 	"custom_no_cart_discount",
 	"brocki_pos_button_color",
 	"brocki_pos_ordering_key",
+	"brocki_pos_allow_returns",
 	"disabled",
 ]
 
@@ -427,6 +428,7 @@ def get_item_variants(template_item, pos_profile):
 				Item.custom_no_cart_discount,
 				Item.brocki_pos_button_color,
 				Item.brocki_pos_ordering_key,
+				Item.brocki_pos_allow_returns,
 				Item.variant_of,
 			)
 			.where(Item.variant_of == template_item)
