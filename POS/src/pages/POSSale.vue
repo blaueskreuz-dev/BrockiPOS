@@ -206,10 +206,8 @@
 			<DraftInvoicesDialog v-model="uiStore.showDraftDialog" :currency="shiftStore.profileCurrency"
 				@load-draft="handleLoadDraft" @drafts-updated="draftsStore.updateDraftsCount" />
 
-			<!-- Return Invoice Dialog -->
-			<ReturnInvoiceDialog v-model="uiStore.showReturnDialog" :pos-profile="shiftStore.profileName"
-				:pos-opening-shift="shiftStore.currentShift?.name" :currency="shiftStore.profileCurrency"
-				@return-created="handleReturnCreated" />
+			<ReturnDialog v-model="uiStore.showReturnDialog" :currency="shiftStore.profileCurrency"
+				@completed="handleReturnCompleted" />
 
 			<!-- Cart Discount Dialog -->
 			<CartDiscountDialog v-model="uiStore.showCartDiscountDialog"
@@ -401,7 +399,12 @@
 			<Dialog disable-outside-click-to-close v-model="uiStore.showSuccessDialog" :options="{ size: 'lg' }">
 				<template #body>
 					<div class="bg-white dark:bg-gray-900 p-5 select-none text-start">
-						<div class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 overflow-hidden">
+						<!-- Returns only need the cash to pay out -->
+						<div v-if="uiStore.lastIsReturn" class="mb-6 rounded-xl flex items-center justify-between gap-2 px-5 py-5 bg-green-50 dark:bg-green-900/30">
+							<span class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ __("Refund") }}</span>
+							<span class="text-[64px] leading-none font-bold text-gray-900 dark:text-gray-100 tabular-nums">{{ formatCurrency(-uiStore.lastInvoiceTotal) }}</span>
+						</div>
+						<div v-else class="mb-6 rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 overflow-hidden">
 							<div class="flex items-baseline justify-between gap-2 px-5 py-3">
 								<span class="text-xl font-semibold text-gray-600 dark:text-gray-400">{{ __("Total") }}</span>
 								<span class="text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">{{ formatCurrency(uiStore.lastInvoiceTotal) }}</span>
@@ -495,7 +498,7 @@ import OffersDialog from "@/components/sale/OffersDialog.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
 import PromotionManagement from "@/components/sale/PromotionManagement.vue";
-import ReturnInvoiceDialog from "@/components/sale/ReturnInvoiceDialog.vue";
+import ReturnDialog from "@/components/sale/ReturnDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
 import InvoiceDetailDialog from "@/components/invoices/InvoiceDetailDialog.vue";
@@ -1493,13 +1496,19 @@ function buildOfflineInvoice(paymentData, customer) {
 }
 
 function buildOfflineReceipt(paymentData) {
-	return buildReceiptContext({
+	return buildShiftReceipt({
 		items: cartStore.invoiceItems,
 		payments: cartStore.payments,
 		grandTotal: cartStore.grandTotal,
 		roundingAdjustment: cartStore.roundingAdjustment,
 		changeAmount: paymentData.change_amount,
 		outstandingAmount: paymentData.outstanding_amount,
+	});
+}
+
+function buildShiftReceipt(params) {
+	return buildReceiptContext({
+		...params,
 		posProfile: shiftStore.profileName,
 		company: shiftStore.profileCompany,
 		address: shiftStore.profileAddress,
@@ -1780,6 +1789,17 @@ async function handleLoadDraft(draft) {
 function handleReturnCreated(returnInvoice) {
 	// Success message is already shown by ReturnInvoiceDialog
 	log.debug("Return invoice created:", returnInvoice.name)
+}
+
+function handleReturnCompleted({ name, total, items, payments }) {
+	if (name.startsWith("OFFLINE-")) {
+		lastOfflineReceipt.value = buildShiftReceipt({ items, payments, grandTotal: total });
+	}
+	uiStore.showSuccess(name, total, total, 0, { isReturn: true });
+	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
+	if (!offlineStore.isOffline) {
+		loadInvoiceHistoryData().catch((err) => log.debug("Background invoice cache refresh failed:", err));
+	}
 }
 
 async function handleApplyOffer(offer) {

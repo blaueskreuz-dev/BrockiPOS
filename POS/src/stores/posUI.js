@@ -46,6 +46,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const lastInvoiceTotal = ref(0)
 	const lastPaidAmount = ref(0)
 	const lastChangeAmount = ref(0)
+	const lastIsReturn = ref(false)
 
 	// Customer dialog state
 	const initialCustomerName = ref("")
@@ -100,11 +101,12 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showErrorDialog.value = false
 	}
 
-	function showSuccess(invoiceName, total, paidAmount = null, changeAmount = 0) {
+	function showSuccess(invoiceName, total, paidAmount = null, changeAmount = 0, { isReturn = false } = {}) {
 		lastInvoiceName.value = invoiceName
 		lastInvoiceTotal.value = total
 		lastPaidAmount.value = paidAmount !== null ? paidAmount : total
 		lastChangeAmount.value = changeAmount || 0
+		lastIsReturn.value = isReturn
 		showSuccessDialog.value = true
 	}
 
@@ -205,6 +207,7 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		lastInvoiceTotal,
 		lastPaidAmount,
 		lastChangeAmount,
+		lastIsReturn,
 		initialCustomerName,
 		mobileActiveTab,
 		windowWidth,

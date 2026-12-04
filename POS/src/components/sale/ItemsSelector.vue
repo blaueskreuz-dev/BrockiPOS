@@ -16,24 +16,18 @@
 		<!-- Item Grid -->
 		<div v-else class="flex-1 overflow-y-auto p-1.5 sm:p-3" style="min-height: 0;">
 			<div class="grid grid-cols-6 gap-2 sm:gap-3">
-				<div v-for="item in filteredItems" :key="item.item_code"
+				<ItemButton v-for="item in filteredItems" :key="item.item_code" :item="item" class="h-40"
 					@touchstart.passive="getOptimizedClickHandler(item).touchstart"
 					@touchmove.passive="getOptimizedClickHandler(item).touchmove"
 					@touchend.passive="getOptimizedClickHandler(item).touchend"
-					@click="getOptimizedClickHandler(item).click" :class="[
-						item.brocki_pos_button_color ? '' : 'bg-gray-500',
-						'h-40 flex items-center justify-center p-2 rounded-xl shadow-md text-white hover:brightness-90 active:brightness-75 touch-manipulation transition-[filter] duration-75 cursor-pointer select-none'
-					]" :style="item.brocki_pos_button_color ? { backgroundColor: item.brocki_pos_button_color } : null">
-					<h3 class="text-sm sm:text-base font-semibold text-center leading-tight line-clamp-3 break-words">
-						{{ item.item_name }}
-					</h3>
-				</div>
+					@click="getOptimizedClickHandler(item).click" />
 			</div>
 		</div>
 	</div>
 </template>
 
 <script setup>
+import ItemButton from "@/components/sale/ItemButton.vue"
 import { useItemSearchStore } from "@/stores/itemSearch"
 import { usePOSSettingsStore } from "@/stores/posSettings"
 import { useToast } from "@/composables/useToast"

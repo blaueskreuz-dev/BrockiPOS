@@ -750,6 +750,7 @@ import {
 } from "@/utils/currency"
 import { offlineWorker } from "@/utils/offline/workerClient"
 import { logger } from "@/utils/logger"
+import { isCashPaymentMethod } from "@/utils/payment"
 import { openCashDrawer } from "@/utils/qzTray"
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
 import { Dialog, FeatherIcon, createResource } from "frappe-ui"
@@ -1050,20 +1051,6 @@ const customerBalanceResource = createResource({
 		loadingCredit.value = false
 	},
 })
-
-// Check if a payment method is a cash payment (allows overpayment/change)
-function isCashPaymentMethod(method) {
-	if (!method) return false
-	// Check by account_type first (most reliable - from linked Account)
-	const accountType = (method.account_type || "").toLowerCase()
-	if (accountType === "cash") return true
-	// Fallback to Mode of Payment type
-	const type = (method.type || "").toLowerCase()
-	if (type === "cash") return true
-	// Check by mode_of_payment name as fallback
-	const name = (method.mode_of_payment || "").toLowerCase()
-	return name.includes("cash") || name.includes("نقد") || name.includes("نقدي")
-}
 
 // Sales Persons state
 const salesPersons = ref([])
