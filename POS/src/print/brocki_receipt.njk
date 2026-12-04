@@ -221,7 +221,7 @@
 		{%- endif %}
 	</table>
 
-	<div class="title">Ihr Einkauf:</div>
+	<div class="title">{% if is_return %}Ihre Retoure:{% else %}Ihr Einkauf:{% endif %}</div>
 
 	<table class="items">
 		<tr>
@@ -284,6 +284,12 @@
 	<div class="line-double"></div>
 
 	<table>
+		{%- if is_return %}
+		<tr>
+			<td>Rückerstattung</td>
+			<td class="right">{{ (0 - grand_total) | money }}</td>
+		</tr>
+		{%- else %}
 		{%- for p in payments %}
 		{%- if p.amount | abs >= 0.005 %}
 		<tr>
@@ -303,6 +309,7 @@
 			<td>Offen</td>
 			<td class="right">{{ outstanding_amount | money }}</td>
 		</tr>
+		{%- endif %}
 		{%- endif %}
 	</table>
 

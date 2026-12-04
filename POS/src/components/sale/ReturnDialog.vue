@@ -101,7 +101,6 @@ import {
 } from "@/utils/currency"
 import { offlineWorker } from "@/utils/offline/workerClient"
 import { generateUUID } from "@/utils/offline/uuid"
-import { isCashPaymentMethod } from "@/utils/payment"
 import { openCashDrawer } from "@/utils/qzTray"
 import { Dialog, FeatherIcon, call } from "frappe-ui"
 import { computed, ref, watch } from "vue"
@@ -169,30 +168,31 @@ function removeLine(rowId) {
 	lines.value = lines.value.filter((line) => line.row_id !== rowId)
 }
 
-async function getCashModeOfPayment() {
+// Every return is refunded with the profile's default payment method
+async function getRefundModeOfPayment() {
 	const methods = await offlineWorker.getCachedPaymentMethods(
 		shiftStore.profileName,
 	)
-	return methods.find(isCashPaymentMethod)?.mode_of_payment
+	return methods.find((method) => method.default)?.mode_of_payment
 }
 
 async function complete() {
 	if (submitting.value || lines.value.length === 0) return
 
 	const customer = shiftStore.profileCustomer
-	const cashMode = await getCashModeOfPayment()
+	const refundMode = await getRefundModeOfPayment()
 	if (!customer) {
 		showError(__("The POS Profile has no default customer"))
 		return
 	}
-	if (!cashMode) {
-		showError(__("The POS Profile has no cash payment method"))
+	if (!refundMode) {
+		showError(__("The POS Profile has no default payment method"))
 		return
 	}
 
 	submitting.value = true
 	const refund = total.value
-	const payments = [{ mode_of_payment: cashMode, amount: -refund }]
+	const payments = [{ mode_of_payment: refundMode, amount: -refund }]
 	const invoice = {
 		doctype: "Sales Invoice",
 		pos_profile: shiftStore.profileName,

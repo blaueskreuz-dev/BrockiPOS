@@ -1793,7 +1793,7 @@ function handleReturnCreated(returnInvoice) {
 
 function handleReturnCompleted({ name, total, items, payments }) {
 	if (name.startsWith("OFFLINE-")) {
-		lastOfflineReceipt.value = buildShiftReceipt({ items, payments, grandTotal: total });
+		lastOfflineReceipt.value = buildShiftReceipt({ items, payments, grandTotal: total, isReturn: true });
 	}
 	uiStore.showSuccess(name, total, total, 0, { isReturn: true });
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));

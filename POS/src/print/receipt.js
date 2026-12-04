@@ -40,6 +40,7 @@ const pad = (n) => String(n).padStart(2, "0")
  * @param {string} [params.logo] - POS Profile receipt logo as data URI
  * @param {string} params.cashier
  * @param {string} [params.invoiceName] - left empty for offline sales for now
+ * @param {boolean} [params.isReturn]
  * @param {Date} [params.date]
  */
 export function buildReceiptContext({
@@ -56,6 +57,7 @@ export function buildReceiptContext({
 	logo = null,
 	cashier,
 	invoiceName = null,
+	isReturn = false,
 	date = new Date(),
 }) {
 	const lines = items.map((item) => {
@@ -89,6 +91,7 @@ export function buildReceiptContext({
 		taxId,
 		logo,
 		invoiceName,
+		isReturn,
 		posting: formatPosting({
 			year: date.getFullYear(),
 			month: date.getMonth() + 1,
@@ -144,6 +147,7 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		taxId,
 		logo,
 		invoiceName: invoice.name,
+		isReturn: Boolean(invoice.is_return),
 		posting: formatServerPosting(invoice.posting_date, invoice.posting_time),
 		grandTotal: invoice.rounded_total || invoice.grand_total,
 		roundingAdjustment: invoice.rounded_total ? invoice.rounding_adjustment || 0 : 0,
@@ -181,6 +185,7 @@ function assembleContext(lines, meta) {
 		tax_id: meta.taxId,
 		logo: meta.logo,
 		invoice_name: meta.invoiceName,
+		is_return: meta.isReturn,
 		posting_date: meta.posting.date,
 		posting_time: meta.posting.time,
 		items: lines,
