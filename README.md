@@ -13,8 +13,8 @@ Because the interface and feature set have diverged significantly to fit the spe
 Development runs against [erp-test.blaueskreuz.ch](https://erp-test.blaueskreuz.ch) instead of a local bench. Only the interface is customized, so the test server data is all that is needed. To use a different instance, change the proxy `target` under `server.proxy` in `POS/vite.config.js`.
 
 ```bash
-git clone git@github.com:blaueskreuz-dev/POSNext.git
-cd POSNext
+git clone git@github.com:blaueskreuz-dev/BrockiPOS.git
+cd BrockiPOS
 
 # Install frontend dependencies and start the dev server
 cd POS
