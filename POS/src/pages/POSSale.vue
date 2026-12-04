@@ -19,7 +19,7 @@
 					</button>
 					<button @click="openCustomerDisplayWindow"
 						class="user-menu-item text-gray-900 hover:bg-gray-100 active:bg-gray-200">
-						{{ __("Customer Display") }}
+						{{ __("Open customer display") }}
 					</button>
 					<button v-if="offlineStore.pendingInvoicesCount > 0" @click="
 						uiStore.showOfflineInvoicesDialog = true;
@@ -34,12 +34,6 @@
 					<button v-if="canAccessShiftActions && canSwitchToDesk" @click="switchToDesk"
 						class="user-menu-item text-gray-900 hover:bg-gray-100 active:bg-gray-200">
 						{{ __("Switch To Desk") }}
-					</button>
-				</template>
-				<template #additional-actions>
-					<button v-if="canAccessShiftActions" @click="openShiftStatsDialog()"
-						class="user-menu-item text-gray-900 hover:bg-gray-100 active:bg-gray-200">
-						{{ __("Shift Statistics") }}
 					</button>
 				</template>
 			</POSHeader>
@@ -129,7 +123,8 @@
 						@show-discount="uiStore.showCartDiscountDialog = true"
 						@remove-discount="cartStore.clearCartDiscount" @show-return="openReturnDialog"
 						@show-history="openHistoryDialog" @reprint-last="showReprintConfirm = true"
-						@show-cancel-invoice="openCancelInvoiceDialog" @checkout="handleProceedToPayment" />
+						@show-cancel-invoice="openCancelInvoiceDialog" @show-more-actions="showMoreActions = true"
+						@checkout="handleProceedToPayment" />
 
 					<!-- Mobile Floating Cart Button -->
 					<button v-if="
@@ -305,6 +300,9 @@
 				</template>
 			</Dialog>
 
+			<MoreActionsDialog v-model="showMoreActions" :show-shift-stats="canAccessShiftActions"
+				@show-shift-stats="openShiftStatsDialog" />
+
 			<!-- Reprint Last Invoice Confirmation Dialog -->
 			<Dialog disable-outside-click-to-close v-model="showReprintConfirm" :options="{ size: 'md' }">
 				<template #body>
@@ -478,6 +476,7 @@ import DraftInvoicesDialog from "@/components/sale/DraftInvoicesDialog.vue";
 import InvoiceCart from "@/components/sale/InvoiceCart.vue";
 import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
+import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
 import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OffersDialog from "@/components/sale/OffersDialog.vue";
@@ -2148,6 +2147,7 @@ async function printServerInvoice(invoiceData, { reprint = false } = {}) {
  * to prevent reprint issues on offline states getting back online or page reloads
  */
 const showReprintConfirm = ref(false);
+const showMoreActions = ref(false);
 
 function confirmReprintLastInvoice() {
 	showReprintConfirm.value = false;

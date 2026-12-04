@@ -2,15 +2,6 @@
 	<aside class="flex flex-col gap-2 p-2 bg-white border-s border-gray-200 overflow-y-auto">
 		<div class="grid grid-cols-2 content-start gap-2">
 			<button
-				type="button"
-				:class="buttonClass"
-				@click="lockSession()"
-			>
-				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Lock") }}
-				</span>
-			</button>
-			<button
 				v-if="!discountPercentage"
 				type="button"
 				:disabled="cartEmpty"
@@ -31,24 +22,13 @@
 					{{ __("Remove Discount") }}
 				</span>
 			</button>
-			<div class="col-span-2 h-20" aria-hidden="true"></div>
-
 			<button
 				type="button"
 				:class="buttonClass"
-				@click="emit('reprint-last')"
+				@click="emit('show-return')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Reprint Invoice") }}
-				</span>
-			</button>
-			<button
-				type="button"
-				:class="buttonClass"
-				@click="emit('show-history')"
-			>
-				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Invoice History") }}
+					{{ __("Return", null, "cart") }}
 				</span>
 			</button>
 			<button
@@ -70,13 +50,16 @@
 					{{ __("Drafts", null, "cart") }}
 				</span>
 			</button>
+
+			<div class="col-span-2 h-4" aria-hidden="true"></div>
+
 			<button
 				type="button"
 				:class="buttonClass"
-				@click="emit('show-return')"
+				@click="emit('reprint-last')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Return", null, "cart") }}
+					{{ __("Reprint Invoice") }}
 				</span>
 			</button>
 			<button
@@ -86,6 +69,36 @@
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
 					{{ __("Cancel Invoice") }}
+				</span>
+			</button>
+			<button
+				type="button"
+				:class="buttonClass"
+				@click="emit('show-history')"
+			>
+				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
+					{{ __("Invoice History") }}
+				</span>
+			</button>
+			<button
+				type="button"
+				:class="buttonClass"
+				@click="lockSession()"
+			>
+				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
+					{{ __("Lock") }}
+				</span>
+			</button>
+
+			<div class="col-span-2 h-4" aria-hidden="true"></div>
+
+			<button
+				type="button"
+				:class="['col-span-2', buttonClass]"
+				@click="emit('show-more-actions')"
+			>
+				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
+					{{ __("More actions") }}
 				</span>
 			</button>
 		</div>
@@ -154,10 +167,10 @@
 	})
 
 	const buttonClass =
-		"h-20 flex items-center justify-center p-2 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+		"h-[5.5rem] flex items-center justify-center p-2 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
 
 	const dangerButtonClass =
-		"h-20 flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+		"h-[5.5rem] flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
 
 	const { formatQuantity } = useFormatters()
 
@@ -170,5 +183,5 @@
 	const displaySubtotal = computed(() => totals.value.displaySubtotal)
 	const displayGrandTotal = computed(() => totals.value.displayGrandTotal)
 
-	const emit = defineEmits(["save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "show-cancel-invoice", "checkout"])
+	const emit = defineEmits(["save-draft", "show-drafts", "show-discount", "remove-discount", "show-return", "show-history", "reprint-last", "show-cancel-invoice", "show-more-actions", "checkout"])
 </script>
