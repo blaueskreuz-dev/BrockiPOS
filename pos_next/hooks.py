@@ -210,6 +210,7 @@ scheduler_events = {
 	"daily": [
 		"pos_next.tasks.cleanup_expired_promotions.cleanup_expired_promotions",
 		"pos_next.tasks.branding_monitor.validate_all_active_sessions",
+		"pos_next.tasks.cleanup_cash_drawer_log.cleanup_cash_drawer_log",
 	],
 	"monthly": [
 		"pos_next.tasks.branding_monitor.reset_tampering_counter",
