@@ -14,15 +14,14 @@
 
 ## Choosing the printer
 
-1. Check that "Silent Print" is switched on.
-2. Choose the receipt printer under "Printer".
-3. Tap "Save".
+1. Choose the receipt printer under "Printer".
+2. Tap "Save".
 
 ## When printing doesn't work
 
 1. Check that the printer is switched on, has paper and is connected.
 2. Open the settings.
-3. If it shows "QZ Tray Not Connected", start QZ Tray or restart the computer, then tap "Retry".
+3. If "QZ Tray" shows "Not connected", start QZ Tray or restart the computer, then tap "Retry".
 4. Check that the right printer is selected under "Printer".
 
 If the list of printers is empty, QZ Tray isn't running or no printer is properly connected to the pc.

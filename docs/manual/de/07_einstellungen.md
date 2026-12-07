@@ -14,15 +14,14 @@
 
 ## Drucker wählen
 
-1. Prüfe, ob «Stiller Druck» eingeschaltet ist.
-2. Wähle bei «Drucker» den Bondrucker.
-3. Tippe auf «Speichern».
+1. Wähle bei «Drucker» den Bondrucker.
+2. Tippe auf «Speichern».
 
 ## Wenn der Druck nicht funktioniert
 
 1. Prüfe, ob der Drucker eingeschaltet ist, Papier hat und angeschlossen ist.
 2. Öffne die Einstellungen.
-3. Wenn «QZ Tray Not Connected» steht, starte QZ Tray oder den Computer neu und tippe dann auf «Erneut versuchen».
+3. Wenn bei «QZ Tray» «Nicht verbunden» steht, starte QZ Tray oder den Computer neu und tippe dann auf «Erneut versuchen».
 4. Prüfe, ob bei «Drucker» der richtige Drucker ausgewählt ist.
 
 Wenn die Druckerliste leer ist, läuft QZ Tray nicht oder es ist kein Drucker richtig mit dem PC verbunden.

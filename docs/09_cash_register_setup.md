@@ -33,5 +33,5 @@ The POS address is set at the top of the script, this should be set before sendi
 ## First start on a cash register
 
 1. Log in with the cash register's user.
-2. POS settings: enable "Silent Print" and select the receipt printer. The settings should show that signing is active.
+2. POS settings: select the receipt printer. The settings should show the certificate as installed.
 3. Open a shift.

@@ -213,7 +213,7 @@
 				@refresh="offlineStore.loadPendingInvoices" />
 
 			<!-- POS Settings -->
-			<POSSettings v-model="showPOSSettings" :pos-profile="shiftStore.profileName" />
+			<POSSettings v-model="showPOSSettings" />
 
 			<!-- Invoice Detail Dialog -->
 			<InvoiceDetailDialog v-model="showInvoiceDetail" :invoice-name="selectedInvoiceForView"
