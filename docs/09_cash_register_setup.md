@@ -1,0 +1,37 @@
+# Cash register setup
+
+Each cash register is a Windows PC with a touch screen, a receipt printer with a cash drawer, and optionally a second screen for the customer display. The POS runs in Microsoft Edge, to make new cash register setups as easy as possible. The browser windows run without address bar and in fullscreen, so cashiers only see the POS.
+
+## Requirements
+
+- Microsoft Edge
+- [QZ Tray](https://qz.io/download/) for printing and the cash drawer
+- The receipt printer installed in Windows, with 80 mm paper
+
+## Scripts
+
+Both scripts are in `scripts/pos-launcher/` and run with a double click.
+
+### InstallQzCertificate.cmd
+
+Makes QZ Tray trust the server, so receipts print without asking. Setting this up by hand is easy to get wrong, the script does it in one step.
+
+1. Download the certificate in the POS settings.
+2. Put the `.crt` file next to the script. It must be the only `.crt` file in that folder.
+3. Run the script and allow administrator rights. It installs the certificate and restarts QZ Tray.
+
+### BrockiPOS.cmd
+
+Starts the POS. Put a shortcut in the Windows autostart folder, so the cash register is ready after switching it on.
+
+- Opens the POS in its own Edge window, separate from normal browsing, with zooming and swipe navigation turned off.
+- If there is a second screen, opens the customer display on it.
+- Puts each window fullscreen on its screen.
+
+The POS address is set at the top of the script, this should be set before sending out the scripts so no manual changes are needed on the cash registers itself after.
+
+## First start on a cash register
+
+1. Log in with the cash register's user.
+2. POS settings: enable "Silent Print" and select the receipt printer. The settings should show that signing is active.
+3. Open a shift.
