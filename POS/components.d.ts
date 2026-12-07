@@ -14,7 +14,6 @@ declare module 'vue' {
     CancelInvoiceDialog: typeof import('./src/components/sale/CancelInvoiceDialog.vue')['default']
     CartDiscountDialog: typeof import('./src/components/sale/CartDiscountDialog.vue')['default']
     CheckboxField: typeof import('./src/components/settings/CheckboxField.vue')['default']
-    ClearCacheOverlay: typeof import('./src/components/common/ClearCacheOverlay.vue')['default']
     DraftInvoicesDialog: typeof import('./src/components/sale/DraftInvoicesDialog.vue')['default']
     EditItemDialog: typeof import('./src/components/sale/EditItemDialog.vue')['default']
     InstallAppBadge: typeof import('./src/components/common/InstallAppBadge.vue')['default']

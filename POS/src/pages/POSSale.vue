@@ -9,7 +9,7 @@
 			<POSHeader :profile-name="shiftStore.profileName" :user-name="userName" :user-image="userImage"
 				:is-offline="offlineStore.isOffline" :is-syncing="offlineStore.isSyncing"
 				:pending-invoices-count="offlineStore.pendingInvoicesCount" :cache-syncing="itemStore.cacheSyncing"
-				:cache-stats="itemStore.cacheStats" @sync-click="handleSyncClick" @clear-cache="handleClearCache"
+				:cache-stats="itemStore.cacheStats" @sync-click="handleSyncClick"
 				@logout="uiStore.showLogoutDialog = true">
 				<template #menu-items>
 					<button @click="showPOSSettings = true"
@@ -386,10 +386,6 @@
 					</div>
 				</template>
 			</Dialog>
-
-			<!-- Clear Cache Overlay -->
-			<ClearCacheOverlay ref="clearCacheOverlayRef" :show="showClearCacheDialog"
-				@cancel="showClearCacheDialog = false" @confirm="confirmClearCache" />
 		</template>
 
 		<!-- Session Lock Screen (outside v-if/v-else so it renders even during loading) -->
@@ -408,7 +404,6 @@ let _posInitPromise = null
 <script setup>
 import ShiftStatsDialog from "@/components/ShiftStatsDialog.vue";
 import ShiftOpeningDialog from "@/components/ShiftOpeningDialog.vue";
-import ClearCacheOverlay from "@/components/common/ClearCacheOverlay.vue";
 import SessionLockScreen from "@/components/common/SessionLockScreen.vue";
 import LoadingSpinner from "@/components/common/LoadingSpinner.vue";
 import POSHeader from "@/components/pos/POSHeader.vue";
@@ -435,7 +430,6 @@ import { session } from "@/data/session";
 import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
-import { offlineWorker } from "@/utils/offline/workerClient";
 import { buildReceiptContext, buildReceiptContextFromInvoice, printReceipt } from "@/print/receipt";
 import { userData } from "@/data/user";
 import { qzConnected, connect as qzConnect, disconnect as qzDisconnect } from "@/utils/qzTray";
@@ -500,8 +494,6 @@ const itemsSelectorRef = ref(null);
 const priceKeypadItem = ref(null);
 const containerRef = ref(null);
 const dividerRef = ref(null);
-const showClearCacheDialog = ref(false);
-const clearCacheOverlayRef = ref(null);
 
 // Settings dialog
 const showPOSSettings = ref(false);
@@ -1104,69 +1096,6 @@ function handleReturnCompleted({ name, total, items, payments }) {
 	}
 	uiStore.showSuccess(name, total, total, 0, { isReturn: true });
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
-}
-
-function handleClearCache() {
-	showClearCacheDialog.value = true;
-}
-
-async function confirmClearCache() {
-	try {
-		// Keep overlay open to show clearing animation
-		log.info("Clearing cached data...");
-
-		// Import the clear functions from db.js
-		const { clearCachedData, clearBrowserCache } = await import("@/utils/offline/db.js");
-
-		// Clear IndexedDB cache (preserves invoices, drafts, and settings by default)
-		const dbResult = await clearCachedData({
-			preserveInvoices: true,
-			preserveDrafts: true,
-			preserveSettings: true,
-		});
-
-		// Clear browser localStorage and sessionStorage
-		const browserResult = clearBrowserCache();
-
-		if (dbResult.success && browserResult.success) {
-			log.success("Cache cleared successfully", {
-				db: dbResult.cleared,
-				browser: browserResult.cleared,
-			});
-
-			// Invalidate item store cache
-			itemStore.invalidateCache();
-
-			// Reload items to fetch fresh data
-			if (itemsSelectorRef.value) {
-				await itemsSelectorRef.value.loadItems();
-			}
-
-			// Update cache stats
-			const stats = await offlineWorker.getCacheStats();
-			itemStore.cacheStats = stats;
-
-			// Close overlay and reset state
-			showClearCacheDialog.value = false;
-			if (clearCacheOverlayRef.value) {
-				clearCacheOverlayRef.value.reset();
-			}
-
-			showSuccess(__("All cached data has been cleared successfully"));
-		} else {
-			throw new Error("Failed to clear cache completely");
-		}
-	} catch (error) {
-		log.error("Error clearing cache:", error);
-
-		// Close overlay on error
-		showClearCacheDialog.value = false;
-		if (clearCacheOverlayRef.value) {
-			clearCacheOverlayRef.value.reset();
-		}
-
-		showError(__("Failed to clear cache. Please try again."));
-	}
 }
 
 async function handleSyncClick() {
