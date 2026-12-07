@@ -90,7 +90,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-07 16:00:00.000000",
+ "modified": "2026-12-07 16:12:43.195415",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POSNext",
@@ -113,7 +113,7 @@
    "doc_view": "",
    "label": "User Manual",
    "type": "URL",
-   "url": "https://github.com/blaueskreuz-dev/BrockiPOS/blob/develop/docs/manual/de/README.md"
+   "url": "https://github.com/blaueskreuz-dev/BrockiPOS/blob/main/docs/manual/de/README.md"
   }
  ],
  "title": "POSNext"
