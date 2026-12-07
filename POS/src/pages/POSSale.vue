@@ -227,13 +227,6 @@
 			<!-- POS Settings -->
 			<POSSettings v-model="showPOSSettings" :pos-profile="shiftStore.profileName" />
 
-			<!-- Invoice Management -->
-			<InvoiceManagement v-model="showInvoiceManagement" :pos-profile="shiftStore.profileName"
-				:currency="shiftStore.profileCurrency" :history-invoices="invoiceHistoryData"
-				:draft-invoices="draftsStore.drafts" @view-invoice="handleViewInvoice"
-				@print-invoice="handleReprintInvoice" @load-draft="handleLoadDraftFromManagement"
-				@delete-draft="handleDeleteDraft" @refresh-history="loadInvoiceHistoryData" />
-
 			<!-- Invoice Detail Dialog -->
 			<InvoiceDetailDialog v-model="showInvoiceDetail" :invoice-name="selectedInvoiceForView"
 				:pos-profile="shiftStore.profileName" :currency="shiftStore.profileCurrency" />
@@ -447,7 +440,6 @@ import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
 import ReturnDialog from "@/components/sale/ReturnDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
-import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
 import InvoiceDetailDialog from "@/components/invoices/InvoiceDetailDialog.vue";
 import { useRealtimeStock } from "@/composables/useRealtimeStock";
 import { openCustomerDisplayWindow, useCustomerDisplayPublisher } from "@/composables/useCustomerDisplay";
@@ -459,7 +451,6 @@ import { useUserData } from "@/data/user";
 import { parseError } from "@/utils/errorHandler";
 import { cleanupUserSession } from "@/utils/sessionCleanup";
 import { offlineWorker } from "@/utils/offline/workerClient";
-import { cacheInvoiceHistory, getCachedInvoiceHistory } from "@/utils/offline/sync";
 import { buildReceiptContext, buildReceiptContextFromInvoice, printReceipt } from "@/print/receipt";
 import { userData } from "@/data/user";
 import { qzConnected, connect as qzConnect, disconnect as qzDisconnect } from "@/utils/qzTray";
@@ -539,15 +530,9 @@ const clearCacheOverlayRef = ref(null);
 // Settings dialog
 const showPOSSettings = ref(false);
 
-// Invoice Management dialog
-const showInvoiceManagement = ref(false);
-
 // Invoice Detail dialog
 const showInvoiceDetail = ref(false);
 const selectedInvoiceForView = ref(null);
-
-// Invoice history data (used by InvoiceManagement component)
-const invoiceHistoryData = ref([]);
 
 // Stock sync status
 const isStockSyncActive = ref(false);
@@ -1321,9 +1306,6 @@ async function completeOnlineSale(paymentData, draftId) {
 	handlePrintInvoice({ name });
 
 	await stockStore.refresh(soldItemCodes, shiftStore.profileWarehouse);
-	loadInvoiceHistoryData().catch((err) =>
-		log.debug("Background invoice cache refresh failed:", err)
-	);
 }
 
 function showPaymentError(error) {
@@ -1558,9 +1540,6 @@ function handleReturnCompleted({ name, total, items, payments }) {
 	}
 	uiStore.showSuccess(name, total, total, 0, { isReturn: true });
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
-	if (!offlineStore.isOffline) {
-		loadInvoiceHistoryData().catch((err) => log.debug("Background invoice cache refresh failed:", err));
-	}
 }
 
 function handleBatchSerialSelected(batchSerial) {
@@ -1804,65 +1783,6 @@ function restoreBodyStyles() {
 	bodyStyleSnapshot = null;
 }
 
-// Load invoice history data
-async function loadInvoiceHistoryData() {
-	log.info("Loading invoice history data for profile:", shiftStore.profileName);
-
-	// Also reload drafts
-	await draftsStore.loadDrafts();
-
-	// Check if offline - use cached data
-	if (offlineStore.isOffline) {
-		log.info("Offline mode - loading invoice history from cache");
-		try {
-			const cachedInvoices = await getCachedInvoiceHistory(shiftStore.profileName, {
-				limit: 100,
-			});
-			invoiceHistoryData.value = cachedInvoices || [];
-			log.info("Loaded", invoiceHistoryData.value.length, "invoices from offline cache");
-		} catch (error) {
-			log.error("Error loading cached invoice history:", error);
-			invoiceHistoryData.value = [];
-		}
-		return;
-	}
-
-	try {
-		// Use custom API from pos_next.api.invoices
-		const result = await call("pos_next.api.invoices.get_invoices", {
-			pos_profile: shiftStore.profileName,
-			limit: 100,
-		});
-
-		invoiceHistoryData.value = result || [];
-		log.info("Loaded invoice history:", invoiceHistoryData.value.length, "invoices");
-
-		// Cache invoices for offline use
-		if (result && result.length > 0) {
-			cacheInvoiceHistory(result, shiftStore.profileName);
-		}
-	} catch (error) {
-		log.error("Error loading invoice history:", error);
-
-		// Fallback to cached data on error
-		try {
-			const cachedInvoices = await getCachedInvoiceHistory(shiftStore.profileName, {
-				limit: 100,
-			});
-			if (cachedInvoices && cachedInvoices.length > 0) {
-				invoiceHistoryData.value = cachedInvoices;
-				log.info("Loaded", cachedInvoices.length, "invoices from cache (fallback)");
-				return;
-			}
-		} catch (cacheError) {
-			log.error("Error loading fallback cache:", cacheError);
-		}
-
-		invoiceHistoryData.value = [];
-	}
-}
-
-// Handle invoice actions from InvoiceManagement
 function handleViewInvoice(invoice) {
 	selectedInvoiceForView.value = invoice.name || invoice;
 	showInvoiceDetail.value = true;
@@ -1969,16 +1889,6 @@ async function reprintLastServerInvoice() {
 	}
 
 	await handleReprintInvoice({ name });
-}
-
-// Note: handleLoadDraft already exists above, will delegate to it
-function handleLoadDraftFromManagement(draft) {
-	handleLoadDraft(draft);
-	showInvoiceManagement.value = false;
-}
-
-function handleDeleteDraft(draftId) {
-	draftsStore.deleteDraft(draftId);
 }
 
 async function handleWarehouseChanged(newWarehouse) {
