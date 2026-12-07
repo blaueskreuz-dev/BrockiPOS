@@ -133,65 +133,14 @@ export const getItemWithPrice = async (itemCode, priceList) => {
 	}
 };
 
-// Cache customers
-export const cacheCustomers = async (customers) => {
-	try {
-		if (!customers || customers.length === 0) return;
-
-		await db.customers.bulkPut(customers);
-		await setSetting("customers_last_sync", Date.now());
-
-		console.log(`Cached ${customers.length} customers`);
-		return true;
-	} catch (error) {
-		console.error("Error caching customers:", error);
-		return false;
-	}
-};
-
-// Search cached customers
-export const searchCachedCustomers = async (searchTerm, limit = 20) => {
-        try {
-                if (!searchTerm) {
-                        return limit > 0
-                                ? await db.customers.limit(limit).toArray()
-                                : await db.customers.toArray();
-                }
-
-		const term = searchTerm.toLowerCase();
-
-                const query = db.customers
-                        .where("customer_name")
-                        .startsWithIgnoreCase(term)
-                        .or("mobile_no")
-                        .startsWithIgnoreCase(term)
-                        .or("email_id")
-                        .startsWithIgnoreCase(term);
-
-                const results = await (limit > 0
-                        ? query.limit(limit).toArray()
-                        : query.toArray());
-
-		return results;
-	} catch (error) {
-		console.error("Error searching cached customers:", error);
-		return [];
-	}
-};
-
 // Get items last sync time
 export const getItemsLastSync = async () => {
 	return await getSetting("items_last_sync", null);
 };
 
-// Get customers last sync time
-export const getCustomersLastSync = async () => {
-	return await getSetting("customers_last_sync", null);
-};
-
 // Check if cache is fresh (less than 24 hours old)
-export const isCacheFresh = async (type = "items") => {
-	const lastSync = type === "items" ? await getItemsLastSync() : await getCustomersLastSync();
+export const isCacheFresh = async () => {
+	const lastSync = await getItemsLastSync();
 
 	if (!lastSync) return false;
 
@@ -209,18 +158,6 @@ export const clearItemsCache = async () => {
 		return true;
 	} catch (error) {
 		console.error("Error clearing items cache:", error);
-		return false;
-	}
-};
-
-export const clearCustomersCache = async () => {
-	try {
-		await db.customers.clear();
-		await setSetting("customers_last_sync", null);
-		console.log("Customers cache cleared");
-		return true;
-	} catch (error) {
-		console.error("Error clearing customers cache:", error);
 		return false;
 	}
 };

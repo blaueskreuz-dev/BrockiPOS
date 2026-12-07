@@ -66,24 +66,16 @@ export function useOffline() {
 	}
 
 	// Cache data using worker
-	const cacheData = async (items, customers) => {
+	const cacheData = async (items) => {
 		try {
 			if (items && items.length > 0) {
 				await offlineWorker.cacheItems(items)
-			}
-			if (customers && customers.length > 0) {
-				await offlineWorker.cacheCustomers(customers)
 			}
 			return true
 		} catch (error) {
 			console.error("[useOffline] Error caching data:", error)
 			return false
 		}
-	}
-
-	// Search cached customers using worker
-	const searchCustomers = async (searchTerm, limit = 20) => {
-		return await offlineWorker.searchCachedCustomers(searchTerm, limit)
 	}
 
 	// Check if cache is ready using worker
@@ -164,7 +156,6 @@ export function useOffline() {
 		syncPending,
 		getPending,
 		cacheData,
-		searchCustomers,
 		checkCacheReady,
 		getCacheStats,
 		checkConnectivity,

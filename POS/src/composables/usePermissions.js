@@ -107,8 +107,6 @@ export function usePermissions() {
 	 */
 	async function preloadCommonPermissions() {
 		const commonChecks = [
-			{ doctype: "Customer", permType: "create" },
-			{ doctype: "Customer", permType: "write" },
 			{ doctype: "Sales Invoice", permType: "create" },
 			{ doctype: "Sales Invoice", permType: "submit" },
 		]
@@ -131,11 +129,6 @@ export function usePermissions() {
 export function usePOSPermissions() {
 	const { checkPermission, preloadCommonPermissions } = usePermissions()
 
-	// Customer permissions
-	const canCreateCustomer = async () =>
-		await checkPermission("Customer", "create")
-	const canEditCustomer = async () => await checkPermission("Customer", "write")
-
 	// Invoice permissions
 	const canCreateInvoice = async () =>
 		await checkPermission("Sales Invoice", "create")
@@ -147,8 +140,6 @@ export function usePOSPermissions() {
 		await checkPermission("POS Settings", "write")
 
 	return {
-		canCreateCustomer,
-		canEditCustomer,
 		canCreateInvoice,
 		canSubmitInvoice,
 		canEditSettings,

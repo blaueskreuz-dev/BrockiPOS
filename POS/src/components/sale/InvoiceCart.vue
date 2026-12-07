@@ -14,9 +14,6 @@
   COMPONENT STRUCTURE
   ============================================================================
 
-  There is no customer selection: invoices always use the POS Profile's
-  default customer.
-
   1. CART ITEMS SECTION
      - Column header (Item / Qty / Rate / Discount / Total) and one row per line
      - Each item shows: name, quantity controls, rate, discount, total
@@ -213,7 +210,6 @@
  */
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSSettingsStore } from "@/stores/posSettings";
-import { useCustomerSearchStore } from "@/stores/customerSearch";
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { computeLineTotal } from "@/utils/cartTotals";
 import { useFormatters } from "@/composables/useFormatters";
@@ -222,7 +218,7 @@ import { logger } from "@/utils/logger";
 import { FeatherIcon } from "frappe-ui";
 
 const log = logger.create("InvoiceCart");
-import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import EditItemDialog from "./EditItemDialog.vue";
 
 /**
@@ -232,7 +228,6 @@ import EditItemDialog from "./EditItemDialog.vue";
  */
 const cartStore = usePOSCartStore(); // Pinia store for cart state management
 const settingsStore = usePOSSettingsStore(); // Pinia store for POS settings
-const customerSearchStore = useCustomerSearchStore(); // Pinia store for customer search
 const { formatQuantity } = useFormatters(); // Quantity formatting utilities
 
 function handleProceedToPayment() {
@@ -244,8 +239,6 @@ function handleProceedToPayment() {
  * PROPS
  * ============================================================================
  * @prop {Array} items - Cart items array with item details (item_code, quantity, rate, etc.)
- * @prop {Object} customer - Selected customer object (name, customer_name, mobile_no)
- * @prop {String} posProfile - Current POS Profile name
  * @prop {String} currency - Currency code for formatting (e.g., "USD", "EUR")
  */
 const props = defineProps({
@@ -253,8 +246,6 @@ const props = defineProps({
 		type: Array,
 		default: () => [],
 	},
-	customer: Object,
-	posProfile: String,
 	currency: {
 		type: String,
 		default: DEFAULT_CURRENCY,
@@ -270,8 +261,6 @@ const props = defineProps({
 const emit = defineEmits([
 	"update-quantity", // (rowId, newQty) - Update line quantity
 	"remove-item", // (rowId) - Remove line from cart
-	"select-customer", // (customer) - Select/change customer
-	"create-customer", // (searchText) - Open create customer dialog
 	"proceed-to-payment", // () - Navigate to payment screen
 	"update-uom", // (itemCode, newUom) - Change item's unit of measure
 	"edit-item", // (item) - Open item edit dialog
@@ -291,16 +280,6 @@ const {
  * REACTIVE STATE
  * ============================================================================
  */
-// Customer search state
-const customerSearch = ref(""); // Current search query
-const customerSearchContainer = ref(null); // Ref to search container for click-outside detection
-const customerSearchFocused = ref(false); // Track if search input is focused
-// Use Pinia store for allCustomers (shared with CustomerDialog, synced on customer creation)
-const allCustomers = computed(() => customerSearchStore.allCustomers);
-const customersLoaded = computed(() => customerSearchStore.allCustomers.length > 0);
-const selectedIndex = ref(-1); // Keyboard navigation index for search results
-const previousCustomer = ref(null); // Store previous customer for restore on blur
-
 // Edit item dialog state
 const showEditDialog = ref(false); // Controls edit dialog visibility
 const selectedItem = ref(null); // Item being edited
@@ -310,26 +289,6 @@ const openUomDropdown = ref(null);
 
 // Cart sort dropdown container (template ref for outside-click detection)
 const cartSortContainer = ref(null);
-
-/**
- * ============================================================================
- * API RESOURCES
- * ============================================================================
- * These resources handle data fetching from the server with offline support.
- * Data is cached in the service worker for offline access.
- */
-
-/**
- * Customer Loading
- *
- * Uses the shared customerSearchStore for customer data.
- * This ensures customers are synced across all components (InvoiceCart, CustomerDialog).
- * New customers are immediately available after creation without page refresh.
- */
-// Load customers via the shared Pinia store (if not already loaded)
-if (props.posProfile) {
-	customerSearchStore.loadAllCustomers(props.posProfile);
-}
 
 /**
  * ============================================================================
@@ -344,221 +303,14 @@ const cartGridCols =
 	"grid grid-cols-[minmax(0,1fr)_16rem_15rem_14rem_12rem_2.5rem] items-center gap-3";
 
 /**
- * Pre-computed customer lookup map for O(1) access by ID.
- * Rebuilt when allCustomers changes.
- */
-const customerMap = computed(() => {
-	const map = new Map();
-	for (const cust of allCustomers.value) {
-		map.set(cust.name, cust);
-	}
-	return map;
-});
-
-/**
- * Instant customer search results with in-memory filtering.
- *
- * Performs zero-latency filtering on the cached customer list.
- * Searches across customer_name, mobile_no, and customer ID.
- * Returns max 20 results to keep dropdown performant.
- *
- * @returns {Array} Filtered customer objects matching search query
- */
-const customerResults = computed(() => {
-	const searchValue = customerSearch.value.trim().toLowerCase();
-
-	// When focused with no/short search term, show frequent customers (top 5)
-	if (searchValue.length < 2) {
-		if (customerSearchFocused.value) {
-			// Get frequent customer IDs from the store
-			// const frequentIds = customerSearchStore.frequentCustomers.slice(0, 5);
-			// if (frequentIds.length > 0) {
-			// 	const frequentCustomers = [];
-			// 	for (const id of frequentIds) {
-			// 		const cust = customerMap.value.get(id);
-			// 		if (cust) frequentCustomers.push(cust);
-			// 	}
-			// 	return frequentCustomers;
-			// }
-			// If no frequent customers, show first 5 from the list
-			return allCustomers.value.slice(0, 10);
-		}
-		return [];
-	}
-
-	// Instant in-memory filter
-	return allCustomers.value
-		.filter((cust) => {
-			const name = (cust.customer_name || "").toLowerCase();
-			const mobile = (cust.mobile_no || "").toLowerCase();
-			const id = (cust.name || "").toLowerCase();
-
-			return (
-				name.includes(searchValue) ||
-				mobile.includes(searchValue) ||
-				id.includes(searchValue)
-			);
-		})
-		.slice(0, 20);
-});
-
-/**
- * Reset keyboard selection index when search results change.
- * Ensures the selection doesn't point to a non-existent result.
- */
-watch(customerResults, () => {
-	selectedIndex.value = -1;
-});
-
-/**
  * ============================================================================
  * FUNCTIONS
  * ============================================================================
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Customer Search Functions
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Handle customer search input with instant reactivity.
- * Updates the customerSearch ref which triggers computed filtering.
- * @param {Event} event - Input event from search field
- */
-function handleSearchInput(event) {
-	customerSearch.value = event.target.value;
-}
-
-// Track if customer history has been loaded this session
-const customerHistoryLoaded = ref(false);
-
-/**
- * Handle search input focus - shows frequent customers dropdown.
- */
-function handleSearchFocus() {
-	customerSearchFocused.value = true;
-	// Load customer history only once per session for faster subsequent focuses
-	if (!customerHistoryLoaded.value) {
-		customerSearchStore.loadCustomerHistory();
-		customerHistoryLoaded.value = true;
-	}
-}
-
-/**
- * Handle search input blur - hides dropdown after a short delay.
- * Short delay as fallback for keyboard/tab navigation (mousedown.prevent handles click cases).
- */
-function handleSearchBlur() {
-	// Reduced delay - mousedown.prevent handles most cases, this is just for keyboard nav
-	setTimeout(() => {
-		customerSearchFocused.value = false;
-	}, 100);
-}
-
-/**
- * Handle keyboard navigation in customer search dropdown.
- * Supports:
- * - ArrowDown/ArrowUp: Navigate through results
- * - Enter: Select current or auto-select single result
- * - Escape: Clear search
- *
- * @param {KeyboardEvent} event - Keyboard event from search input
- */
-function handleKeydown(event) {
-	if (customerResults.value.length === 0) return;
-
-	if (event.key === "ArrowDown") {
-		event.preventDefault();
-		selectedIndex.value = Math.min(selectedIndex.value + 1, customerResults.value.length - 1);
-	} else if (event.key === "ArrowUp") {
-		event.preventDefault();
-		selectedIndex.value = Math.max(selectedIndex.value - 1, -1);
-	} else if (event.key === "Enter") {
-		event.preventDefault();
-		if (selectedIndex.value >= 0 && selectedIndex.value < customerResults.value.length) {
-			selectCustomer(customerResults.value[selectedIndex.value]);
-		} else if (customerResults.value.length === 1) {
-			// Auto-select if only one result
-			selectCustomer(customerResults.value[0]);
-		}
-	} else if (event.key === "Escape") {
-		customerSearch.value = "";
-	}
-}
-
-/**
- * Select a customer from search results.
- * Emits select-customer event and resets search state.
- * Tracks customer selection for frequency-based suggestions.
- * @param {Object} cust - Customer object to select
- */
-function selectCustomer(cust) {
-	// Track selection for frequent customers feature
-	customerSearchStore.trackCustomerSelection(cust.name);
-	emit("select-customer", cust);
-	customerSearch.value = "";
-	selectedIndex.value = -1;
-	customerSearchFocused.value = false;
-	previousCustomer.value = null;
-}
-
-/**
- * Remove the selected customer.
- * Clears the customer and focuses the search input.
- */
-async function removeCustomer() {
-	previousCustomer.value = null;
-	await clearCustomer();
-}
-
-/**
- * Clear the currently selected customer.
- * Emits select-customer with null to deselect.
- */
-async function clearCustomer() {
-	emit("select-customer", null);
-	await nextTick();
-	const searchInput = document.getElementById("cart-customer-search");
-	if (searchInput) {
-		searchInput.focus();
-	}
-}
-
-/**
- * Open customer creation dialog with current search text.
- * Pre-fills the new customer name with the search query.
- */
-function createNewCustomer() {
-	const searchValue = customerSearch.value;
-	// Close dropdown immediately
-	customerSearch.value = "";
-	customerSearchFocused.value = false;
-	// Emit event to open customer creation dialog
-	emit("create-customer", searchValue);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Utility Functions
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Get initials from a customer name for avatar display.
- * Returns first letter of first two words, or first two letters if single word.
- *
- * @param {String} name - Customer name
- * @returns {String} 2-letter initials (uppercase)
- */
-function getInitials(name) {
-	if (!name || !name.trim()) return "?";
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	if (parts.length === 0) return "?";
-	const first = Array.from(parts[0])[0] || "?";
-	if (parts.length >= 2) {
-		const second = Array.from(parts[1])[0] || "?";
-		return (first + second).toUpperCase();
-	}
-	return Array.from(parts[0]).slice(0, 2).join("").toUpperCase();
-}
 
 /**
  * Format a numeric amount as currency string.
@@ -713,7 +465,6 @@ function selectDocType(type) {
 
 /**
  * Handle clicks outside interactive elements.
- * - Closes customer search dropdown when clicking outside
  * - Closes UOM dropdown when clicking outside
  * - Closes cart sort dropdown when clicking outside
  *
@@ -721,21 +472,6 @@ function selectDocType(type) {
  */
 function handleOutsideClick(event) {
 	const target = event.target;
-
-	// Close customer search if clicking outside
-	if (
-		customerSearchContainer.value &&
-		target instanceof Node &&
-		!customerSearchContainer.value.contains(target)
-	) {
-		customerSearch.value = "";
-
-		// Restore previous customer if set and no customer selected
-		if (previousCustomer.value && !props.customer) {
-			emit("select-customer", previousCustomer.value);
-			previousCustomer.value = null;
-		}
-	}
 
 	// Close UOM dropdown if clicking outside
 	if (openUomDropdown.value !== null) {

@@ -16,7 +16,6 @@
 
 import { useToast } from "@/composables/useToast"
 import {
-	cacheCustomersFromServer,
 	cachePaymentMethodsFromServer,
 	cacheSalesPersonsFromServer,
 	syncOfflineInvoices,
@@ -141,26 +140,6 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		return await offlineWorker.getOfflineInvoices()
 	}
 
-	/**
-	 * Cache items and customers for offline use
-	 * @param {Array} items - Items to cache
-	 * @param {Array} customers - Customers to cache
-	 */
-	async function cacheData(items, customers) {
-		try {
-			if (items?.length > 0) {
-				await offlineWorker.cacheItems(items)
-			}
-			if (customers?.length > 0) {
-				await offlineWorker.cacheCustomers(customers)
-			}
-			return true
-		} catch (error) {
-			log.error('Failed to cache data', error)
-			return false
-		}
-	}
-
 	// =========================================================================
 	// PUBLIC ACTIONS
 	// =========================================================================
@@ -220,7 +199,7 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 	}
 
 	/**
-	 * Preload data for offline use (payment methods, customers)
+	 * Preload data for offline use (payment methods, sales persons, invoices)
 	 * @param {Object} currentProfile - Current POS profile
 	 */
 	let _preloadingProfile = null
@@ -238,10 +217,6 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 		_preloadingProfile = currentProfile.name
 
 		try {
-			const cacheReady = await checkCacheReady()
-			const stats = await getCacheStats()
-			const needsRefresh = !stats.lastSync || Date.now() - stats.lastSync > 24 * 60 * 60 * 1000
-
 			// Always load payment methods for reliable offline support
 			log.info('Loading payment methods for offline use')
 			try {
@@ -273,16 +248,6 @@ export const usePOSSyncStore = defineStore("posSync", () => {
 				}
 			} catch (error) {
 				log.error('Failed to load sales persons', error)
-			}
-
-			// Load customers if cache needs refresh
-			if (!cacheReady || needsRefresh) {
-				showSuccess(__("Loading customers for offline use..."))
-
-				const customersData = await cacheCustomersFromServer(currentProfile.name)
-				await cacheData([], customersData.customers || [])
-
-				showSuccess(__("Data is ready for offline use"))
 			}
 
 			// Preload invoice history and unpaid invoices in parallel for faster startup

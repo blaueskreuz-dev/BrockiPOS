@@ -171,11 +171,6 @@ doc_events = {
 	"Item": {
 		"validate": "pos_next.validations.validate_item"
 	},
-	"Customer": {
-		"after_insert": "pos_next.realtime_events.emit_customer_event",
-		"on_update": "pos_next.realtime_events.emit_customer_event",
-		"on_trash": "pos_next.realtime_events.emit_customer_event"
-	},
 	"Sales Invoice": {
 		"validate": "pos_next.api.sales_invoice_hooks.validate",
 		"before_cancel": "pos_next.api.sales_invoice_hooks.before_cancel",

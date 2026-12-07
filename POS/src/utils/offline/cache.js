@@ -6,7 +6,6 @@ import { offlineState } from "./offlineState"
 const CACHE_STRUCTURE = {
 	// Define what gets cached
 	items: ["item_code", "item_name", "item_group", "barcodes", "price", "stock"],
-	customers: ["name", "customer_name", "mobile_no", "email_id"],
 	item_prices: ["price_list", "item_code", "price"],
 	local_stock: ["item_code", "warehouse", "actual_qty"],
 	payment_methods: [
@@ -60,19 +59,16 @@ export const CACHE_VERSION = getCacheVersion()
 export const memory = {
 	// Offline queues
 	offline_invoices: [],
-	offline_customers: [],
 	offline_payments: [],
 
 	// Cached data
 	items: [],
-	customers: [],
 	item_prices: {},
 	local_stock: {},
 	payment_methods: [],
 
 	// Metadata
 	items_last_sync: null,
-	customers_last_sync: null,
 	payment_methods_last_sync: null,
 	cache_ready: false,
 	stock_cache_ready: false,
@@ -98,7 +94,6 @@ export const initMemoryCache = async () => {
 
 		// Load items last sync timestamp
 		memory.items_last_sync = await getSetting("items_last_sync", null)
-		memory.customers_last_sync = await getSetting("customers_last_sync", null)
 		memory.cache_ready = await getSetting("cache_ready", false)
 		memory.stock_cache_ready = await getSetting("stock_cache_ready", false)
 		memory.manual_offline = await getSetting("manual_offline", false)
@@ -110,11 +105,7 @@ export const initMemoryCache = async () => {
 
 		// Load items count (don't load all items into memory, too heavy)
 		const itemsCount = await db.items.count()
-		const customersCount = await db.customers.count()
-
-		console.log(
-			`Cache initialized: ${itemsCount} items, ${customersCount} customers`,
-		)
+		console.log(`Cache initialized: ${itemsCount} items`)
 		console.log(
 			`Cache ready: ${memory.cache_ready}, Stock ready: ${memory.stock_cache_ready}`,
 		)
@@ -157,74 +148,12 @@ export const toggleManualOffline = async () => {
 	return newState
 }
 
-// Load customers from server (returns data for worker to cache)
-export const cacheCustomersFromServer = async (posProfile) => {
-	try {
-		console.log("Fetching customers from server...")
-
-		const response = await call("pos_next.api.customers.get_customers", {
-                        pos_profile: posProfile,
-                        start: 0,
-                        limit: 0, // Get all customers
-                })
-
-		if (response.message && Array.isArray(response.message)) {
-			const customers = response.message
-
-			console.log(`Fetched ${customers.length} customers from server`)
-			return { customers }
-		}
-
-		return { customers: [] }
-	} catch (error) {
-		console.error("Error fetching customers from server:", error)
-		throw error
-	}
-}
-
-// Search customers in cache
-export const searchCachedCustomers = async (searchTerm = "", limit = 50) => {
-	try {
-		if (!searchTerm) {
-			return await db.customers.limit(limit).toArray()
-		}
-
-		const term = searchTerm.toLowerCase()
-
-		// Search by name, mobile, or email
-		const results = await db.customers
-			.where("customer_name")
-			.startsWithIgnoreCase(term)
-			.or("mobile_no")
-			.startsWithIgnoreCase(term)
-			.or("email_id")
-			.startsWithIgnoreCase(term)
-			.limit(limit)
-			.toArray()
-
-		return results
-	} catch (error) {
-		console.error("Error searching cached customers:", error)
-		return []
-	}
-}
-
 // Get item from cache by code
 export const getCachedItem = async (itemCode) => {
 	try {
 		return await db.items.get(itemCode)
 	} catch (error) {
 		console.error("Error getting cached item:", error)
-		return null
-	}
-}
-
-// Get customer from cache by name
-export const getCachedCustomer = async (customerName) => {
-	try {
-		return await db.customers.get(customerName)
-	} catch (error) {
-		console.error("Error getting cached customer:", error)
 		return null
 	}
 }
@@ -245,24 +174,20 @@ export const clearAllCache = async () => {
 
 		// Clear IndexedDB tables
 		await db.items.clear()
-		await db.customers.clear()
 		await db.item_prices.clear()
 		await db.stock.clear()
 		await db.sales_persons.clear()
 
 		// Reset memory
 		memory.items = []
-		memory.customers = []
 		memory.item_prices = {}
 		memory.local_stock = {}
 		memory.items_last_sync = null
-		memory.customers_last_sync = null
 		memory.cache_ready = false
 		memory.stock_cache_ready = false
 
 		// Update settings
 		await setSetting("items_last_sync", null)
-		await setSetting("customers_last_sync", null)
 		await setSetting("cache_ready", false)
 		await setSetting("stock_cache_ready", false)
 
@@ -278,14 +203,12 @@ export const clearAllCache = async () => {
 export const getCacheStats = async () => {
 	try {
 		const itemsCount = await db.items.count()
-		const customersCount = await db.customers.count()
 		const queuedInvoices = await db.invoice_queue
 			.filter((inv) => inv.synced === false)
 			.count()
 
 		return {
 			items: itemsCount,
-			customers: customersCount,
 			queuedInvoices,
 			cacheReady: memory.cache_ready,
 			stockReady: memory.stock_cache_ready,
@@ -297,7 +220,6 @@ export const getCacheStats = async () => {
 		console.error("Error getting cache stats:", error)
 		return {
 			items: 0,
-			customers: 0,
 			queuedInvoices: 0,
 			cacheReady: false,
 			stockReady: false,

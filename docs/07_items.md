@@ -23,3 +23,4 @@ These custom fields on Item control the POS:
 - Lines can be changed (quantity, price, line discount) by tapping them.
 - "Bonrabatt" gives a discount on the whole cart, except items with "No Cart Discount".
 - Receipts can be parked and picked up again from the action panel.
+- There is no customer selection. Every sale is booked to the POS Profile's default customer, which must be set.

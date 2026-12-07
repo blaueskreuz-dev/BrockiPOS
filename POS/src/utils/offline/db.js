@@ -9,7 +9,7 @@ const log = logger.create("OfflineDB")
  *
  * This module provides:
  * - Auto-versioned Dexie database with schema migration
- * - Offline caching for items, customers, stock, prices
+ * - Offline caching for items, stock, prices
  * - Queue management for offline invoices and payments
  * - Settings persistence and translation cache
  *
@@ -46,9 +46,6 @@ const CURRENT_SCHEMA = {
 	// variant_of index allows querying variants by their template item
 	// brand index allows efficient brand-based filtering in offline mode
 	items: "&item_code, item_name, item_group, variant_of, has_variants, brand, *barcodes",
-
-	// Customers cache
-	customers: "&name, customer_name, mobile_no, email_id",
 
 	// Price list cache
 	item_prices: "&[price_list+item_code], price_list, item_code",
@@ -221,7 +218,7 @@ export const setSetting = async (key, value) => {
 }
 
 /**
- * Clear all cached data (items, customers, stock, etc.)
+ * Clear all cached data (items, stock, etc.)
  * Preserves critical data like invoices, drafts, and settings
  * @param {Object} options - Options for clearing
  * @param {boolean} options.preserveInvoices - Keep invoice queue (default: true)
@@ -238,7 +235,6 @@ export const clearCachedData = async (options = {}) => {
 
 	const results = {
 		items: 0,
-		customers: 0,
 		stock: 0,
 		item_prices: 0,
 		payment_methods: 0,
@@ -252,7 +248,6 @@ export const clearCachedData = async (options = {}) => {
 	try {
 		// Always clear these cache tables
 		results.items = await db.items.clear()
-		results.customers = await db.customers.clear()
 		results.stock = await db.stock.clear()
 		results.item_prices = await db.item_prices.clear()
 		results.payment_methods = await db.payment_methods.clear()

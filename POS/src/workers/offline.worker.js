@@ -431,58 +431,6 @@ async function getAllCachedItems() {
 	}
 }
 
-// Search cached customers
-async function searchCachedCustomers(searchTerm = "", limit = 20) {
-	try {
-		const db = await initDB()
-		const term = searchTerm.toLowerCase()
-
-		if (!term) {
-			return limit > 0
-				? await db.table("customers").limit(limit).toArray()
-				: await db.table("customers").toArray()
-		}
-
-		// Get all customers and filter in memory for 'includes' behavior
-		// This is fast because IndexedDB is already in-memory for small datasets
-		const allCustomers = await db.table("customers").toArray()
-
-		const results = allCustomers
-			.filter((cust) => {
-				const name = (cust.customer_name || "").toLowerCase()
-				const mobile = (cust.mobile_no || "").toLowerCase()
-				const id = (cust.name || "").toLowerCase()
-
-				return name.includes(term) || mobile.includes(term) || id.includes(term)
-			})
-			.slice(0, limit || allCustomers.length)
-
-		return results
-	} catch (error) {
-		log.error("Error searching cached customers", error)
-		return []
-	}
-}
-
-/**
- * Delete customers from cache by their names (primary keys)
- *
- * @param {string[]} customerNames - Array of customer names to delete
- * @returns {Promise<boolean>} Success status
- */
-async function deleteCustomers(customerNames) {
-	if (!customerNames || customerNames.length === 0) return true
-	try {
-		const db = await initDB()
-		await db.table("customers").bulkDelete(customerNames)
-		log.success(`Deleted ${customerNames.length} customers from cache`)
-		return true
-	} catch (error) {
-		log.error("Error deleting customers from cache", error)
-		throw error
-	}
-}
-
 /**
  * Cache items with transaction batching (10x faster)
  * Uses Dexie transactions for ACID guarantees and batch processing for performance
@@ -605,50 +553,6 @@ async function cacheItemsFromServer(items, batchSize) {
 }
 
 /**
- * Cache customers with transaction support
- * @param {Array<Object>} customers - Customers to cache
- * @returns {Promise<Object>} Result
- */
-async function cacheCustomersFromServer(customers) {
-	if (!customers || customers.length === 0) {
-		return { success: true, count: 0, duration: 0 }
-	}
-
-	const startTime = performance.now()
-
-	try {
-		const db = await initDB()
-
-		// Use transaction for consistency
-		await db.transaction('rw', 'customers', 'settings', async () => {
-			// Batch insert in chunks
-			const batches = chunkArray(customers, CONFIG.BATCH_SIZE)
-			for (const batch of batches) {
-				await db.table("customers").bulkPut(batch)
-			}
-
-			// Update metadata
-			await db.table("settings").put({
-				key: "customers_last_sync",
-				value: Date.now(),
-			})
-		})
-
-		const duration = Math.round(performance.now() - startTime)
-		recordMetric('cacheCustomers', duration, false)
-
-		log.success(`Cached ${customers.length} customers in ${duration}ms`)
-
-		return { success: true, count: customers.length, duration }
-
-	} catch (error) {
-		recordMetric('cacheCustomers', performance.now() - startTime, true)
-		log.error("Error caching customers", error)
-		throw error
-	}
-}
-
-/**
  * Clear items cache with transaction
  * @returns {Promise<Object>} Result
  */
@@ -667,28 +571,6 @@ async function clearItemsCache() {
 
 	} catch (error) {
 		log.error("Error clearing items cache", error)
-		throw error
-	}
-}
-
-/**
- * Clear customers cache with transaction
- * @returns {Promise<Object>} Result
- */
-async function clearCustomersCache() {
-	try {
-		const db = await initDB()
-
-		await db.transaction('rw', 'customers', 'settings', async () => {
-			await db.table("customers").clear()
-			await db.table("settings").put({ key: "customers_last_sync", value: null })
-		})
-
-		log.info("Customers cache cleared")
-		return { success: true }
-
-	} catch (error) {
-		log.error("Error clearing customers cache", error)
 		throw error
 	}
 }
@@ -794,7 +676,7 @@ async function getCacheStats() {
 	try {
 		const db = await initDB()
 
-		const [totalCount, hiddenCount, customerCount, queuedInvoices, lastSyncSetting] =
+		const [totalCount, hiddenCount, queuedInvoices, lastSyncSetting] =
 			await Promise.all([
 				db.table("items").count(),
 				// Count items hidden from display based on current mode:
@@ -803,7 +685,6 @@ async function getCacheStats() {
 				showVariantsAsItems
 					? db.table("items").filter(item => !!item.has_variants).count()
 					: db.table("items").filter(item => !!item.variant_of).count(),
-				db.table("customers").count(),
 				getOfflineInvoiceCount(),
 				db.table("settings").get("items_last_sync"),
 			])
@@ -812,7 +693,6 @@ async function getCacheStats() {
 
 		return {
 			items: itemCount,
-			customers: customerCount,
 			queuedInvoices,
 			cacheReady: itemCount > 0,
 			lastSync: lastSyncSetting?.value || null,
@@ -821,7 +701,6 @@ async function getCacheStats() {
 		log.error("Error getting cache stats", error)
 		return {
 			items: 0,
-			customers: 0,
 			queuedInvoices: 0,
 			cacheReady: false,
 			lastSync: null,
@@ -1141,27 +1020,12 @@ self.onmessage = async (event) => {
 				result = await getAllCachedItems()
 				break
 
-			case "SEARCH_CUSTOMERS":
-				result = await searchCachedCustomers(payload.searchTerm, payload.limit)
-				break
-
 			case "CACHE_ITEMS":
 				result = await cacheItemsFromServer(payload.items, payload.batchSize)
 				break
 
-			case "CACHE_CUSTOMERS":
-				result = await cacheCustomersFromServer(payload.customers)
-				break
-			case "DELETE_CUSTOMERS":
-				result = await deleteCustomers(payload.customerNames)
-				break
-
 			case "CLEAR_ITEMS_CACHE":
 				result = await clearItemsCache()
-				break
-
-			case "CLEAR_CUSTOMERS_CACHE":
-				result = await clearCustomersCache()
 				break
 
 			case "GET_METRICS":

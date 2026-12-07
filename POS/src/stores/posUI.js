@@ -11,7 +11,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 
 	// Dialog states using the dialog composable
 	const { isOpen: showPaymentDialog } = useDialog("payment")
-	const { isOpen: showCustomerDialog } = useDialog("customer")
 	const { isOpen: showSuccessDialog } = useDialog("success")
 	const { isOpen: showOpenShiftDialog } = useDialog("openShift")
 	const { isOpen: showShiftStatsDialog } = useDialog("shiftStats")
@@ -23,7 +22,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const { isOpen: showHistoryDialog } = useDialog("history")
 	const { isOpen: showCancelInvoiceDialog } = useDialog("cancelInvoice")
 	const { isOpen: showOfflineInvoicesDialog } = useDialog("offlineInvoices")
-	const { isOpen: showCreateCustomerDialog } = useDialog("createCustomer")
 	const { isOpen: showLogoutDialog } = useDialog("logout")
 	const { isOpen: showItemSelectionDialog } = useDialog("itemSelection")
 	const { isOpen: showErrorDialog } = useDialog("invoiceError")
@@ -45,9 +43,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const lastPaidAmount = ref(0)
 	const lastChangeAmount = ref(0)
 	const lastIsReturn = ref(false)
-
-	// Customer dialog state
-	const initialCustomerName = ref("")
 
 	// Mobile responsiveness
 	const mobileActiveTab = ref("items") // 'items' or 'cart'
@@ -108,10 +103,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showSuccessDialog.value = true
 	}
 
-	function setInitialCustomerName(name) {
-		initialCustomerName.value = name
-	}
-
 	// Layout actions
 	function clampLeftPanelWidth(width, containerWidth) {
 		const safeContainerWidth =
@@ -151,7 +142,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	function resetAllDialogs() {
 		// Close all dialogs on logout to prevent stale state
 		showPaymentDialog.value = false
-		showCustomerDialog.value = false
 		showSuccessDialog.value = false
 		showOpenShiftDialog.value = false
 		showShiftStatsDialog.value = false
@@ -163,7 +153,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showHistoryDialog.value = false
 		showCancelInvoiceDialog.value = false
 		showOfflineInvoicesDialog.value = false
-		showCreateCustomerDialog.value = false
 		showLogoutDialog.value = false
 		showItemSelectionDialog.value = false
 		showErrorDialog.value = false
@@ -174,7 +163,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		// State
 		isLoading,
 		showPaymentDialog,
-		showCustomerDialog,
 		showSuccessDialog,
 		showOpenShiftDialog,
 		showShiftStatsDialog,
@@ -186,7 +174,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showHistoryDialog,
 		showCancelInvoiceDialog,
 		showOfflineInvoicesDialog,
-		showCreateCustomerDialog,
 		showLogoutDialog,
 		showItemSelectionDialog,
 		showErrorDialog,
@@ -202,7 +189,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		lastPaidAmount,
 		lastChangeAmount,
 		lastIsReturn,
-		initialCustomerName,
 		mobileActiveTab,
 		windowWidth,
 		leftPanelWidth,
@@ -218,7 +204,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showError,
 		clearError,
 		showSuccess,
-		setInitialCustomerName,
 		setLeftPanelWidth,
 		setResizing,
 		updateLayoutBounds,

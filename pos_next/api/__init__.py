@@ -8,7 +8,6 @@ from . import invoices
 from . import items
 from . import shifts
 from . import pos_profile
-from . import customers
 from . import utilities
 from . import auth
 

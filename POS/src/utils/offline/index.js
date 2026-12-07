@@ -35,13 +35,9 @@ export {
 export {
 	cacheItems,
 	getItemWithPrice,
-	cacheCustomers,
-	searchCachedCustomers as searchCachedCustomersOld,
 	getItemsLastSync,
-	getCustomersLastSync,
 	isCacheFresh,
 	clearItemsCache,
-	clearCustomersCache,
 } from "./items"
 
 // New cache system exports (excluding setManualOffline/toggleManualOffline - use offlineState instead)
@@ -51,14 +47,11 @@ export {
 	isCacheReady,
 	isStockCacheReady,
 	isManualOffline,
-	cacheCustomersFromServer,
 	cachePaymentMethodsFromServer,
 	getCachedPaymentMethods,
 	cacheSalesPersonsFromServer,
 	getCachedSalesPersons,
-	searchCachedCustomers,
 	getCachedItem,
-	getCachedCustomer,
 	needsCacheRefresh,
 	clearAllCache,
 	getCacheStats,

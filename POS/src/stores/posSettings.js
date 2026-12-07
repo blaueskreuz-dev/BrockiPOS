@@ -23,7 +23,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		// Display Settings
 		default_card_view: 0,
 		display_item_code: 0,
-		show_customer_balance: 0,
 		hide_expected_amount: 0,
 		display_discount_percentage: 0,
 		display_discount_amount: 0,
@@ -34,9 +33,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		create_only_sales_order: 0,
 		// Pricing & Display
 		decimal_precision: "2",
-		// Customer Settings
-		allow_customer_purchase_order: 0,
-		allow_duplicate_customer_names: 0,
 		// Printing
 		allow_print_last_invoice: 0,
 		silent_print: 0,
@@ -105,9 +101,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const displayItemCode = computed(() =>
 		Boolean(settings.value.display_item_code),
 	)
-	const showCustomerBalance = computed(() =>
-		Boolean(settings.value.show_customer_balance),
-	)
 	const hideExpectedAmount = computed(() =>
 		Boolean(settings.value.hide_expected_amount),
 	)
@@ -135,14 +128,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	// Computed - Pricing & Display
 	const decimalPrecision = computed(
 		() => Number.parseInt(settings.value.decimal_precision) || 2,
-	)
-
-	// Computed - Customer Settings
-	const allowCustomerPurchaseOrder = computed(() =>
-		Boolean(settings.value.allow_customer_purchase_order),
-	)
-	const allowDuplicateCustomerNames = computed(() =>
-		Boolean(settings.value.allow_duplicate_customer_names),
 	)
 
 	// Computed - Printing
@@ -269,7 +254,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			use_exact_amount: 0,
 			default_card_view: 0,
 			display_item_code: 0,
-			show_customer_balance: 0,
 			hide_expected_amount: 0,
 			display_discount_percentage: 0,
 			display_discount_amount: 0,
@@ -278,8 +262,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			allow_select_sales_order: 0,
 			create_only_sales_order: 0,
 			decimal_precision: "2",
-			allow_customer_purchase_order: 0,
-			allow_duplicate_customer_names: 0,
 			allow_print_last_invoice: 0,
 			silent_print: 0,
 			use_delivery_charges: 0,
@@ -372,7 +354,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		// Computed - Display Settings
 		defaultCardView,
 		displayItemCode,
-		showCustomerBalance,
 		hideExpectedAmount,
 		displayDiscountPercentage,
 		displayDiscountAmount,
@@ -386,9 +367,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		// Computed - Pricing & Display
 		decimalPrecision,
 
-		// Computed - Customer Settings
-		allowCustomerPurchaseOrder,
-		allowDuplicateCustomerNames,
 
 		// Computed - Printing
 		allowPrintLastInvoice,

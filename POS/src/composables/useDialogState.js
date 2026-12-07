@@ -15,7 +15,6 @@ import { computed, readonly, ref, watch } from "vue"
  * @example
  * // In POSSale.vue (or any component with dialogs):
  * const { isOpen: showPaymentDialog } = useDialog('payment')
- * const { isOpen: showCustomerDialog } = useDialog('customer')
  * // Use showPaymentDialog.value = true/false as normal
  *
  * @example

@@ -104,10 +104,8 @@
 							'flex flex-col bg-gray-50 overflow-hidden',
 							uiStore.isDesktop ? 'col-start-1 row-start-1 min-h-0' : 'flex-1',
 						]" style="min-width: 300px; contain: layout style paint">
-							<InvoiceCart :items="cartStore.invoiceItems" :customer="cartStore.customer"
-								:pos-profile="shiftStore.profileName" :currency="shiftStore.profileCurrency"
+							<InvoiceCart :items="cartStore.invoiceItems" :currency="shiftStore.profileCurrency"
 								@update-quantity="cartStore.updateItemQuantity" @remove-item="handleRemoveItem"
-								@select-customer="handleCustomerSelected" @create-customer="handleCreateCustomer"
 								@proceed-to-payment="handleProceedToPayment" @update-uom="cartStore.changeItemUOM"
 								@edit-item="handleEditItem" />
 						</div>
@@ -186,10 +184,6 @@
 				@payment-completed="handlePaymentCompleted"
 				@update-additional-discount="handleAdditionalDiscountUpdate" />
 
-			<!-- Customer Selection Dialog -->
-			<CustomerDialog v-model="uiStore.showCustomerDialog" :pos-profile="shiftStore.profileName"
-				@customer-selected="handleCustomerSelected" />
-
 			<!-- Shift Opening Dialog -->
 			<ShiftOpeningDialog v-model="uiStore.showOpenShiftDialog" @shift-opened="handleShiftOpened" />
 
@@ -233,11 +227,6 @@
 				:pending-invoices="offlineStore.pendingInvoicesList" :is-syncing="offlineStore.isSyncing"
 				:currency="shiftStore.profileCurrency" @sync-all="handleSyncAll"
 				@refresh="offlineStore.loadPendingInvoices" />
-
-			<!-- Create/Edit Customer Dialog -->
-			<CreateCustomerDialog v-model="uiStore.showCreateCustomerDialog" :pos-profile="shiftStore.profileName"
-				:initial-name="uiStore.initialCustomerName" :customer="editCustomer"
-				@customer-created="handleCustomerCreated" @customer-updated="handleCustomerUpdated" />
 
 			<!-- POS Settings -->
 			<POSSettings v-model="showPOSSettings" :pos-profile="shiftStore.profileName" />
@@ -451,8 +440,6 @@ import ActionPanel from "@/components/sale/ActionPanel.vue";
 import PriceKeypadDialog from "@/components/sale/PriceKeypadDialog.vue";
 import { generateUUID } from "@/utils/offline/uuid";
 import CartDiscountDialog from "@/components/sale/CartDiscountDialog.vue";
-import CreateCustomerDialog from "@/components/sale/CreateCustomerDialog.vue";
-import CustomerDialog from "@/components/sale/CustomerDialog.vue";
 import DraftInvoicesDialog from "@/components/sale/DraftInvoicesDialog.vue";
 import InvoiceCart from "@/components/sale/InvoiceCart.vue";
 import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
@@ -487,7 +474,6 @@ import { call } from "@/utils/apiWrapper";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useToast } from "@/composables/useToast";
 
-import { useCustomerSearchStore } from "@/stores/customerSearch";
 import { useItemSearchStore } from "@/stores/itemSearch";
 import { useStockStore } from "@/stores/stock";
 // Pinia Stores
@@ -510,7 +496,6 @@ const draftsStore = usePOSDraftsStore();
 const posSettingsStore = usePOSSettingsStore();
 const itemStore = useItemSearchStore();
 const stockStore = useStockStore();
-const customerSearchStore = useCustomerSearchStore();
 const bootstrapStore = useBootstrapStore();
 
 useCustomerDisplayPublisher({
@@ -552,8 +537,6 @@ const itemsSelectorRef = ref(null);
 const priceKeypadItem = ref(null);
 const containerRef = ref(null);
 const dividerRef = ref(null);
-const pendingPaymentAfterCustomer = ref(false);
-const editCustomer = ref(null); // Customer being edited (null for create mode)
 const showClearCacheDialog = ref(false);
 const clearCacheOverlayRef = ref(null);
 
@@ -1215,44 +1198,9 @@ function handleAdditionalDiscountUpdate(discountAmount) {
 	cartStore.rebuildIncrementalCache();
 }
 
-function handleCustomerSelected(selectedCustomer) {
-	if (selectedCustomer) {
-		cartStore.setCustomer(selectedCustomer);
-		uiStore.showCustomerDialog = false;
-		showSuccess(__("{0} selected", [selectedCustomer.customer_name]));
-
-		if (pendingPaymentAfterCustomer.value) {
-			pendingPaymentAfterCustomer.value = false;
-			uiStore.showPaymentDialog = true;
-		}
-	} else {
-		cartStore.setCustomer(null);
-	}
-}
-
-function handleCreateCustomer(searchValue) {
-	editCustomer.value = null; // Clear edit mode
-	uiStore.setInitialCustomerName(searchValue || "");
-	uiStore.showCreateCustomerDialog = true;
-}
-
-function handleEditCustomer(customer) {
-	editCustomer.value = customer; // Set customer for edit mode
-	uiStore.setInitialCustomerName("");
-	uiStore.showCreateCustomerDialog = true;
-}
-
 function handleProceedToPayment() {
 	if (cartStore.isEmpty) {
 		showWarning(__("Please add items to cart before proceeding to payment"));
-		return;
-	}
-
-	const customerValue = cartStore.customer?.name || cartStore.customer;
-	if (!customerValue && !shiftStore.profileCustomer) {
-		showWarning(__("Please select a customer before proceeding"));
-		uiStore.showCustomerDialog = true;
-		pendingPaymentAfterCustomer.value = true;
 		return;
 	}
 
@@ -1275,12 +1223,6 @@ async function handleErrorRetry() {
 
 async function handlePaymentCompleted(paymentData) {
 	const customer = cartStore.customer?.name || cartStore.customer || shiftStore.profileCustomer;
-	if (!customer) {
-		showWarning(__("Please select a customer before proceeding"));
-		uiStore.showPaymentDialog = false;
-		uiStore.showCustomerDialog = true;
-		return;
-	}
 
 	try {
 		applyPaymentToCart(paymentData);
@@ -1648,28 +1590,6 @@ function handleBatchSerialSelected(batchSerial) {
 			showError(error.message);
 		}
 	}
-}
-
-async function handleCustomerCreated(newCustomer) {
-	cartStore.setCustomer(newCustomer);
-	uiStore.showCreateCustomerDialog = false;
-	editCustomer.value = null; // Clear edit mode
-
-	// Add new customer to IndexedDB cache for instant search availability
-	await customerSearchStore.addCustomerToCache(newCustomer);
-
-	showSuccess(__("{0} created and selected", [newCustomer.customer_name]));
-}
-
-async function handleCustomerUpdated(updatedCustomer) {
-	cartStore.setCustomer(updatedCustomer);
-	uiStore.showCreateCustomerDialog = false;
-	editCustomer.value = null; // Clear edit mode
-
-	// Update customer in IndexedDB cache for instant search availability
-	await customerSearchStore.addCustomerToCache(updatedCustomer);
-
-	showSuccess(__("{0} updated", [updatedCustomer.customer_name]));
 }
 
 function handleClearCache() {

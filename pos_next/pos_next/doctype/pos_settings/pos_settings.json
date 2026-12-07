@@ -23,7 +23,6 @@
   "section_break_display",
   "default_card_view",
   "display_item_code",
-  "show_customer_balance",
   "column_break_display",
   "hide_expected_amount",
   "display_discount_percentage",
@@ -36,9 +35,6 @@
   "column_break_operations",
   "section_break_pricing",
   "decimal_precision",
-  "section_break_customer",
-  "allow_customer_purchase_order",
-  "allow_duplicate_customer_names",
   "section_break_printing",
   "allow_print_last_invoice",
   "silent_print",
@@ -192,13 +188,6 @@
    "label": "Display Item Code"
   },
   {
-   "default": "0",
-   "description": "Display customer balance on screen",
-   "fieldname": "show_customer_balance",
-   "fieldtype": "Check",
-   "label": "Show Customer Balance"
-  },
-  {
    "fieldname": "column_break_display",
    "fieldtype": "Column Break"
   },
@@ -274,26 +263,6 @@
    "fieldtype": "Select",
    "label": "Decimal Precision",
    "options": "2\n3\n4\n5\n6"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_customer",
-   "fieldtype": "Section Break",
-   "label": "Customer Settings"
-  },
-  {
-   "default": "0",
-   "description": "Accept customer purchase orders",
-   "fieldname": "allow_customer_purchase_order",
-   "fieldtype": "Check",
-   "label": "Allow Customer Purchase Order"
-  },
-  {
-   "default": "0",
-   "description": "Permit duplicate customer names",
-   "fieldname": "allow_duplicate_customer_names",
-   "fieldtype": "Check",
-   "label": "Allow Duplicate Customer Names"
   },
   {
    "collapsible": 1,

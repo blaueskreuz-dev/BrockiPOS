@@ -346,7 +346,6 @@ class OfflineWorkerClient {
 				return 0
 			case "GET_INVOICES":
 			case "GET_ALL_ITEMS":
-			case "SEARCH_CUSTOMERS":
 			case "GET_PAYMENT_METHODS":
 				return []
 			case "IS_CACHE_READY":
@@ -354,7 +353,6 @@ class OfflineWorkerClient {
 			case "GET_CACHE_STATS":
 				return {
 					items: 0,
-					customers: 0,
 					queuedInvoices: 0,
 					cacheReady: false,
 					lastSync: null
@@ -365,11 +363,9 @@ class OfflineWorkerClient {
 			case "SAVE_INVOICE":
 			case "DELETE_INVOICE":
 			case "CACHE_ITEMS":
-			case "CACHE_CUSTOMERS":
 			case "CACHE_PAYMENT_METHODS":
 			case "UPDATE_STOCK_QUANTITIES":
 			case "CLEAR_ITEMS_CACHE":
-			case "CLEAR_CUSTOMERS_CACHE":
 				// For write operations, throw error so caller knows to handle differently
 				throw new Error(`Worker unavailable: Cannot perform ${type}`)
 			default:
@@ -402,20 +398,8 @@ class OfflineWorkerClient {
 		return this.sendMessage("GET_ALL_ITEMS")
 	}
 
-	async searchCachedCustomers(searchTerm = "", limit = 20) {
-		return this.sendMessage("SEARCH_CUSTOMERS", { searchTerm, limit })
-	}
-
 	async cacheItems(items, batchSize) {
 		return this.sendMessage("CACHE_ITEMS", { items, ...(batchSize ? { batchSize } : {}) })
-	}
-
-	async cacheCustomers(customers) {
-		return this.sendMessage("CACHE_CUSTOMERS", { customers })
-	}
-
-	async deleteCustomers(customerNames) {
-		return this.sendMessage("DELETE_CUSTOMERS", { customerNames })
 	}
 
 	async cachePaymentMethods(paymentMethods) {
@@ -467,10 +451,6 @@ class OfflineWorkerClient {
 
 	async clearItemsCache() {
 		return this.sendMessage("CLEAR_ITEMS_CACHE")
-	}
-
-	async clearCustomersCache() {
-		return this.sendMessage("CLEAR_CUSTOMERS_CACHE")
 	}
 
 
