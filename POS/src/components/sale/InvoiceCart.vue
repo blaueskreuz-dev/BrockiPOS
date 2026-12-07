@@ -18,8 +18,6 @@
      - Column header (Item / Qty / Rate / Discount / Total) and one row per line
      - Each item shows: name, quantity controls, rate, discount, total
      - Quantity controls: increment/decrement buttons + manual input
-     - UOM (Unit of Measure) dropdown selector
-     - Serial item support with edit dialog
      - Empty cart state with quick action buttons
 
   ============================================================================
@@ -27,8 +25,6 @@
   ============================================================================
 
   - Smart Quantity Steps: Automatically detects decimal precision for +/- buttons
-  - UOM Conversion: Change units with automatic price recalculation
-  - Serial Number Support: Special handling for serialized inventory items
   - Responsive Design: Adapts to mobile and desktop layouts
   - Touch Optimized: Large tap targets and touch feedback
   - RTL Support: Fully supports right-to-left languages
@@ -82,71 +78,31 @@
 					</div>
 
 					<!-- Quantity -->
-					<!-- For serial items, show serial badge with edit button -->
 					<div
-						v-if="item.has_serial_no && item.serial_no"
-						class="justify-self-start flex items-center gap-1"
-						@click.stop
-					>
-						<div class="flex items-center bg-primary/10 rounded-lg px-2.5 h-10">
-							<FeatherIcon name="hash" class="w-3.5 h-3.5 text-primary me-1" />
-							<span class="text-base font-bold text-primary">{{ item.quantity }}</span>
-						</div>
-						<button
-							type="button"
-							@click="openEditDialog(item)"
-							class="flex items-center justify-center w-10 h-10 bg-primary hover:bg-primary-hover active:bg-primary-active text-white rounded-lg transition-colors"
-							:title="__('Edit serials')"
-						>
-							<FeatherIcon name="edit-2" class="w-4 h-4" />
-						</button>
-					</div>
-					<!-- For non-serial items, show normal quantity controls -->
-					<div
-						v-else
-						:class="[
-							'justify-self-start flex items-center rounded-lg overflow-hidden',
-							item.is_resolved_barcode ? 'bg-amber-50 border border-amber-300' : ''
-						]"
+						class="justify-self-start flex items-center rounded-lg overflow-hidden"
 						@click.stop
 					>
 						<button
 							type="button"
 							@click.stop="decrementQuantity(item)"
-							:disabled="item.is_resolved_barcode"
-							:class="[
-								'w-10 h-10 flex items-center justify-center transition-colors touch-manipulation',
-								item.is_resolved_barcode
-									? 'text-gray-400 cursor-not-allowed'
-									: 'text-primary hover:bg-primary/20 active:bg-primary/30'
-							]"
+							class="w-10 h-10 flex items-center justify-center transition-colors touch-manipulation text-primary hover:bg-primary/20 active:bg-primary/30"
 							:aria-label="__('Decrease quantity')"
-							:title="item.is_resolved_barcode ? __('Quantity locked (barcode item)') : __('Decrease quantity')"
+							:title="__('Decrease quantity')"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4" />
 							</svg>
 						</button>
 						<span
-							:class="[
-								'w-12 h-10 flex items-center justify-center text-base font-bold tabular-nums select-none',
-								item.is_resolved_barcode ? 'text-amber-700' : 'text-gray-900'
-							]"
+							class="w-12 h-10 flex items-center justify-center text-base font-bold tabular-nums select-none text-gray-900"
 							:aria-label="__('Quantity')"
-							:title="item.is_resolved_barcode ? __('Quantity locked (barcode item)') : ''"
 						>{{ formatQuantity(item.quantity) }}</span>
 						<button
 							type="button"
 							@click.stop="incrementQuantity(item)"
-							:disabled="item.is_resolved_barcode"
-							:class="[
-								'w-10 h-10 flex items-center justify-center transition-colors touch-manipulation',
-								item.is_resolved_barcode
-									? 'text-gray-400 cursor-not-allowed'
-									: 'text-primary hover:bg-primary/20 active:bg-primary/30'
-							]"
+							class="w-10 h-10 flex items-center justify-center transition-colors touch-manipulation text-primary hover:bg-primary/20 active:bg-primary/30"
 							:aria-label="__('Increase quantity')"
-							:title="item.is_resolved_barcode ? __('Quantity locked (barcode item)') : __('Increase quantity')"
+							:title="__('Increase quantity')"
 						>
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
@@ -215,7 +171,6 @@ import { computeLineTotal } from "@/utils/cartTotals";
 import { useFormatters } from "@/composables/useFormatters";
 import { useCartSort } from "@/composables/useCartSort";
 import { logger } from "@/utils/logger";
-import { FeatherIcon } from "frappe-ui";
 
 const log = logger.create("InvoiceCart");
 import { onBeforeUnmount, onMounted, ref } from "vue";
@@ -262,7 +217,6 @@ const emit = defineEmits([
 	"update-quantity", // (rowId, newQty) - Update line quantity
 	"remove-item", // (rowId) - Remove line from cart
 	"proceed-to-payment", // () - Navigate to payment screen
-	"update-uom", // (itemCode, newUom) - Change item's unit of measure
 	"edit-item", // (item) - Open item edit dialog
 	// "create-sales-order", // () - Create Sales Order // Removed as per instruction
 ]);
@@ -283,9 +237,6 @@ const {
 // Edit item dialog state
 const showEditDialog = ref(false); // Controls edit dialog visibility
 const selectedItem = ref(null); // Item being edited
-
-// UOM dropdown state - tracks which item's UOM dropdown is open (by item_code)
-const openUomDropdown = ref(null);
 
 // Cart sort dropdown container (template ref for outside-click detection)
 const cartSortContainer = ref(null);
@@ -370,9 +321,6 @@ function getSmartStep(quantity) {
  * @param {Object} item - Cart item to increment
  */
 function incrementQuantity(item) {
-	// Prevent editing resolved barcode items
-	if (item.is_resolved_barcode) return;
-
 	const step = getSmartStep(item.quantity);
 	const newQty = Math.round((item.quantity + step) * 10000) / 10000;
 	emit("update-quantity", item.row_id, newQty);
@@ -385,9 +333,6 @@ function incrementQuantity(item) {
  * @param {Object} item - Cart item to decrement
  */
 function decrementQuantity(item) {
-	// Prevent editing resolved barcode items
-	if (item.is_resolved_barcode) return;
-
 	const step = getSmartStep(item.quantity);
 	const newQty = Math.round((item.quantity - step) * 10000) / 10000;
 
@@ -400,40 +345,12 @@ function decrementQuantity(item) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// UOM (Unit of Measure) Functions
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Toggle UOM dropdown visibility for an item.
- * Uses unique key combining item_code + uom to handle same item with different UOMs.
- */
-function toggleUomDropdown(rowId) {
-	openUomDropdown.value = openUomDropdown.value === rowId ? null : rowId;
-}
-
-/**
- * Select a UOM from dropdown - changes UOM and closes dropdown
- * Handles merging if target UOM already exists in cart
- */
-async function selectUom(item, newUom) {
-	if (item.uom === newUom) {
-		openUomDropdown.value = null;
-		return;
-	}
-
-	await cartStore.changeItemUOM(item.row_id, newUom);
-	openUomDropdown.value = null;
-	emit("update-uom", item.item_code, newUom);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Item Edit Dialog Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Open the edit item dialog for an item.
  * Creates a copy of the item to avoid mutating the original.
- * Used for serial number items and advanced editing.
  *
  * @param {Object} item - Cart item to edit
  */
@@ -465,23 +382,12 @@ function selectDocType(type) {
 
 /**
  * Handle clicks outside interactive elements.
- * - Closes UOM dropdown when clicking outside
  * - Closes cart sort dropdown when clicking outside
  *
  * @param {MouseEvent} event - Click event
  */
 function handleOutsideClick(event) {
 	const target = event.target;
-
-	// Close UOM dropdown if clicking outside
-	if (openUomDropdown.value !== null) {
-		// Check if click is outside all UOM dropdowns
-		const clickedInsideUomDropdown =
-			target instanceof Element && target.closest(".group\\/uom");
-		if (!clickedInsideUomDropdown) {
-			openUomDropdown.value = null;
-		}
-	}
 
 	// Close cart sort dropdown if clicking outside
 	if (

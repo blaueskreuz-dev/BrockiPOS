@@ -29,39 +29,18 @@
 <script setup>
 import ItemButton from "@/components/sale/ItemButton.vue"
 import { useItemSearchStore } from "@/stores/itemSearch"
-import { usePOSSettingsStore } from "@/stores/posSettings"
-import { useToast } from "@/composables/useToast"
 import { storeToRefs } from "pinia"
 import { onUnmounted, watch } from "vue"
 import { createOptimizedClickHandler } from "@/utils/lowEndOptimizations"
-import { shouldValidateItemStock } from "@/utils/stockValidator"
 
 const props = defineProps({
 	posProfile: String,
-	cartItems: {
-		type: Array,
-		default: () => [],
-	},
 })
 
 const emit = defineEmits(["item-selected"])
 
-const settingsStore = usePOSSettingsStore()
-const { showError } = useToast()
-
 const itemStore = useItemSearchStore()
 const { filteredItems, loading } = storeToRefs(itemStore)
-
-// Watch for cart items changes (uses length + hash instead of deep watch)
-// Tracks: length, item_code, quantity, and amount to detect all cart changes including array replacements
-watch(
-	() =>
-		`${props.cartItems.length}-${props.cartItems.map((i) => `${i.item_code}:${i.quantity || 0}:${i.amount || 0}`).join("|")}`,
-	() => {
-		itemStore.setCartItems(props.cartItems)
-	},
-	{ immediate: true, flush: 'sync' }, // Synchronous to ensure immediate stock updates
-)
 
 watch(
 	() => props.posProfile,
@@ -94,30 +73,9 @@ function getOptimizedClickHandler(item) {
 	return optimizedClickHandlers.get(key)
 }
 
-/**
- * Validates stock and emits item-selected if valid
- * @param {Object} item - Item to select
- * @returns {boolean} - True if item was emitted, false if blocked
- */
-function selectItem(item) {
-	if (!item) return false
-
-	// Early out-of-stock guard — full qty validation happens in cartStore.addItem()
-	if (!item.has_variants && settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(item)) {
-		const qty = item.actual_qty ?? item.stock_qty ?? 0
-		if (qty <= 0) {
-			showError(__('"{0}" is out of stock in warehouse "{1}".', [item.item_name, item.warehouse || '']))
-			return false
-		}
-	}
-
-	emit("item-selected", item)
-	return true
-}
-
 function handleItemClick(itemCode) {
 	const item = filteredItems.value.find(i => i.item_code === itemCode)
-	selectItem(item)
+	if (item) emit("item-selected", item)
 }
 
 // Expose methods for parent component

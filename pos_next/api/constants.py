@@ -25,7 +25,6 @@ POS_SETTINGS_FIELDS = [
 	"max_discount_allowed",
 	"use_exact_amount",
 	"decimal_precision",
-	"allow_negative_stock",
 	"enable_sales_persons",
 	"silent_print",
 	"allow_sales_order",
@@ -33,7 +32,6 @@ POS_SETTINGS_FIELDS = [
 	"create_only_sales_order",
 	"enable_session_lock",
 	"session_lock_timeout",
-	"show_variants_as_items",
 ]
 
 # Default POS Settings values
@@ -49,7 +47,6 @@ DEFAULT_POS_SETTINGS = {
 	"allow_write_off_change": 0,  # Derived from POS Profile
 	"use_exact_amount": 0,
 	"decimal_precision": "2",
-	"allow_negative_stock": 0,
 	"enable_sales_persons": "Disabled",
 	"silent_print": 0,
 	"allow_sales_order": 0,
@@ -57,5 +54,4 @@ DEFAULT_POS_SETTINGS = {
 	"create_only_sales_order": 0,
 	"enable_session_lock": 0,
 	"session_lock_timeout": 5,
-	"show_variants_as_items": 0,
 }

@@ -173,12 +173,7 @@ doc_events = {
 	},
 	"Sales Invoice": {
 		"validate": "pos_next.api.sales_invoice_hooks.validate",
-		"on_submit": [
-			"pos_next.realtime_events.emit_stock_update_event",
-			"pos_next.api.sales_invoice_hooks.update_closed_shift",
-		],
-		"on_cancel": "pos_next.realtime_events.emit_stock_update_event",
-		"after_insert": "pos_next.realtime_events.emit_invoice_created_event"
+		"on_submit": "pos_next.api.sales_invoice_hooks.update_closed_shift",
 	},
 	"POS Profile": {
 		"validate": "pos_next.validations.validate_pos_profile",

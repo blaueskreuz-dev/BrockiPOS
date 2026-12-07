@@ -20,27 +20,16 @@ export {
 	getOfflineInvoiceCount,
 	syncOfflineInvoices,
 	deleteOfflineInvoice,
-	updateLocalStock,
-	getLocalStock,
 	cacheInvoiceHistory,
 	getCachedInvoiceHistory,
 	clearInvoiceHistoryCache,
 } from "./sync"
-
-export {
-	cacheItems,
-	getItemWithPrice,
-	getItemsLastSync,
-	isCacheFresh,
-	clearItemsCache,
-} from "./items"
 
 // New cache system exports (excluding setManualOffline/toggleManualOffline - use offlineState instead)
 export {
 	memory,
 	initMemoryCache,
 	isCacheReady,
-	isStockCacheReady,
 	isManualOffline,
 	cachePaymentMethodsFromServer,
 	getCachedPaymentMethods,

@@ -7,7 +7,6 @@
  * Event Types:
  * - settings:changed - When any POS setting is updated
  * - settings:warehouse-changed - When warehouse is changed
- * - settings:stock-policy-changed - When stock validation policy changes
  * - settings:pricing-changed - When pricing/discount settings change
  * - settings:sync-configured - When background sync settings change
  */
@@ -212,29 +211,9 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 				type: 'settings:warehouse-changed',
 				payload: {
 					oldWarehouse: changes.warehouse.old,
-					newWarehouse: changes.warehouse.new,
-					requiresStockRefresh: true
+					newWarehouse: changes.warehouse.new
 				}
 			})
-		}
-
-		// Stock policy changes
-		const stockPolicyFields = ['allow_negative_stock']
-		const stockPolicyChanges = stockPolicyFields.filter(field => field in changes)
-		if (stockPolicyChanges.length > 0) {
-			events.push({
-				type: 'settings:stock-policy-changed',
-				payload: {
-					changes: stockPolicyChanges.reduce((acc, field) => {
-						acc[field] = changes[field]
-						return acc
-					}, {}),
-					requiresReload: true // Critical change
-				}
-			})
-
-			// Mark for reload
-			pendingReloads.value.add('stock-policy')
 		}
 
 		// Pricing/discount changes
@@ -346,33 +325,6 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 	}
 
 	// ========================================================================
-	// BACKGROUND SYNC EVENTS
-	// ========================================================================
-
-	/**
-	 * Emit stock sync configuration change
-	 * @param {Object} config - Sync configuration
-	 */
-	function emitStockSyncConfigured(config) {
-		emit('settings:sync-configured', {
-			enabled: config.enabled,
-			intervalMs: config.intervalMs,
-			timestamp: Date.now()
-		})
-	}
-
-	/**
-	 * Emit stock sync status update
-	 * @param {Object} status - Sync status
-	 */
-	function emitStockSyncStatus(status) {
-		emit('sync:stock-updated', {
-			...status,
-			timestamp: Date.now()
-		})
-	}
-
-	// ========================================================================
 	// UTILITY METHODS
 	// ========================================================================
 
@@ -432,8 +384,6 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 		clearPendingReloads,
 
 		// Background sync events
-		emitStockSyncConfigured,
-		emitStockSyncStatus,
 
 		// Utility
 		clearHistory,

@@ -1,10 +1,5 @@
 import { useInvoice } from "@/composables/useInvoice"
-import { usePOSSettingsStore } from "@/stores/posSettings"
 import { parseError } from "@/utils/errorHandler"
-import {
-	shouldValidateItemStock,
-	checkStockAvailability,
-} from "@/utils/stockValidator"
 import { useToast } from "@/composables/useToast"
 import { defineStore } from "pinia"
 import { computed, ref, watch } from "vue"
@@ -26,29 +21,22 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		salesTeam,
 		additionalDiscount,
 		isSubmitting,
-		addItem: addItemToInvoice,
+		addItem,
 		removeItem,
-		updateItemQuantity: baseUpdateItemQuantity,
+		updateItemQuantity,
 		submitInvoice: baseSubmitInvoice,
 		clearCart: clearInvoiceCart,
 		loadTaxRules,
 		setDefaultCustomer,
 		applyDiscount,
 		removeDiscount,
-		getItemDetailsResource,
-		resolveUomPricing,
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
 	} = useInvoice()
 
-	const settingsStore = usePOSSettingsStore()
-
 	// Additional cart state
-	const pendingItem = ref(null)
-	const pendingItemQty = ref(1)
 	const cartDiscountPercentage = ref(0)
-	const selectionMode = ref("uom") // 'uom' or 'variant'
 	const currentDraftId = ref(null)
 	const targetDoctype = ref("Sales Invoice")
 
@@ -61,48 +49,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	const hasCustomer = computed(() => !!customer.value)
 
 	// Actions
-	function addItem(item, qty = 1, _autoAdd = false, currentProfile = null) {
-		if (currentProfile && settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(item)) {
-			// Account for quantity already in the cart for this item (across all its lines)
-			const itemUom = item.uom || item.stock_uom
-			const inCartQty = invoiceItems.value
-				.filter((i) => i.item_code === item.item_code && i.uom === itemUom)
-				.reduce((sum, i) => sum + i.quantity, 0)
-			const totalQty = inCartQty + qty
-			const warehouse = item.warehouse || currentProfile.warehouse
-
-			const check = checkStockAvailability(item, totalQty, warehouse)
-			if (!check.available) {
-				throw new Error(check.error)
-			}
-		}
-
-		addItemToInvoice(item, qty)
-	}
-
-	/**
-	 * Update item quantity with stock validation.
-	 * Wraps useInvoice.updateItemQuantity to enforce stock limits
-	 * when the user clicks +/- or types a new quantity.
-	 */
-	function updateItemQuantity(rowId, quantity) {
-		const item = findCartItem(rowId)
-		if (!item) return
-
-		const newQty = Number.parseFloat(quantity) || 1
-
-		// Only validate when quantity is increasing
-		if (newQty > item.quantity && settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(item)) {
-			const check = checkStockAvailability(item, newQty)
-			if (!check.available) {
-				showWarning(check.error)
-				return
-			}
-		}
-
-		baseUpdateItemQuantity(rowId, quantity)
-	}
-
 	function clearCart() {
 		clearInvoiceCart()
 		customer.value = null
@@ -154,18 +100,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		customer.value = selectedCustomer
 	}
 
-	function setPendingItem(item, qty = 1, mode = "uom") {
-		pendingItem.value = item
-		pendingItemQty.value = qty
-		selectionMode.value = mode
-	}
-
-	function clearPendingItem() {
-		pendingItem.value = null
-		pendingItemQty.value = 1
-		selectionMode.value = "uom"
-	}
-
 	// Cart discount
 	function setCartDiscountPercentage(percentage) {
 		cartDiscountPercentage.value = percentage
@@ -205,94 +139,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	}
 
 	/**
-	 * Find an existing cart item with target UOM (for merge detection)
-	 * @param {string} itemCode - Item code
-	 * @param {string} targetUom - Target UOM to find
-	 * @param {Object} excludeItem - Item to exclude from search
-	 * @returns {Object|undefined} Existing item or undefined
-	 */
-	function findItemWithUom(itemCode, targetUom, excludeItem = null) {
-		return invoiceItems.value.find((item) =>
-			item.item_code === itemCode &&
-			item.uom === targetUom &&
-			item !== excludeItem
-		)
-	}
-
-	/**
-	 * Remove an item from the cart
-	 * @param {Object} cartItem - Item to remove
-	 */
-	function removeCartItem(cartItem) {
-		const index = invoiceItems.value.indexOf(cartItem)
-		if (index > -1) {
-			invoiceItems.value.splice(index, 1)
-		}
-	}
-
-	/**
-	 * Merge source item into target item
-	 * @param {Object} sourceItem - Item to merge from (will be removed)
-	 * @param {Object} targetItem - Item to merge into
-	 * @param {number} quantity - Quantity to add to target
-	 * @returns {number} New total quantity
-	 */
-	function mergeItems(sourceItem, targetItem, quantity) {
-		targetItem.quantity += quantity
-		recalculateItem(targetItem)
-		removeCartItem(sourceItem)
-		rebuildIncrementalCache()
-		return targetItem.quantity
-	}
-
-	/**
-	 * Fetch and apply UOM details from server
-	 * @param {Object} cartItem - Cart item to update
-	 * @param {string} newUom - New UOM
-	 * @param {number} qty - Quantity for pricing
-	 */
-	async function applyUomChange(cartItem, newUom, qty) {
-		const uomData = cartItem.item_uoms?.find((u) => u.uom === newUom)
-		const conversionFactor = uomData?.conversion_factor || 1
-		const pricing = await resolveUomPricing(cartItem, newUom, conversionFactor, qty)
-
-		cartItem.uom = newUom
-		cartItem.conversion_factor = conversionFactor
-		cartItem.rate = pricing.rate
-		cartItem.price_list_rate = pricing.price_list_rate
-	}
-
-	/**
-	 * Change item UOM - merges if target UOM already exists
-	 * @param {string} rowId - The line's row_id
-	 * @param {string} newUom - New UOM to change to
-	 */
-	async function changeItemUOM(rowId, newUom) {
-		try {
-			const cartItem = findCartItem(rowId)
-			if (!cartItem || cartItem.uom === newUom) return
-
-			// Check for existing item to merge with
-			const existingItem = findItemWithUom(cartItem.item_code, newUom, cartItem)
-			if (existingItem) {
-				const totalQty = mergeItems(cartItem, existingItem, cartItem.quantity)
-				showSuccess(__('Merged into {0} (Total: {1})', [newUom, totalQty]))
-				return
-			}
-
-			// Apply UOM change
-			await applyUomChange(cartItem, newUom, cartItem.quantity)
-			recalculateItem(cartItem)
-			rebuildIncrementalCache()
-			showSuccess(__('Unit changed to {0}', [newUom]))
-		} catch (error) {
-			console.error("Error changing UOM:", error)
-			showError(__("Failed to update UOM. Please try again."))
-		}
-	}
-
-	/**
-	 * Update item details - handles UOM changes with merging
+	 * Update item details
 	 * @param {string} rowId - The line's row_id
 	 * @param {Object} updates - Updated details
 	 */
@@ -303,42 +150,12 @@ export const usePOSCartStore = defineStore("posCart", () => {
 				throw new Error("Item not found in cart")
 			}
 
-			// Handle UOM change with potential merge
-			if (updates.uom && updates.uom !== cartItem.uom) {
-				const existingItem = findItemWithUom(cartItem.item_code, updates.uom, cartItem)
-				if (existingItem) {
-					const qtyToMerge = updates.quantity ?? cartItem.quantity
-					const totalQty = mergeItems(cartItem, existingItem, qtyToMerge)
-					showSuccess(__('Merged into {0} (Total: {1})', [updates.uom, totalQty]))
-					return true
-				}
-
-				// Apply UOM change with new rate
-				try {
-					await applyUomChange(cartItem, updates.uom, updates.quantity ?? cartItem.quantity)
-				} catch {
-					// Fallback: just change UOM without rate update
-					cartItem.uom = updates.uom
-				}
-			}
-
-			// Validate stock if quantity is being increased
-			if (updates.quantity !== undefined && updates.quantity > cartItem.quantity
-				&& settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(cartItem)) {
-				const check = checkStockAvailability(cartItem, updates.quantity)
-				if (!check.available) {
-					throw new Error(check.error)
-				}
-			}
-
-			// Apply other updates
 			if (updates.quantity !== undefined) cartItem.quantity = updates.quantity
 			if (updates.warehouse !== undefined) cartItem.warehouse = updates.warehouse
 			if (updates.discount_percentage !== undefined) cartItem.discount_percentage = updates.discount_percentage
 			if (updates.discount_amount !== undefined) cartItem.discount_amount = updates.discount_amount
 			if (updates.rate !== undefined) cartItem.rate = updates.rate
 			if (updates.price_list_rate !== undefined) cartItem.price_list_rate = updates.price_list_rate
-			if (updates.serial_no !== undefined) cartItem.serial_no = updates.serial_no
 			// Track manual rate edits for audit purposes
 			if (updates.is_rate_manually_edited !== undefined) cartItem.is_rate_manually_edited = updates.is_rate_manually_edited
 			if (updates.original_rate !== undefined) cartItem.original_rate = updates.original_rate
@@ -368,10 +185,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		payments,
 		salesTeam,
 		additionalDiscount,
-		pendingItem,
-		pendingItemQty,
 		cartDiscountPercentage,
-		selectionMode,
 		currentDraftId,
 
 		// Computed
@@ -387,16 +201,11 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		clearCart,
 		setCustomer,
 		setDefaultCustomer,
-		setPendingItem,
-		clearPendingItem,
 		loadTaxRules,
 		submitInvoice,
 		setCartDiscountPercentage,
 		clearCartDiscount,
-		changeItemUOM,
 		updateItemDetails,
-		getItemDetailsResource,
-		resolveUomPricing,
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,

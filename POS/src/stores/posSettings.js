@@ -23,7 +23,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		hide_expected_amount: 0,
 		display_discount_percentage: 0,
 		display_discount_amount: 0,
-		show_variants_as_items: 0,
 		// Operations
 		allow_sales_order: 0,
 		allow_select_sales_order: 0,
@@ -44,7 +43,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allow_change_posting_date: 0,
 		// Miscellaneous
 		input_qty: 0,
-		allow_negative_stock: 0,
 		// Sales Persons
 		enable_sales_persons: "Disabled",
 		// Security
@@ -98,9 +96,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const displayDiscountAmount = computed(() =>
 		Boolean(settings.value.display_discount_amount),
 	)
-	const showVariantsAsItems = computed(() =>
-		Boolean(settings.value.show_variants_as_items),
-	)
 
 	// Computed - Operations
 	const allowSalesOrder = computed(() =>
@@ -151,9 +146,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 
 	// Computed - Miscellaneous
 	const inputQty = computed(() => Boolean(settings.value.input_qty))
-	const allowNegativeStock = computed(() =>
-		Boolean(settings.value.allow_negative_stock),
-	)
 
 	// Computed - Sales Persons
 	const enableSalesPersons = computed(() =>
@@ -242,7 +234,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			hide_expected_amount: 0,
 			display_discount_percentage: 0,
 			display_discount_amount: 0,
-			show_variants_as_items: 0,
 			allow_sales_order: 0,
 			allow_select_sales_order: 0,
 			create_only_sales_order: 0,
@@ -257,7 +248,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			allow_delete_offline_invoice: 0,
 			allow_change_posting_date: 0,
 			input_qty: 0,
-			allow_negative_stock: 0,
 			enable_sales_persons: "Disabled",
 			// Security
 			enable_session_lock: 0,
@@ -277,22 +267,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		}
 
 		return discountPercentage <= maxDiscountAllowed.value
-	}
-
-	/**
-	 * Check if negative stock is allowed
-	 * @returns {boolean} - True if negative stock is allowed
-	 */
-	function isNegativeStockAllowed() {
-		return isEnabled.value && Boolean(settings.value.allow_negative_stock)
-	}
-
-	/**
-	 * Check if stock validation should be enforced
-	 * @returns {boolean} - True if stock validation should prevent negative stock
-	 */
-	function shouldEnforceStockValidation() {
-		return isEnabled.value && !Boolean(settings.value.allow_negative_stock)
 	}
 
 	/**
@@ -339,7 +313,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		hideExpectedAmount,
 		displayDiscountPercentage,
 		displayDiscountAmount,
-		showVariantsAsItems,
 
 		// Computed - Operations
 		allowSalesOrder,
@@ -367,7 +340,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 
 		// Computed - Miscellaneous
 		inputQty,
-		allowNegativeStock,
 
 		// Computed - Sales Persons
 		enableSalesPersons,
@@ -384,7 +356,5 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		reloadSettings,
 		resetSettings,
 		validateDiscount,
-		isNegativeStockAllowed,
-		shouldEnforceStockValidation,
 	}
 })

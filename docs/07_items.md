@@ -4,7 +4,7 @@ Brockis don't sell articles with fixed prices. The POS shows a grid of buttons, 
 
 ## Which items are shown
 
-The POS shows all items of the Item Groups set on the POS Profile, including their sub-groups. They are all loaded at once and kept on the cash register for offline use. Items removed in ERPNext also disappear on the cash register with the next load while online. When the Item Groups of the POS Profile are changed, open POS screens reload their items.
+The POS shows all items of the Item Groups set on the POS Profile, including their sub-groups. Variant templates and variants are not shown, because a button is a category and has no variants, units, batches or serial numbers to choose. They are all loaded at once and kept on the cash register for offline use. Items removed in ERPNext also disappear on the cash register with the next load while online. When the Item Groups of the POS Profile are changed, open POS screens reload their items.
 
 ## Item settings
 
@@ -25,3 +25,7 @@ These custom fields on Item control the POS:
 - Receipts can be parked and picked up again from the action panel.
 - There is no customer selection. Every sale is booked to the POS Profile's default customer, which must be set.
 - A sale is always paid in full. There are no sales on account and no partial payments.
+
+## Stock
+
+Items are not stock items, a category has no quantity on hand. The POS shows no stock and never checks it. Item prices from price lists are not used either, every price comes from the keypad.

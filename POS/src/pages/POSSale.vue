@@ -9,8 +9,7 @@
 			<POSHeader :profile-name="shiftStore.profileName" :user-name="userName" :user-image="userImage"
 				:is-offline="offlineStore.isOffline" :is-syncing="offlineStore.isSyncing"
 				:pending-invoices-count="offlineStore.pendingInvoicesCount" :cache-syncing="itemStore.cacheSyncing"
-				:cache-stats="itemStore.cacheStats" :stock-sync-active="isStockSyncActive"
-				:is-refreshing="stockStore.refreshing" @sync-click="handleSyncClick" @clear-cache="handleClearCache"
+				:cache-stats="itemStore.cacheStats" @sync-click="handleSyncClick" @clear-cache="handleClearCache"
 				@logout="uiStore.showLogoutDialog = true">
 				<template #menu-items>
 					<button @click="showPOSSettings = true"
@@ -93,7 +92,6 @@
 								: 'flex-1',
 						]" style="contain: layout style paint">
 							<ItemsSelector ref="itemsSelectorRef" :pos-profile="shiftStore.profileName"
-								:cart-items="cartStore.invoiceItems"
 								@item-selected="handleItemSelected" />
 						</div>
 					</keep-alive>
@@ -106,7 +104,7 @@
 						]" style="min-width: 300px; contain: layout style paint">
 							<InvoiceCart :items="cartStore.invoiceItems" :currency="shiftStore.profileCurrency"
 								@update-quantity="cartStore.updateItemQuantity" @remove-item="handleRemoveItem"
-								@proceed-to-payment="handleProceedToPayment" @update-uom="cartStore.changeItemUOM"
+								@proceed-to-payment="handleProceedToPayment"
 								@edit-item="handleEditItem" />
 						</div>
 					</keep-alive>
@@ -198,16 +196,6 @@
 
 			<PriceKeypadDialog v-model="uiStore.showPriceKeypad" :item="priceKeypadItem"
 				@confirm="handlePriceEntered" />
-
-			<!-- Batch/Serial Dialog -->
-			<BatchSerialDialog v-model="uiStore.showBatchSerialDialog" :item="cartStore.pendingItem"
-				:quantity="cartStore.pendingItemQty" :warehouse="shiftStore.profileWarehouse"
-				:pos-profile="cartStore.posProfile" @batch-serial-selected="handleBatchSerialSelected" />
-
-			<!-- Generic Item Selection Dialog -->
-			<ItemSelectionDialog v-model="uiStore.showItemSelectionDialog" :item="cartStore.pendingItem"
-				:mode="cartStore.selectionMode" :pos-profile="shiftStore.profileName"
-				:currency="shiftStore.profileCurrency" @option-selected="handleOptionSelected" />
 
 			<!-- Invoice History Dialog -->
 			<InvoiceHistoryDialog v-model="uiStore.showHistoryDialog" :pos-profile="shiftStore.profileName"
@@ -424,7 +412,6 @@ import ClearCacheOverlay from "@/components/common/ClearCacheOverlay.vue";
 import SessionLockScreen from "@/components/common/SessionLockScreen.vue";
 import LoadingSpinner from "@/components/common/LoadingSpinner.vue";
 import POSHeader from "@/components/pos/POSHeader.vue";
-import BatchSerialDialog from "@/components/sale/BatchSerialDialog.vue";
 import ActionPanel from "@/components/sale/ActionPanel.vue";
 import PriceKeypadDialog from "@/components/sale/PriceKeypadDialog.vue";
 import { generateUUID } from "@/utils/offline/uuid";
@@ -434,14 +421,12 @@ import InvoiceCart from "@/components/sale/InvoiceCart.vue";
 import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
 import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
-import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
 import ReturnDialog from "@/components/sale/ReturnDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
 import InvoiceDetailDialog from "@/components/invoices/InvoiceDetailDialog.vue";
-import { useRealtimeStock } from "@/composables/useRealtimeStock";
 import { openCustomerDisplayWindow, useCustomerDisplayPublisher } from "@/composables/useCustomerDisplay";
 import { useSessionLock } from "@/composables/useSessionLock";
 import { usePOSEvents } from "@/composables/usePOSEvents";
@@ -455,14 +440,13 @@ import { buildReceiptContext, buildReceiptContextFromInvoice, printReceipt } fro
 import { userData } from "@/data/user";
 import { qzConnected, connect as qzConnect, disconnect as qzDisconnect } from "@/utils/qzTray";
 
-import { Button, Dialog, createResource } from "frappe-ui";
+import { Button, Dialog } from "frappe-ui";
 import blauesKreuzLogo from "@/assets/blaues-kreuz-logo.svg";
 import { call } from "@/utils/apiWrapper";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useToast } from "@/composables/useToast";
 
 import { useItemSearchStore } from "@/stores/itemSearch";
-import { useStockStore } from "@/stores/stock";
 // Pinia Stores
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSDraftsStore } from "@/stores/posDrafts";
@@ -472,7 +456,6 @@ import { usePOSSyncStore } from "@/stores/posSync";
 import { usePOSUIStore } from "@/stores/posUI";
 import { useBootstrapStore } from "@/stores/bootstrap";
 import { logger } from "@/utils/logger";
-import { shouldValidateItemStock } from "@/utils/stockValidator";
 
 // Initialize stores
 const cartStore = usePOSCartStore();
@@ -482,18 +465,12 @@ const offlineStore = usePOSSyncStore();
 const draftsStore = usePOSDraftsStore();
 const posSettingsStore = usePOSSettingsStore();
 const itemStore = useItemSearchStore();
-const stockStore = useStockStore();
 const bootstrapStore = useBootstrapStore();
 
 useCustomerDisplayPublisher({
 	cartStore,
 	currency: () => shiftStore.profileCurrency,
 });
-// Note: settingsStore is an alias to posSettingsStore (same Pinia store singleton)
-const settingsStore = posSettingsStore;
-
-// Real-time stock updates
-const { onStockUpdate } = useRealtimeStock();
 
 // Session lock (inactivity + tab-refocus)
 const { configure: configureSessionLock, startActivityTracking, stopActivityTracking } = useSessionLock();
@@ -502,7 +479,6 @@ const { configure: configureSessionLock, startActivityTracking, stopActivityTrac
 const {
 	onWarehouseChanged,
 	onPricingChanged,
-	onStockPolicyChanged,
 	onSettingsChanged,
 	onSalesOperationsChanged,
 } = usePOSEvents();
@@ -534,41 +510,6 @@ const showPOSSettings = ref(false);
 const showInvoiceDetail = ref(false);
 const selectedInvoiceForView = ref(null);
 
-// Stock sync status
-const isStockSyncActive = ref(false);
-
-// Warehouses state and resource
-const warehousesList = ref([]);
-
-const warehousesResource = createResource({
-	url: "pos_next.api.pos_profile.get_warehouses",
-	makeParams() {
-		return {
-			pos_profile: shiftStore.profileName,
-		};
-	},
-	auto: false,
-	onSuccess(data) {
-		const warehouses = data?.message || data || [];
-		warehousesList.value = warehouses;
-	},
-	onError(error) {
-		log.error("Error loading warehouses:", error);
-		warehousesList.value = [];
-	},
-});
-
-// Watch for profile changes to load warehouses
-watch(
-	() => shiftStore.profileName,
-	(newProfile) => {
-		if (newProfile) {
-			warehousesResource.reload();
-		}
-	},
-	{ immediate: true }
-);
-
 const canAccessShiftActions = computed(() => shiftStore.hasOpenShift);
 
 /** Desk link only for users with the Nexus POS Manager role (from bootstrap API). */
@@ -585,24 +526,6 @@ onMounted(async () => {
 		updateLayoutBounds();
 	};
 	window.addEventListener("resize", handleResize, { passive: true });
-
-	// Set up real-time stock update listener
-	const cleanup = onStockUpdate(async (stockUpdates) => {
-		// Filter updates to only include items from our warehouse(s)
-		const profileWarehouses = shiftStore.profileWarehouse
-			? [shiftStore.profileWarehouse]
-			: warehousesList.value.map((w) => w.warehouse_name || w.name);
-
-		const relevantUpdates = stockUpdates.filter((update) =>
-			profileWarehouses.includes(update.warehouse)
-		);
-
-		if (relevantUpdates.length > 0) {
-			// Apply stock updates - Pinia auto-updates UI!
-			stockStore.update(relevantUpdates);
-			await offlineWorker.updateStockQuantities(relevantUpdates);
-		}
-	});
 
 	// Set up POS events listeners
 	// Listen to warehouse changes from settings
@@ -623,21 +546,6 @@ onMounted(async () => {
 			cartStore.rebuildIncrementalCache();
 
 			showSuccess(__("Discount settings changed. Cart recalculated."));
-		}
-	});
-
-	// Listen to stock policy changes
-	onStockPolicyChanged(({ changes, requiresReload }) => {
-		log.info("Event: Stock policy changed", changes);
-
-		if (changes.allow_negative_stock) {
-			const isNowAllowed = changes.allow_negative_stock.new;
-
-			const message = isNowAllowed
-				? __("Negative stock sales are now allowed")
-				: __("Negative stock sales are now restricted");
-
-			showSuccess(message);
 		}
 	});
 
@@ -702,7 +610,6 @@ onMounted(async () => {
 	// Store cleanup function for unmount
 	onUnmounted(() => {
 		document.removeEventListener("visibilitychange", handleVisibilityChange);
-		cleanup();
 		stopActivityTracking();
 		qzDisconnect();
 	});
@@ -762,11 +669,6 @@ onMounted(async () => {
 
 		cartStore.posProfile = shiftStore.profileName;
 		cartStore.posOpeningShift = shiftStore.currentShift?.name;
-
-		// Set warehouse context early (synchronous, no API call)
-		if (shiftStore.profileWarehouse) {
-			stockStore.setWarehouse(shiftStore.profileWarehouse);
-		}
 
 		// Fire independent operations in parallel while settings load.
 		// Settings must complete before tax rules, but the rest are independent.
@@ -847,207 +749,12 @@ watch(
 	}
 );
 
-// ============================================================================
-// PERIODIC STOCK SYNC - Setup when items are loaded
-// ============================================================================
-
-// Track if periodic sync has been initialized
-let periodicSyncConfigured = false;
-let lastSyncWarehouse = null;
-let lastSyncItemSignature = "";
-
-// Watch for items to be loaded or changed, then configure periodic stock sync
-watch(
-	() => {
-		const items = itemStore.allItems;
-		const warehouse = shiftStore.profileWarehouse;
-		const count = items.length;
-
-		// Create signature from item codes to detect catalog changes even with same count
-		const signature =
-			count > 0
-				? `${items[0]?.item_code || ""}-${items[Math.floor(count / 2)]?.item_code || ""}-${items[count - 1]?.item_code || ""
-				}`
-				: "";
-
-		return { count, warehouse, signature };
-	},
-	async ({ count, warehouse, signature }, oldValue) => {
-		// Only proceed if we have a warehouse and items are loaded
-		if (!warehouse || count === 0) return;
-
-		const warehouseChanged = warehouse !== lastSyncWarehouse;
-		const itemsChanged = signature !== lastSyncItemSignature;
-
-		// Initial configuration when items first load
-		if (!periodicSyncConfigured && count > 0) {
-			log.info(`Items loaded (${count}), configuring periodic stock sync`);
-			await setupPeriodicStockSync(warehouse);
-			periodicSyncConfigured = true;
-			lastSyncWarehouse = warehouse;
-			lastSyncItemSignature = signature;
-		}
-		// Update configuration when warehouse changes or items change (including replacements)
-		else if (periodicSyncConfigured && (warehouseChanged || itemsChanged)) {
-			if (warehouseChanged) {
-				log.info(
-					`Warehouse changed (${lastSyncWarehouse} → ${warehouse}), updating periodic stock sync`
-				);
-			} else {
-				log.info(
-					`Items changed (catalog replacement or new items), updating periodic stock sync`
-				);
-			}
-			await updatePeriodicStockSyncItems(warehouse);
-			lastSyncWarehouse = warehouse;
-			lastSyncItemSignature = signature;
-		}
-	}
-);
-
 onUnmounted(() => {
 	window.removeEventListener("resize", () => {
 		uiStore.setWindowWidth(window.innerWidth);
 		updateLayoutBounds();
 	});
 	stopResize();
-
-	// Stop periodic stock sync on unmount
-	offlineWorker.stopStockSync().catch(() => { });
-});
-
-// ============================================================================
-// PERIODIC STOCK SYNC
-// ============================================================================
-
-/**
- * Setup and start periodic stock sync from worker (called when items first load)
- */
-async function setupPeriodicStockSync(warehouse) {
-	try {
-		// Check if user has enabled stock sync in settings
-		let syncEnabled = false;
-		let syncIntervalMs = 60000; // Default 60 seconds
-
-		try {
-			const savedSettings = localStorage.getItem("pos_stock_sync_settings");
-			if (savedSettings) {
-				const parsed = JSON.parse(savedSettings);
-				syncEnabled = parsed.enabled ?? false;
-				syncIntervalMs = (parsed.intervalSeconds ?? 60) * 1000;
-			}
-		} catch (error) {
-			log.error("Failed to load stock sync settings:", error);
-		}
-
-		// Get all currently loaded item codes from the item store
-		const itemCodes = itemStore.allItems.map((item) => item.item_code);
-
-		// Configure stock sync with warehouse and items
-		const config = await offlineWorker.configureStockSync({
-			warehouse,
-			itemCodes,
-			intervalMs: syncIntervalMs,
-		});
-
-		log.info("Periodic stock sync configured:", config);
-
-		// Only start sync if user has enabled it
-		if (syncEnabled) {
-			const result = await offlineWorker.startStockSync();
-			log.success("Periodic stock sync started:", result.status);
-			isStockSyncActive.value = true;
-		} else {
-			log.info("Stock sync is disabled in settings (not starting)");
-			isStockSyncActive.value = false;
-		}
-
-		// Listen for stock sync completion events (regardless of enabled state)
-		window.addEventListener("stockSyncComplete", handleStockSyncComplete);
-		window.addEventListener("stockSyncError", handleStockSyncError);
-
-		// Poll stock sync status every 10 seconds to update the indicator
-		const statusPollInterval = setInterval(async () => {
-			try {
-				const status = await offlineWorker.getStockSyncStatus();
-				isStockSyncActive.value = status.enabled;
-			} catch (error) {
-				// Ignore errors
-			}
-		}, 10000);
-
-		// Cleanup on unmount
-		onUnmounted(() => {
-			clearInterval(statusPollInterval);
-		});
-	} catch (error) {
-		log.error("Failed to setup periodic stock sync:", error);
-	}
-}
-
-/**
- * Handle stock sync completion from worker
- */
-async function handleStockSyncComplete(event) {
-	const { updated, total, duration } = event.detail;
-
-	log.success(`Background stock sync: ${updated}/${total} items updated in ${duration}ms`);
-
-	// The worker has already updated IndexedDB
-	// Now we need to refresh the Pinia stock store from IndexedDB or server
-	if (updated > 0) {
-		// Trigger a refresh of displayed stock
-		// Note: refresh() now preserves reservations internally
-		try {
-			await stockStore.refresh(null, shiftStore.profileWarehouse);
-		} catch (err) {
-			log.error("Failed to refresh stock after background sync:", err);
-		}
-
-		// Refresh cache stats to update the "Last Sync" timestamp in the tooltip
-		try {
-			const stats = await offlineWorker.getCacheStats();
-			itemStore.cacheStats = stats;
-		} catch (error) {
-			log.error("Failed to refresh cache stats:", error);
-		}
-	}
-}
-
-/**
- * Handle stock sync errors from worker
- */
-function handleStockSyncError(event) {
-	const { message } = event.detail;
-	log.warn("Background stock sync error:", message);
-}
-
-/**
- * Update periodic stock sync with newly loaded items
- * Called when more items are loaded dynamically (pagination, background cache)
- */
-async function updatePeriodicStockSyncItems(warehouse) {
-	try {
-		// Get all currently loaded item codes
-		const itemCodes = itemStore.allItems.map((item) => item.item_code);
-
-		// Reconfigure worker with updated item list
-		await offlineWorker.configureStockSync({
-			warehouse,
-			itemCodes,
-			// Keep existing interval setting
-		});
-
-		log.info(`Updated periodic stock sync with ${itemCodes.length} items`);
-	} catch (error) {
-		log.error("Failed to update periodic stock sync items:", error);
-	}
-}
-
-// Cleanup event listeners on unmount
-onUnmounted(() => {
-	window.removeEventListener("stockSyncComplete", handleStockSyncComplete);
-	window.removeEventListener("stockSyncError", handleStockSyncError);
 });
 
 // Handlers
@@ -1057,11 +764,6 @@ async function handleShiftOpened() {
 
 	cartStore.posProfile = shiftStore.profileName;
 	cartStore.posOpeningShift = shiftStore.currentShift?.name;
-
-	// Set warehouse context early (synchronous, no API call)
-	if (shiftStore.profileWarehouse) {
-		stockStore.setWarehouse(shiftStore.profileWarehouse);
-	}
 
 	// Mirror initPOS: fire independent operations in parallel while settings load
 	const settingsPromise = posSettingsStore.loadSettings(shiftStore.profileName);
@@ -1099,44 +801,6 @@ async function handleShiftOpened() {
 }
 
 function handleItemSelected(item) {
-	// Early out-of-stock guard — prevent opening dialogs for zero-stock items
-	// Full qty validation happens in cartStore.addItem()
-	if (!item.has_variants && settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(item)) {
-		const actualQty = item.actual_qty ?? item.stock_qty ?? 0;
-		if (actualQty <= 0) {
-			uiStore.showError(
-				__("Insufficient Stock"),
-				__('"{0}" is out of stock in warehouse "{1}".', [
-					item.item_name,
-					item.warehouse || shiftStore.profileWarehouse,
-				]),
-				__("Item: {0}", [item.item_code])
-			);
-			return;
-		}
-	}
-
-	// Check for variants
-	if (item.has_variants) {
-		cartStore.setPendingItem(item, 1, "variant");
-		uiStore.showItemSelectionDialog = true;
-		return;
-	}
-
-	// Check for UOMs
-	if (item.item_uoms && item.item_uoms.length > 0) {
-		cartStore.setPendingItem(item, 1, "uom");
-		uiStore.showItemSelectionDialog = true;
-		return;
-	}
-
-	// Check for batch/serial
-	if (item.has_batch_no || item.has_serial_no) {
-		cartStore.setPendingItem(item, 1);
-		uiStore.showBatchSerialDialog = true;
-		return;
-	}
-
 	// Ask for the piece price, then add to cart (see handlePriceEntered)
 	priceKeypadItem.value = item;
 	uiStore.showPriceKeypad = true;
@@ -1145,20 +809,7 @@ function handleItemSelected(item) {
 function handlePriceEntered(price) {
 	const item = priceKeypadItem.value;
 	if (!item) return;
-	try {
-		cartStore.addItem(
-			{ ...item, rate: price, price_list_rate: price },
-			1,
-			false,
-			shiftStore.currentProfile
-		);
-	} catch (error) {
-		uiStore.showError(
-			__("Insufficient Stock"),
-			error.message,
-			__("Item: {0}", [item.item_code])
-		);
-	}
+	cartStore.addItem({ ...item, rate: price, price_list_rate: price });
 }
 
 async function handleEditItem(updatedItem) {
@@ -1292,8 +943,6 @@ function buildShiftReceipt(params) {
 }
 
 async function completeOnlineSale(paymentData, draftId) {
-	const soldItemCodes = cartStore.invoiceItems.map((item) => item.item_code);
-
 	const result = await cartStore.submitInvoice();
 	if (!result) return;
 
@@ -1304,8 +953,6 @@ async function completeOnlineSale(paymentData, draftId) {
 	// Change info right away, the receipt prints in the background
 	uiStore.showSuccess(name, total, paymentData.paid_amount || total, paymentData.change_amount);
 	handlePrintInvoice({ name });
-
-	await stockStore.refresh(soldItemCodes, shiftStore.profileWarehouse);
 }
 
 function showPaymentError(error) {
@@ -1339,89 +986,6 @@ function handleRemoveItem(rowId) {
 function confirmRemoveItem() {
 	if (itemPendingRemoval.value) cartStore.removeItem(itemPendingRemoval.value.row_id);
 	itemPendingRemoval.value = null;
-}
-
-async function handleOptionSelected(option) {
-	if (!cartStore.pendingItem) return;
-
-	try {
-		if (option.type === "variant") {
-			const variant = option.data;
-
-			// Early out-of-stock guard for variants
-			// Full qty validation happens in cartStore.addItem()
-			if (settingsStore.shouldEnforceStockValidation() && shouldValidateItemStock(variant)) {
-				const actualQty = variant.actual_qty ?? 0;
-				if (actualQty <= 0) {
-					uiStore.showError(
-						__("Insufficient Stock"),
-						__('"{0}" is out of stock in warehouse "{1}".', [
-							variant.item_name,
-							variant.warehouse || shiftStore.profileWarehouse,
-						]),
-						__("Item: {0}", [variant.item_code])
-					);
-					return;
-				}
-			}
-
-			if (variant.item_uoms && variant.item_uoms.length > 0) {
-				cartStore.setPendingItem(variant, cartStore.pendingItemQty, "uom");
-				return;
-			}
-
-			if (variant.has_batch_no || variant.has_serial_no) {
-				cartStore.setPendingItem(variant, cartStore.pendingItemQty);
-				uiStore.showItemSelectionDialog = false;
-				uiStore.showBatchSerialDialog = true;
-			} else {
-				try {
-					cartStore.addItem(
-						variant,
-						cartStore.pendingItemQty,
-						false,
-						shiftStore.currentProfile
-					);
-					uiStore.showItemSelectionDialog = false;
-					cartStore.clearPendingItem();
-					showSuccess(__("{0} added to cart", [variant.item_name]));
-				} catch (error) {
-					showError(error.message);
-				}
-			}
-		} else if (option.type === "uom") {
-			const qty = option.quantity || cartStore.pendingItemQty;
-			const pricing = await cartStore.resolveUomPricing(
-				cartStore.pendingItem, option.uom, option.conversion_factor, qty
-			);
-
-			const itemToAdd = {
-				...cartStore.pendingItem,
-				uom: option.uom,
-				conversion_factor: option.conversion_factor,
-				rate: pricing.rate,
-				price_list_rate: pricing.price_list_rate,
-			};
-
-			if (itemToAdd.has_batch_no || itemToAdd.has_serial_no) {
-				cartStore.setPendingItem(itemToAdd, qty);
-				uiStore.showItemSelectionDialog = false;
-				uiStore.showBatchSerialDialog = true;
-			} else {
-				try {
-					cartStore.addItem(itemToAdd, qty, false, shiftStore.currentProfile);
-					uiStore.showItemSelectionDialog = false;
-					cartStore.clearPendingItem();
-					showSuccess(__("{0} ({1}) added to cart", [itemToAdd.item_name, option.uom]));
-				} catch (error) {
-					showError(error.message);
-				}
-			}
-		}
-	} catch (error) {
-		log.error("Error handling option selection:", error);
-		showError(__("Failed to process selection. Please try again."));
-	}
 }
 
 function openShiftStatsDialog() {
@@ -1542,24 +1106,6 @@ function handleReturnCompleted({ name, total, items, payments }) {
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
 }
 
-function handleBatchSerialSelected(batchSerial) {
-	if (cartStore.pendingItem) {
-		// Use quantity from batchSerial if provided (for multiple serial numbers), otherwise use pendingItemQty
-		const qty = batchSerial.quantity || cartStore.pendingItemQty;
-		const itemToAdd = {
-			...cartStore.pendingItem,
-			quantity: qty,
-			...batchSerial,
-		};
-		try {
-			cartStore.addItem(itemToAdd, qty, false, shiftStore.currentProfile);
-			cartStore.clearPendingItem();
-		} catch (error) {
-			showError(error.message);
-		}
-	}
-}
-
 function handleClearCache() {
 	showClearCacheDialog.value = true;
 }
@@ -1595,9 +1141,6 @@ async function confirmClearCache() {
 			if (itemsSelectorRef.value) {
 				await itemsSelectorRef.value.loadItems();
 			}
-
-			// Refresh stock
-			await stockStore.refresh(null, shiftStore.profileWarehouse);
 
 			// Update cache stats
 			const stats = await offlineWorker.getCacheStats();
@@ -1645,7 +1188,6 @@ async function handleSyncAll() {
 	try {
 		const result = await offlineStore.syncAllPending();
 
-		// Refresh stock after successful sync (when online)
 		if (result.success > 0 && itemsSelectorRef.value) {
 			await itemsSelectorRef.value.loadItems();
 		}
@@ -1903,15 +1445,14 @@ async function handleWarehouseChanged(newWarehouse) {
 		// Clear item search cache to force reload from new warehouse
 		itemStore.invalidateCache();
 
-		// Reload items with new warehouse stock quantities
 		if (itemsSelectorRef.value) {
 			await itemsSelectorRef.value.loadItems();
 		}
 
-		showSuccess(__("Switched to {0}. Stock quantities refreshed.", [newWarehouse]));
+		showSuccess(__("Switched to {0}.", [newWarehouse]));
 	} catch (error) {
 		log.error("Error handling warehouse change:", error);
-		showWarning(__("Warehouse updated but failed to reload stock. Please refresh manually."));
+		showWarning(__("Warehouse updated but failed to reload items. Please refresh manually."));
 	}
 }
 

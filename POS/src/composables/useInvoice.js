@@ -1,7 +1,6 @@
 import { createResource } from "frappe-ui"
 import { computed, ref, toRaw } from "vue"
-import { isOffline, getCachedItem } from "@/utils/offline"
-import { useSerialNumberStore } from "@/stores/serialNumber"
+import { isOffline } from "@/utils/offline"
 import { CoalescingMutex } from "@/utils/mutex"
 import { logger } from "@/utils/logger"
 import { roundCurrency, roundToSmallestFraction } from "@/utils/currency"
@@ -31,8 +30,6 @@ function lineBaseAmount(item) {
 }
 
 export function useInvoice() {
-	// Serial Number Store for returning serials when items are removed
-	const serialStore = useSerialNumberStore()
 	const settingsStore = usePOSSettingsStore()
 
 	// State
@@ -82,68 +79,6 @@ export function useInvoice() {
 			}
 		},
 	})
-
-	const validateCartItemsResource = createResource({
-		url: "pos_next.api.invoices.validate_cart_items",
-		makeParams({ items, pos_profile }) {
-			return {
-				items: JSON.stringify(items),
-				pos_profile: pos_profile,
-			}
-		},
-		auto: false,
-	})
-
-	const getItemDetailsResource = createResource({
-		url: "pos_next.api.items.get_item_details",
-		auto: false,
-	})
-
-	/**
-	 * Resolve UOM pricing from IndexedDB or server.
-	 * Offline: reads item from IndexedDB for persisted uom_prices and conversion data.
-	 * Online: fetches from server for customer-specific rates.
-	 * @param {Object} item - Item with item_code, rate, price_list_rate
-	 * @param {string} uom - Target UOM
-	 * @param {number} conversionFactor - UOM conversion factor
-	 * @param {number} qty - Quantity for pricing
-	 * @returns {Promise<{rate: number, price_list_rate: number}>}
-	 */
-	async function resolveUomPricing(item, uom, conversionFactor, qty) {
-		// When online, fetch server pricing for customer-specific rates
-		if (!isOffline()) {
-			try {
-				const itemDetails = await getItemDetailsResource.submit({
-					item_code: item.item_code,
-					pos_profile: posProfile.value,
-					customer: customer.value?.name || customer.value,
-					qty,
-					uom,
-				})
-				return {
-					rate: itemDetails.price_list_rate || itemDetails.rate,
-					price_list_rate: itemDetails.price_list_rate,
-				}
-			} catch (err) {
-				log.warn("Server UOM pricing unavailable, resolving from IndexedDB", err)
-			}
-		}
-
-		// Offline: resolve from IndexedDB
-		const cachedItem = await getCachedItem(item.item_code)
-		const source = cachedItem || item
-
-		let rate
-		if (source.uom_prices?.[uom]) {
-			rate = source.uom_prices[uom]
-		} else {
-			const baseRate = source.price_list_rate || source.rate || 0
-			const currentConversion = source.conversion_factor || 1
-			rate = (baseRate / currentConversion) * conversionFactor
-		}
-
-		return { rate, price_list_rate: rate }
-	}
 
 	const getDefaultCustomerResource = createResource({
 		url: "pos_next.api.pos_profile.get_default_customer",
@@ -234,30 +169,14 @@ export function useInvoice() {
 			discount_percentage: 0,
 			tax_amount: 0,
 			amount: quantity * (item.rate || item.price_list_rate || 0),
-			stock_qty: item.stock_qty || 0,
 			image: item.image,
 			uom: item.uom || item.stock_uom,
 			stock_uom: item.stock_uom,
 			conversion_factor: item.conversion_factor || 1,
 			warehouse: item.warehouse,
-			actual_batch_qty: item.actual_batch_qty || 0,
-			has_batch_no: item.has_batch_no || 0,
-			has_serial_no: item.has_serial_no || 0,
-			batch_no: item.batch_no,
-			serial_no: item.serial_no,
-			item_uoms: item.item_uoms || [], // Available UOMs for this item
-			// Add item_group and brand for offer eligibility checking
 			item_group: item.item_group,
-			brand: item.brand,
 			// Item is excluded from discounts
 			custom_no_cart_discount: item.custom_no_cart_discount,
-			// Resolved barcode flag - prevents editing qty/uom/rate for weighted/priced barcodes
-			is_resolved_barcode: item.is_resolved_barcode || false,
-			// Stock validation fields — needed for qty increase checks in cart
-			actual_qty: item.actual_qty ?? 0,
-			is_stock_item: item.is_stock_item ?? 1,
-			is_bundle: item.is_bundle || false,
-			allow_negative_stock: item.allow_negative_stock || 0,
 		}
 		invoiceItems.value.push(newItem)
 		// Recalculate the newly added item to apply taxes
@@ -282,11 +201,6 @@ export function useInvoice() {
 			_cachedTotalTax.value -= itemToRemove.tax_amount || 0
 			_cachedTotalDiscount.value -= itemToRemove.discount_amount || 0
 
-			// Return serial numbers back to cache if item has serials
-			if (itemToRemove.serial_no && itemToRemove.has_serial_no) {
-				serialStore.returnSerials(itemToRemove.item_code, itemToRemove.serial_no)
-			}
-
 			invoiceItems.value = invoiceItems.value.filter((i) => i !== itemToRemove)
 		}
 	}
@@ -304,29 +218,8 @@ export function useInvoice() {
 			const oldAmount = lineBaseAmount(item)
 			const oldTax = item.tax_amount || 0
 			const oldDiscount = item.discount_amount || 0
-			const oldQuantity = item.quantity
 
-			const newQuantity = Number.parseFloat(quantity) || 1
-
-			// Handle serial number items - adjust serials when quantity changes
-			if (item.has_serial_no && item.serial_no) {
-				const serialList = item.serial_no.split("\n").filter((s) => s.trim())
-
-				if (newQuantity < oldQuantity) {
-					// Quantity decreased - return excess serials to cache
-					const serialsToReturn = serialList.slice(newQuantity)
-					const serialsToKeep = serialList.slice(0, newQuantity)
-
-					if (serialsToReturn.length > 0) {
-						serialStore.returnSerials(item.item_code, serialsToReturn)
-						item.serial_no = serialsToKeep.join("\n")
-					}
-				}
-				// Note: Increasing quantity for serial items requires selecting new serials
-				// which should be handled by reopening the serial dialog
-			}
-
-			item.quantity = newQuantity
+			item.quantity = Number.parseFloat(quantity) || 1
 			recalculateItem(item)
 
 			// Update cache incrementally (new values - old values)
@@ -580,8 +473,6 @@ export function useInvoice() {
 			price_list_rate: roundCurrency(item.price_list_rate || item.rate),
 			uom: item.uom,
 			warehouse: item.warehouse,
-			batch_no: item.batch_no,
-			serial_no: item.serial_no,
 			conversion_factor: item.conversion_factor || 1,
 			discount_percentage: roundCurrency(item.discount_percentage || 0),
 			discount_amount: roundCurrency(item.discount_amount || 0),
@@ -620,35 +511,6 @@ export function useInvoice() {
 
 			// Update cache incrementally (new value - old value)
 			_cachedTotalPaid.value += newAmount - oldAmount
-		}
-	}
-
-	async function validateStock() {
-		/**
-		 * Validate stock availability before submission
-		 * Returns array of errors if stock is insufficient
-		 */
-		// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
-		const rawItems = toRaw(invoiceItems.value)
-
-		const items = rawItems.map((item) => ({
-			item_code: item.item_code,
-			qty: item.quantity,
-			warehouse: item.warehouse,
-			conversion_factor: item.conversion_factor || 1,
-			stock_qty: item.quantity * (item.conversion_factor || 1),
-			is_stock_item: item.is_stock_item !== false, // default to true
-		}))
-
-		try {
-			const result = await validateCartItemsResource.submit({
-				items: items,
-				pos_profile: posProfile.value,
-			})
-			return result || []
-		} catch (error) {
-			console.error("Stock validation error:", error)
-			return []
 		}
 	}
 
@@ -909,13 +771,6 @@ export function useInvoice() {
 	 * If a POS Profile is active and has a default customer, it will be pre-selected.
 	 */
 	async function clearCart() {
-		// Return all serial numbers back to cache before clearing
-		for (const item of invoiceItems.value) {
-			if (item.has_serial_no && item.serial_no) {
-				serialStore.returnSerials(item.item_code, item.serial_no)
-			}
-		}
-
 		invoiceItems.value = []
 		payments.value = []
 		additionalDiscount.value = 0
@@ -986,7 +841,6 @@ export function useInvoice() {
 		addPayment,
 		removePayment,
 		updatePayment,
-		validateStock,
 		saveDraft,
 		submitInvoice,
 		resetInvoice,
@@ -996,12 +850,9 @@ export function useInvoice() {
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
-		resolveUomPricing,
 
 		// Resources
 		updateInvoiceResource,
 		submitInvoiceResource,
-		validateCartItemsResource,
-		getItemDetailsResource,
 	}
 }

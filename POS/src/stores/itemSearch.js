@@ -1,80 +1,14 @@
 import { call } from "@/utils/apiWrapper"
 import { isOffline } from "@/utils/offline"
 import { offlineWorker } from "@/utils/offline/workerClient"
-import { updateItemBatchSerialData } from "@/utils/offline/items"
 import { logger } from "@/utils/logger"
 import { defineStore } from "pinia"
-import { computed, ref, watch } from "vue"
-import { useStockStore } from "./stock"
-import { usePOSSettingsStore } from "./posSettings"
-import { usePOSShiftStore } from "./posShift"
+import { computed, ref } from "vue"
 import { useRealtimePosProfile } from "@/composables/useRealtimePosProfile"
 
 const log = logger.create('ItemSearch')
 
-/**
- * Fetch and cache batch/serial data for items with batch or serial tracking
- * This ensures batch/serial selection works offline
- * @param {Array} items - Items array to check for batch/serial items
- * @param {string} warehouse - Warehouse to fetch stock from
- */
-async function cacheBatchSerialForItems(items, warehouse) {
-	if (!items || items.length === 0 || !warehouse) return
-
-	// Find items with batch or serial tracking
-	const batchSerialItems = items.filter(
-		item => item.has_batch_no || item.has_serial_no
-	)
-
-	if (batchSerialItems.length === 0) {
-		log.debug("No batch/serial items found - skipping batch/serial caching")
-		return
-	}
-
-	log.info(`Caching batch/serial data for ${batchSerialItems.length} items`)
-
-	// Fetch in batches to avoid too large requests
-	const BATCH_SIZE = 20
-	const itemCodes = batchSerialItems.map(item => item.item_code)
-
-	for (let i = 0; i < itemCodes.length; i += BATCH_SIZE) {
-		const batchCodes = itemCodes.slice(i, i + BATCH_SIZE)
-
-		try {
-			const response = await call("pos_next.api.items.get_batch_serial_data_for_items", {
-				item_codes: JSON.stringify(batchCodes),
-				warehouse: warehouse,
-			})
-
-			const data = response?.message || response || {}
-
-			if (Object.keys(data).length > 0) {
-				await updateItemBatchSerialData(data)
-				log.debug(`Cached batch/serial data for ${Object.keys(data).length} items`)
-			}
-		} catch (error) {
-			log.warn(`Failed to fetch batch/serial data for batch ${i}:`, error.message)
-		}
-	}
-
-	log.success(`Finished caching batch/serial data for offline use`)
-}
-
 export const useItemSearchStore = defineStore("itemSearch", () => {
-	const stockStore = useStockStore()
-
-	// Get POS settings store for dynamic show_variants_as_items flag
-	const posSettingsStore = usePOSSettingsStore()
-	const getShowVariantsFlag = () => posSettingsStore.showVariantsAsItems ? 1 : 0
-
-	// Sync show_variants_as_items setting to worker whenever it changes
-	watch(() => posSettingsStore.showVariantsAsItems, (newVal) => {
-		offlineWorker.setShowVariantsAsItems(newVal)
-	}, { immediate: true })
-
-	// Get shift store for warehouse info (for batch/serial caching)
-	const shiftStore = usePOSShiftStore()
-
 	// Real-time POS Profile updates
 	const { onPosProfileUpdate } = useRealtimePosProfile()
 
@@ -83,7 +17,6 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 	const profileItemGroups = ref([]) // Item groups configured on the POS Profile (to detect remote changes)
 	const loading = ref(false)
 	const posProfile = ref(null)
-	const cartItems = ref([])
 
 	// Cache state
 	const cacheReady = ref(false)
@@ -116,7 +49,6 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 		const next = Array.isArray(items) ? items : []
 		allItems.value = next
 		allItemsVersion.value += 1
-		stockStore.init(next)
 	}
 
 	// ========================================================================
@@ -138,8 +70,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 	}
 
 	/**
-	 * Items shown in the POS grid, sorted by POS Ordering Key, with live stock
-	 * quantities injected (re-runs on stock changes).
+	 * Items shown in the POS grid, sorted by POS Ordering Key.
 	 * The server already restricts items to the POS Profile's item groups.
 	 */
 	const filteredItems = computed(() => {
@@ -151,17 +82,7 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			sortedListVersion = allItemsVersion.value
 		}
 
-		return sortedListCache.map(item => {
-			// Display stock includes reservations from cart
-			const displayStock = stockStore.getDisplayStock(item.item_code)
-			const originalStock = stockStore.server.get(item.item_code)?.qty || 0
-			return {
-				...item,
-				actual_qty: displayStock,
-				stock_qty: displayStock,
-				original_stock: originalStock
-			}
-		})
+		return sortedListCache
 	})
 
 	/**
@@ -185,7 +106,6 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 				try {
 					const response = await call("pos_next.api.items.get_items", {
 						pos_profile: profile,
-						show_variants_as_items: getShowVariantsFlag(),
 					})
 					const list = response?.message || response || []
 
@@ -223,11 +143,6 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			}
 			cacheReady.value = true
 			cacheStats.value = await offlineWorker.getCacheStats()
-
-			// Cache batch/serial data for offline use
-			if (shiftStore.profileWarehouse) {
-				await cacheBatchSerialForItems(items, shiftStore.profileWarehouse)
-			}
 		} catch (error) {
 			log.warn("Updating offline item cache failed:", error.message)
 		} finally {
@@ -241,14 +156,6 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 			posProfileUpdateCleanup()
 			posProfileUpdateCleanup = null
 		}
-	}
-
-	/**
-	 * Update cart items - delegates to stock store
-	 */
-	function setCartItems(items) {
-		cartItems.value = items
-		stockStore.reserve(items)
 	}
 
 	/**
@@ -305,34 +212,23 @@ export const useItemSearchStore = defineStore("itemSearch", () => {
 		allItemsVersion.value += 1
 	}
 
-	// Stock delegates
-	const applyStockUpdates = (updates) => stockStore.update(updates)
-	const refreshStockFromServer = (codes, wh) => stockStore.refresh(codes, wh)
-
 	return {
 		// State
 		allItems,
 		profileItemGroups,
 		loading,
 		posProfile,
-		cartItems,
 		cacheReady,
 		cacheSyncing,
 		cacheStats,
 
 		// Computed
-		filteredItems, // Injects live stock from stock store
+		filteredItems,
 
 		// Actions
 		loadAllItems,
-		setCartItems, // Delegates to stock store for reservations
 		setPosProfile,
 		cleanup,
 		invalidateCache,
-
-		// Stock actions - delegate to stock store
-		applyStockUpdates,
-		refreshStockFromServer,
-		stockStore,
 	}
 })

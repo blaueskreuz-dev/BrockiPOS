@@ -71,7 +71,7 @@
 							<path d="M12 2C8.13 2 5 3.12 5 4.5V7c0 1.38 3.13 2.5 7 2.5S19 8.38 19 7V4.5C19 3.12 15.87 2 12 2zM5 9v3c0 1.38 3.13 2.5 7 2.5s7-1.12 7-2.5V9c0 1.38-3.13 2.5-7 2.5S5 10.38 5 9zm0 5v3c0 1.38 3.13 2.5 7 2.5s7-1.12 7-2.5v-3c0 1.38-3.13 2.5-7 2.5S5 15.38 5 14z"/>
 						</svg>
 						<svg
-							v-if="cacheSyncing || isRefreshing"
+							v-if="cacheSyncing"
 							class="w-4 h-4 sm:w-5 sm:h-5 absolute top-2 start-2 animate-spin opacity-70"
 							fill="none"
 							stroke="currentColor"
@@ -157,14 +157,6 @@ const props = defineProps({
 	cacheStats: {
 		type: Object,
 		default: () => ({ items: 0, lastSync: null }),
-	},
-	stockSyncActive: {
-		type: Boolean,
-		default: false,
-	},
-	isRefreshing: {
-		type: Boolean,
-		default: false,
 	},
 })
 

@@ -161,21 +161,6 @@ async function initDB() {
 // Server connectivity state
 let serverOnline = true
 let manualOffline = false
-let csrfToken = null // CSRF token passed from main thread
-
-// Display mode: controlled by POS Settings "Show Variants as Items" (default: off)
-// true = variants shown directly, templates hidden
-// false = templates shown, variants hidden from browse (but still cached for barcode scan)
-let showVariantsAsItems = false
-
-// Periodic stock sync state
-let stockSyncInterval = null
-let stockSyncEnabled = false
-let stockSyncIntervalMs = 60000 // Default: 1 minute
-let currentWarehouse = null
-let trackedItemCodes = new Set() // Items to sync
-let lastStockSyncTime = null
-let stockSyncRunning = false
 
 // ============================================================================
 // PERFORMANCE UTILITIES
@@ -202,31 +187,6 @@ function recordMetric(operation, duration, isError = false) {
 	if (isError) {
 		metric.errors++
 	}
-}
-
-/**
- * Extract and normalize barcodes from item (optimized for zero-copy)
- * @param {Object} item - Item object
- * @returns {Array<string>} Normalized barcode array
- */
-function extractBarcodes(item) {
-	// Fast path: already normalized
-	if (Array.isArray(item.barcodes)) return item.barcodes
-
-	// Single barcode
-	if (item.barcode) return [item.barcode]
-
-	// item_barcode field (various formats)
-	if (item.item_barcode) {
-		if (Array.isArray(item.item_barcode)) {
-			return item.item_barcode
-				.map(b => (typeof b === "object" ? b.barcode : b))
-				.filter(Boolean)
-		}
-		return [item.item_barcode]
-	}
-
-	return []
 }
 
 /**
@@ -360,11 +320,6 @@ async function saveOfflineInvoice(invoiceData) {
 			retry_count: 0,
 		})
 
-		// NOTE: We don't update local stock here because:
-		// 1. The invoice hasn't been submitted to server yet
-		// 2. When we sync, the server will handle stock reduction
-		// 3. Updating stock locally causes NegativeStockError on sync
-
 		log.info(`Invoice saved to offline queue with offline_id: ${offlineId}`)
 		return { success: true, id, offline_id: offlineId }
 	} catch (error) {
@@ -373,58 +328,15 @@ async function saveOfflineInvoice(invoiceData) {
 	}
 }
 
-// Update local stock
-async function updateLocalStock(items) {
-	try {
-		const db = await initDB()
-
-		for (const item of items) {
-			// Skip if no warehouse specified
-			if (!item.warehouse || !item.item_code) {
-				continue
-			}
-
-			const currentStock = await db.table("stock").get({
-				item_code: item.item_code,
-				warehouse: item.warehouse,
-			})
-
-			const qty = item.quantity || item.qty || 0
-			const newQty = (currentStock?.qty || 0) - qty
-
-			await db.table("stock").put({
-				item_code: item.item_code,
-				warehouse: item.warehouse,
-				qty: newQty,
-				updated_at: Date.now(),
-			})
-		}
-	} catch (error) {
-		log.error("Error updating local stock", error)
-	}
-}
-
 /**
- * Check if an item should be displayed in the grid based on display mode.
- * @param {Object} item - Item to check
- * @returns {boolean} True if item should be shown
- */
-function shouldShowItem(item) {
-	if (item.disabled) return false
-	if (showVariantsAsItems) return !item.has_variants
-	return !item.variant_of
-}
-
-/**
- * Get all cached items shown in the POS grid (disabled items and, depending
- * on display mode, templates or variants are excluded).
+ * Get all cached items shown in the POS grid (disabled items are excluded).
  * Sorting happens in the item store (POS Ordering Key).
  * @returns {Promise<Array>} Cached items
  */
 async function getAllCachedItems() {
 	try {
 		const db = await initDB()
-		return await db.table("items").filter(item => shouldShowItem(item)).toArray()
+		return await db.table("items").filter(item => !item.disabled).toArray()
 	} catch (error) {
 		log.error("Error reading cached items", error)
 		return []
@@ -455,69 +367,10 @@ async function cacheItemsFromServer(items, batchSize) {
 		let totalProcessed = 0
 
 		// Process all batches in single transaction (ACID + 10x performance boost)
-		await db.transaction('rw', 'items', 'item_prices', 'settings', async () => {
+		await db.transaction('rw', 'items', 'settings', async () => {
 			for (const batch of batches) {
-				// Normalize data using helper (zero-copy where possible)
-				const processedItems = batch.map(item => ({
-					...item,
-					barcodes: extractBarcodes(item),
-				}))
-
 				// Bulk insert items (single DB round trip per batch)
-				await db.table("items").bulkPut(processedItems)
-
-				// Extract and bulk insert prices
-				// CRITICAL: Compound primary key requires valid price_list AND item_code
-				const prices = batch
-					.filter(item => {
-						// Must have item_code (mandatory)
-						if (!item.item_code) return false
-						// Must have some price data
-						return item.rate || item.price_list_rate
-					})
-					.map(item => {
-						// Provide default price_list if missing (prevents key constraint violations)
-						const priceList = item.selling_price_list || item.price_list || "Standard"
-
-						return {
-							price_list: priceList,
-							item_code: item.item_code,
-							rate: item.rate || item.price_list_rate || 0,
-							timestamp: Date.now(),
-						}
-					})
-
-				if (prices.length > 0) {
-					try {
-						await db.table("item_prices").bulkPut(prices)
-					} catch (priceError) {
-						// Log detailed error for debugging
-						log.error("Failed to cache item prices", {
-							error: priceError.message,
-							batchSize: prices.length,
-							samplePrices: prices.slice(0, 3), // Log first 3 for debugging
-						})
-
-						// Attempt individual inserts to isolate problematic records
-						let successCount = 0
-						for (const price of prices) {
-							try {
-								await db.table("item_prices").put(price)
-								successCount++
-							} catch (individualError) {
-								log.warn("Skipping invalid price record", {
-									item_code: price.item_code,
-									price_list: price.price_list,
-									error: individualError.message
-								})
-							}
-						}
-
-						if (successCount > 0) {
-							log.info(`Recovered ${successCount}/${prices.length} price records`)
-						}
-					}
-				}
+				await db.table("items").bulkPut(batch)
 
 				totalProcessed += batch.length
 			}
@@ -560,9 +413,8 @@ async function clearItemsCache() {
 	try {
 		const db = await initDB()
 
-		await db.transaction('rw', 'items', 'item_prices', 'settings', async () => {
+		await db.transaction('rw', 'items', 'settings', async () => {
 			await db.table("items").clear()
-			await db.table("item_prices").clear()
 			await db.table("settings").put({ key: "items_last_sync", value: null })
 		})
 
@@ -676,20 +528,12 @@ async function getCacheStats() {
 	try {
 		const db = await initDB()
 
-		const [totalCount, hiddenCount, queuedInvoices, lastSyncSetting] =
+		const [itemCount, queuedInvoices, lastSyncSetting] =
 			await Promise.all([
 				db.table("items").count(),
-				// Count items hidden from display based on current mode:
-				// showVariantsAsItems=true: hide templates (has_variants)
-				// showVariantsAsItems=false: hide variants (variant_of)
-				showVariantsAsItems
-					? db.table("items").filter(item => !!item.has_variants).count()
-					: db.table("items").filter(item => !!item.variant_of).count(),
 				getOfflineInvoiceCount(),
 				db.table("settings").get("items_last_sync"),
 			])
-		// Exclude hidden items from display count
-		const itemCount = totalCount - hiddenCount
 
 		return {
 			items: itemCount,
@@ -720,269 +564,6 @@ async function deleteOfflineInvoice(id) {
 	}
 }
 
-// Update stock quantities in cached items
-async function updateStockQuantities(stockUpdates) {
-	try {
-		const db = await initDB()
-
-		if (!stockUpdates || stockUpdates.length === 0) {
-			return { success: true, updated: 0 }
-		}
-
-		let updatedCount = 0
-
-		// Process each stock update
-		for (const update of stockUpdates) {
-			const { item_code, warehouse, actual_qty, stock_qty } = update
-
-			if (!item_code) {
-				continue
-			}
-
-			// Get the cached item
-			const item = await db.table("items").get(item_code)
-
-			if (!item) {
-				continue
-			}
-
-			// Update stock quantities for this warehouse
-			item.actual_qty = actual_qty !== undefined ? actual_qty : stock_qty
-			item.stock_qty = stock_qty !== undefined ? stock_qty : actual_qty
-			item.warehouse = warehouse || item.warehouse
-
-			// Save updated item back to cache
-			await db.table("items").put(item)
-			updatedCount++
-		}
-
-		// Update the last sync timestamp so cache tooltip shows latest update
-		if (updatedCount > 0) {
-			try {
-				await db.table("settings").put({
-					key: "items_last_sync",
-					value: Date.now(),
-				})
-			} catch (error) {
-				log.error("Error updating items_last_sync timestamp", error)
-			}
-		}
-
-		return { success: true, updated: updatedCount }
-	} catch (error) {
-		log.error("Error updating stock quantities", error)
-		throw error
-	}
-}
-
-// ============================================================================
-// PERIODIC STOCK SYNC - Background stock refresh from server
-// ============================================================================
-
-/**
- * Fetch stock quantities from server for tracked items
- * @returns {Promise<Array>} Stock updates array
- */
-async function fetchStockFromServer() {
-	if (!currentWarehouse || trackedItemCodes.size === 0) {
-		log.debug('Stock sync skipped: No warehouse or items tracked')
-		return []
-	}
-
-	try {
-		const controller = new AbortController()
-		const timeoutId = setTimeout(() => controller.abort(), 5000) // 5s timeout
-
-		const itemCodes = Array.from(trackedItemCodes)
-
-		const headers = {
-			'Content-Type': 'application/json',
-			'Accept': 'application/json'
-		}
-
-		// Add CSRF token if available
-		if (csrfToken) {
-			headers['X-Frappe-CSRF-Token'] = csrfToken
-		}
-
-		const response = await fetch('/api/method/pos_next.api.items.get_stock_quantities', {
-			method: 'POST',
-			headers,
-			body: JSON.stringify({
-				item_codes: JSON.stringify(itemCodes),
-				warehouse: currentWarehouse
-			}),
-			signal: controller.signal
-		})
-
-		clearTimeout(timeoutId)
-
-		if (!response.ok) {
-			throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-		}
-
-		const data = await response.json()
-		return data?.message || data || []
-	} catch (error) {
-		if (error.name === 'AbortError') {
-			log.warn('Stock fetch timeout')
-		} else {
-			log.error('Error fetching stock from server', error)
-		}
-		return []
-	}
-}
-
-/**
- * Perform periodic stock sync
- */
-async function performStockSync() {
-	if (stockSyncRunning) {
-		log.debug('Stock sync already running, skipping')
-		return
-	}
-
-	if (!serverOnline || manualOffline) {
-		log.debug('Stock sync skipped: Server offline')
-		return
-	}
-
-	try {
-		stockSyncRunning = true
-		const startTime = Date.now()
-
-		// Fetch fresh stock from server
-		const stockUpdates = await fetchStockFromServer()
-
-		if (stockUpdates.length > 0) {
-			// Update IndexedDB cache
-			const result = await updateStockQuantities(stockUpdates)
-
-			lastStockSyncTime = Date.now()
-			const duration = lastStockSyncTime - startTime
-
-			log.success(`Stock sync completed: ${result.updated}/${stockUpdates.length} items updated in ${duration}ms`)
-
-			// Notify main thread about successful sync
-			self.postMessage({
-				type: 'STOCK_SYNC_COMPLETE',
-				payload: {
-					updated: result.updated,
-					total: stockUpdates.length,
-					duration,
-					timestamp: lastStockSyncTime
-				}
-			})
-		} else {
-			log.debug('Stock sync: No updates received')
-		}
-	} catch (error) {
-		log.error('Stock sync failed', error)
-
-		// Notify main thread about sync failure
-		self.postMessage({
-			type: 'STOCK_SYNC_ERROR',
-			payload: {
-				message: error.message,
-				timestamp: Date.now()
-			}
-		})
-	} finally {
-		stockSyncRunning = false
-	}
-}
-
-/**
- * Start periodic stock sync
- */
-function startPeriodicStockSync() {
-	if (stockSyncInterval) {
-		log.debug('Stock sync already running')
-		return
-	}
-
-	stockSyncEnabled = true
-
-	// Perform initial sync immediately
-	performStockSync().catch(err => {
-		log.error('Initial stock sync failed', err)
-	})
-
-	// Set up periodic sync
-	stockSyncInterval = setInterval(() => {
-		performStockSync().catch(err => {
-			log.error('Periodic stock sync failed', err)
-		})
-	}, stockSyncIntervalMs)
-
-	log.success(`Periodic stock sync started (interval: ${stockSyncIntervalMs}ms)`)
-}
-
-/**
- * Stop periodic stock sync
- */
-function stopPeriodicStockSync() {
-	if (stockSyncInterval) {
-		clearInterval(stockSyncInterval)
-		stockSyncInterval = null
-		stockSyncEnabled = false
-		log.info('Periodic stock sync stopped')
-	}
-}
-
-/**
- * Configure periodic stock sync
- */
-function configureStockSync({ warehouse, itemCodes, intervalMs }) {
-	let restartNeeded = false
-
-	if (warehouse !== undefined) {
-		currentWarehouse = warehouse
-		log.debug(`Stock sync warehouse set: ${warehouse}`)
-		restartNeeded = true
-	}
-
-	if (itemCodes !== undefined && Array.isArray(itemCodes)) {
-		trackedItemCodes = new Set(itemCodes)
-		log.debug(`Stock sync tracking ${itemCodes.length} items`)
-		restartNeeded = true
-	}
-
-	if (intervalMs !== undefined && intervalMs >= 10000) { // Min 10 seconds
-		stockSyncIntervalMs = intervalMs
-		log.debug(`Stock sync interval set: ${intervalMs}ms`)
-		restartNeeded = true
-	}
-
-	// Restart sync if it's currently running and config changed
-	if (restartNeeded && stockSyncEnabled) {
-		stopPeriodicStockSync()
-		startPeriodicStockSync()
-	}
-
-	return {
-		warehouse: currentWarehouse,
-		itemCount: trackedItemCodes.size,
-		intervalMs: stockSyncIntervalMs,
-		enabled: stockSyncEnabled,
-		lastSync: lastStockSyncTime
-	}
-}
-
-/**
- * Get stock sync status
- */
-function getStockSyncStatus() {
-	return {
-		enabled: stockSyncEnabled,
-		warehouse: currentWarehouse,
-		itemCount: trackedItemCodes.size,
-		intervalMs: stockSyncIntervalMs,
-		lastSync: lastStockSyncTime,
-		running: stockSyncRunning
-	}
-}
-
 // Message handler
 self.onmessage = async (event) => {
 	const { type, payload, id } = event.data
@@ -991,11 +572,6 @@ self.onmessage = async (event) => {
 		let result
 
 		switch (type) {
-			case "SET_CSRF_TOKEN":
-				csrfToken = payload.token
-				result = { success: true }
-				break
-
 			case "PING_SERVER":
 				result = await pingServer()
 				break
@@ -1060,12 +636,6 @@ self.onmessage = async (event) => {
 				result = await deleteOfflineInvoice(payload.id)
 				break
 
-			case "SET_SHOW_VARIANTS_AS_ITEMS":
-				showVariantsAsItems = Boolean(payload.value)
-				log.info(`Display mode updated: showVariantsAsItems=${showVariantsAsItems}`)
-				result = { success: true, showVariantsAsItems }
-				break
-
 			case "SET_MANUAL_OFFLINE":
 				manualOffline = payload.value
 				// Broadcast status change so UI updates immediately
@@ -1074,34 +644,6 @@ self.onmessage = async (event) => {
 					payload: { serverOnline: serverOnline && !manualOffline, manualOffline },
 				})
 				result = { success: true, manualOffline }
-				break
-
-			case "UPDATE_STOCK_QUANTITIES":
-				result = await updateStockQuantities(payload.stockUpdates)
-				break
-
-			case "START_STOCK_SYNC":
-				startPeriodicStockSync()
-				result = { success: true, status: getStockSyncStatus() }
-				break
-
-			case "STOP_STOCK_SYNC":
-				stopPeriodicStockSync()
-				result = { success: true, status: getStockSyncStatus() }
-				break
-
-			case "CONFIGURE_STOCK_SYNC":
-				result = configureStockSync(payload)
-				break
-
-			case "GET_STOCK_SYNC_STATUS":
-				result = getStockSyncStatus()
-				break
-
-			case "TRIGGER_STOCK_SYNC":
-				// Manually trigger a sync cycle
-				await performStockSync()
-				result = { success: true, status: getStockSyncStatus() }
 				break
 
 			default:

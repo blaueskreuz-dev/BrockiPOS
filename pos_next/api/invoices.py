@@ -3,11 +3,9 @@
 # For license information, please see license.txt
 
 import json
-from functools import lru_cache
 import frappe
 from frappe import _
 from frappe.utils import flt, cint
-from erpnext.stock.doctype.batch.batch import get_batch_qty
 
 
 # ==========================================
@@ -22,7 +20,6 @@ FIELD_DISCOUNT_PERCENTAGE = "discount_percentage"
 FIELD_ALLOW_USER_TO_EDIT_RATE = "allow_user_to_edit_rate"
 FIELD_MAX_DISCOUNT_ALLOWED = "max_discount_allowed"
 FIELD_DISABLE_ROUNDED_TOTAL = "disable_rounded_total"
-FIELD_ALLOW_NEGATIVE_STOCK = "allow_negative_stock"
 
 # Doctypes
 DOCTYPE_SALES_INVOICE = "Sales Invoice"
@@ -298,204 +295,6 @@ def _set_payment_accounts(payments, company):
 
 
 # ==========================================
-# Stock Validation Functions
-# ==========================================
-
-
-def _get_available_stock(item):
-    """Return available stock qty for an item row."""
-    warehouse = item.get("warehouse")
-    batch_no = item.get("batch_no")
-    item_code = item.get("item_code")
-
-    if not item_code or not warehouse:
-        return 0
-
-    if batch_no:
-        return get_batch_qty(batch_no, warehouse) or 0
-
-    # Get stock from Bin
-    bin_qty = frappe.db.get_value(
-        "Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"
-    )
-    return flt(bin_qty) or 0
-
-
-def _collect_stock_errors(items):
-    """Return list of items exceeding available stock.
-
-    Respects per-item allow_negative_stock if the field exists on Item.
-    """
-    allowed_items = _get_item_negative_stock_allow_set(items)
-    errors = []
-    for d in items:
-        if flt(d.get("qty")) < 0:
-            continue
-
-        available = _get_available_stock(d)
-        requested = flt(
-            d.get("stock_qty")
-            or (flt(d.get("qty")) * flt(d.get("conversion_factor") or 1))
-        )
-
-        if requested > available:
-            if d.get("item_code") in allowed_items:
-                continue
-            errors.append(
-                {
-                    "item_code": d.get("item_code"),
-                    "warehouse": d.get("warehouse"),
-                    "requested_qty": requested,
-                    "available_qty": available,
-                }
-            )
-
-    return errors
-
-
-@lru_cache(maxsize=1)
-def _item_has_allow_negative_stock_field():
-    """Check whether Item doctype has an allow_negative_stock field."""
-    try:
-        return frappe.get_meta("Item").has_field("allow_negative_stock")
-    except Exception:
-        return False
-
-
-def _get_item_negative_stock_allow_set(items):
-    """Return set of item codes that allow negative stock at Item level."""
-    if not items or not _item_has_allow_negative_stock_field():
-        return set()
-
-    item_codes = list({d.get("item_code") for d in items if d.get("item_code")})
-    if not item_codes:
-        return set()
-
-    return set(frappe.get_all(
-        "Item",
-        filters={"name": ["in", item_codes], "allow_negative_stock": 1},
-        pluck="name",
-    ) or [])
-
-
-def _should_block(pos_profile):
-    """Check if sale should be blocked for insufficient stock."""
-    # First check global ERPNext Stock Settings
-    allow_negative = cint(
-        frappe.db.get_single_value("Stock Settings", "allow_negative_stock") or 0
-    )
-    if allow_negative:
-        return False
-
-    # Check POS Settings for the specific profile
-    if pos_profile:
-        # Check if POS Settings allows negative stock
-        pos_settings_allow_negative = cint(
-            frappe.db.get_value(
-                "POS Settings",
-                {"pos_profile": pos_profile},
-                "allow_negative_stock"
-            ) or 0
-        )
-        if pos_settings_allow_negative:
-            return False
-
-        # Try to get custom field (may not exist in vanilla ERPNext)
-        block_sale = cint(
-            frappe.db.get_value(
-                "POS Profile", pos_profile, "posa_block_sale_beyond_available_qty"
-            )
-            or 1
-        )
-        return bool(block_sale)
-
-    # Default to blocking if no profile specified
-    return True
-
-
-def _validate_stock_on_invoice(invoice_doc):
-    """Validate stock availability before submission."""
-    if invoice_doc.doctype == "Sales Invoice" and not cint(
-        getattr(invoice_doc, "update_stock", 0)
-    ):
-        return
-
-    # Collect all stock items to check
-    items_to_check = [d.as_dict() for d in invoice_doc.items if d.get("is_stock_item")]
-
-    # Include packed items if present
-    if hasattr(invoice_doc, "packed_items"):
-        items_to_check.extend([d.as_dict() for d in invoice_doc.packed_items])
-
-    # Check for stock errors
-    errors = _collect_stock_errors(items_to_check)
-
-    # Throw error if stock insufficient and blocking is enabled
-    if errors and _should_block(invoice_doc.pos_profile):
-        frappe.throw(frappe.as_json({"errors": errors}), frappe.ValidationError)
-
-
-def _auto_set_return_batches(invoice_doc):
-    """Assign batch numbers for return invoices without a source invoice.
-
-    When an item requires a batch number, this function allocates the first
-    available batch in FIFO order. If no batches exist in the selected
-    warehouse, an informative error is raised.
-    """
-    if not invoice_doc.get("is_return") or invoice_doc.get("return_against"):
-        return
-
-    for d in invoice_doc.items:
-        if not d.get("item_code") or not d.get("warehouse"):
-            continue
-
-        has_batch = frappe.db.get_value("Item", d.item_code, "has_batch_no")
-        if has_batch and not d.get("batch_no"):
-            batch_list = (
-                get_batch_qty(item_code=d.item_code, warehouse=d.warehouse) or []
-            )
-            batch_list = [b for b in batch_list if flt(b.get("qty")) > 0]
-
-            if batch_list:
-                # FIFO: batches are already sorted by posting/expiry in ERPNext
-                d.batch_no = batch_list[0].get("batch_no")
-            else:
-                frappe.throw(
-                    _("No batches available in {0} for {1}.").format(
-                        d.warehouse, d.item_code
-                    )
-                )
-
-
-# ==========================================
-# Validation Functions
-# ==========================================
-
-
-@frappe.whitelist()
-def validate_cart_items(items, pos_profile=None):
-    """Validate cart items for available stock.
-
-    Returns a list of item dicts where requested quantity exceeds availability.
-    This can be used on the front-end for pre-submission checks.
-    """
-    if isinstance(items, str):
-        items = json.loads(items)
-
-    if pos_profile and not frappe.db.exists("POS Profile", pos_profile):
-        pos_profile = None
-
-    if not _should_block(pos_profile):
-        return []
-
-    errors = _collect_stock_errors(items)
-    if not errors:
-        return []
-
-    return errors
-
-
-# ==========================================
 # Invoice Management (Two-Step Flow)
 # ==========================================
 
@@ -584,7 +383,6 @@ def update_invoice(data):
                 [
                     FIELD_ALLOW_USER_TO_EDIT_RATE,
                     FIELD_MAX_DISCOUNT_ALLOWED,
-                    FIELD_ALLOW_NEGATIVE_STOCK
                 ],
                 as_dict=True
             )
@@ -717,26 +515,6 @@ def update_invoice(data):
                 invoice_doc.base_paid_amount = flt(
                     sum(p.base_amount or 0 for p in invoice_doc.payments)
                 )
-
-        # Validate stock availability before saving draft
-        # is_stock_item may not be set on unsaved doc items (frontend doesn't send it),
-        # so look it up from Item master
-        if not invoice_doc.get("is_return") and _should_block(pos_profile):
-            item_codes = list({d.item_code for d in invoice_doc.items if d.get("item_code")})
-            if item_codes:
-                stock_item_set = set(frappe.get_all(
-                    "Item",
-                    filters={"name": ["in", item_codes], "is_stock_item": 1},
-                    pluck="name"
-                ))
-                stock_items = [
-                    d.as_dict() for d in invoice_doc.items
-                    if d.get("item_code") in stock_item_set
-                ]
-                if stock_items:
-                    errors = _collect_stock_errors(stock_items)
-                    if errors:
-                        frappe.throw(frappe.as_json({"errors": errors}), frappe.ValidationError)
 
         # Save as draft
         invoice_doc.flags.ignore_permissions = True
@@ -1095,9 +873,6 @@ def submit_invoice(invoice=None, data=None):
                         "allocated_percentage": member.get("allocated_percentage", 0),
                     })
 
-        # Auto-set batch numbers for returns
-        _auto_set_return_batches(invoice_doc)
-
         # Handle write-off amount if provided
         write_off_amount = flt(data.get("write_off_amount") or invoice.get("write_off_amount") or 0)
         if write_off_amount > 0 and doctype == "Sales Invoice":
@@ -1128,11 +903,6 @@ def submit_invoice(invoice=None, data=None):
                         f"Failed to apply write-off from POS Profile {pos_profile}: {e}",
                         "POS Write-Off Error"
                     )
-
-        # Validate stock availability before submission
-        # _validate_stock_on_invoice checks _should_block internally
-        # (global Stock Settings, POS Settings, and POS Profile flags)
-        _validate_stock_on_invoice(invoice_doc)
 
         # Save before submit
         invoice_doc.flags.ignore_permissions = True

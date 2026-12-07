@@ -17,7 +17,6 @@
  * // Listen to warehouse change
  * onWarehouseChanged(({ newWarehouse, oldWarehouse }) => {
  *   console.log(`Warehouse changed from ${oldWarehouse} to ${newWarehouse}`)
- *   // Trigger stock refresh
  * })
  * ```
  */
@@ -65,20 +64,11 @@ export function usePOSEvents() {
 
 	/**
 	 * Listen to warehouse changes
-	 * @param {Function} callback - Callback({ oldWarehouse, newWarehouse, requiresStockRefresh })
+	 * @param {Function} callback - Callback({ oldWarehouse, newWarehouse })
 	 * @returns {Function} - Unsubscribe function
 	 */
 	function onWarehouseChanged(callback) {
 		return on('settings:warehouse-changed', callback)
-	}
-
-	/**
-	 * Listen to stock policy changes (allow_negative_stock, etc.)
-	 * @param {Function} callback - Callback({ changes, requiresReload })
-	 * @returns {Function} - Unsubscribe function
-	 */
-	function onStockPolicyChanged(callback) {
-		return on('settings:stock-policy-changed', callback)
 	}
 
 	/**
@@ -109,24 +99,6 @@ export function usePOSEvents() {
 	}
 
 	/**
-	 * Listen to stock sync configuration changes
-	 * @param {Function} callback - Callback({ enabled, intervalMs })
-	 * @returns {Function} - Unsubscribe function
-	 */
-	function onStockSyncConfigured(callback) {
-		return on('settings:sync-configured', callback)
-	}
-
-	/**
-	 * Listen to stock sync updates
-	 * @param {Function} callback - Callback(status)
-	 * @returns {Function} - Unsubscribe function
-	 */
-	function onStockSyncUpdate(callback) {
-		return on('sync:stock-updated', callback)
-	}
-
-	/**
 	 * Listen to all events (wildcard)
 	 * @param {Function} callback - Callback(payload, event)
 	 * @returns {Function} - Unsubscribe function
@@ -154,26 +126,6 @@ export function usePOSEvents() {
 	 */
 	function updateSettingsSnapshot(settings) {
 		eventsStore.updateSettingsSnapshot(settings)
-	}
-
-	// ========================================================================
-	// STOCK SYNC HELPERS
-	// ========================================================================
-
-	/**
-	 * Emit stock sync configured event
-	 * @param {Object} config - Sync config
-	 */
-	function emitStockSyncConfigured(config) {
-		eventsStore.emitStockSyncConfigured(config)
-	}
-
-	/**
-	 * Emit stock sync status update
-	 * @param {Object} status - Sync status
-	 */
-	function emitStockSyncStatus(status) {
-		eventsStore.emitStockSyncStatus(status)
 	}
 
 	// ========================================================================
@@ -225,21 +177,14 @@ export function usePOSEvents() {
 		// Convenience methods
 		onSettingsChanged,
 		onWarehouseChanged,
-		onStockPolicyChanged,
 		onPricingChanged,
 		onSalesOperationsChanged,
 		onDisplayChanged,
-		onStockSyncConfigured,
-		onStockSyncUpdate,
 		onAny,
 
 		// Settings detection
 		detectSettingsChanges,
 		updateSettingsSnapshot,
-
-		// Stock sync
-		emitStockSyncConfigured,
-		emitStockSyncStatus,
 
 		// Utilities
 		getRecentEvents,

@@ -4,7 +4,6 @@
 
 from __future__ import unicode_literals
 import frappe
-import json
 from frappe import _
 
 
@@ -37,45 +36,3 @@ def get_csrf_token():
 		"csrf_token": csrf_token,
 		"session_id": frappe.session.sid
 	}
-
-
-def _parse_list_parameter(value, param_name="parameter"):
-	"""
-	Parse a list parameter that may come as JSON string or list.
-
-	Args:
-		value: Value to parse (string or list)
-		param_name: Name of parameter for error messages
-
-	Returns:
-		list: Parsed list value
-	"""
-	if isinstance(value, str):
-		try:
-			value = value.strip()
-			return json.loads(value) if value else []
-		except json.JSONDecodeError as e:
-			frappe.throw(_("Could not parse '{0}' as JSON: {1}").format(param_name, str(e)))
-
-	if not isinstance(value, list):
-		return []
-
-	return value
-
-
-def check_user_company():
-	"""Check if the authenticated user has a company linked to them."""
-	user = frappe.session.user
-
-	permission = frappe.db.get_value(
-		"User Permission",
-		{"user": user, "allow": "Company"},
-		["for_value"],
-		as_dict=True
-	)
-
-	if permission:
-		company_name = frappe.db.get_value("Company", permission.for_value, "company_name")
-		return {"has_company": True, "company": company_name or ""}
-
-	return {"has_company": False, "company": ""}

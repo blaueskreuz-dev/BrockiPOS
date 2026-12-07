@@ -16,14 +16,12 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const { isOpen: showShiftStatsDialog } = useDialog("shiftStats")
 	const { isOpen: showDraftDialog } = useDialog("draft")
 	const { isOpen: showReturnDialog } = useDialog("return")
-	const { isOpen: showBatchSerialDialog } = useDialog("batchSerial")
 	const { isOpen: showPriceKeypad } = useDialog("priceKeypad")
 	const { isOpen: showCartDiscountDialog } = useDialog("cartDiscount")
 	const { isOpen: showHistoryDialog } = useDialog("history")
 	const { isOpen: showCancelInvoiceDialog } = useDialog("cancelInvoice")
 	const { isOpen: showOfflineInvoicesDialog } = useDialog("offlineInvoices")
 	const { isOpen: showLogoutDialog } = useDialog("logout")
-	const { isOpen: showItemSelectionDialog } = useDialog("itemSelection")
 	const { isOpen: showErrorDialog } = useDialog("invoiceError")
 
 	// Global dialog state
@@ -147,14 +145,12 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showShiftStatsDialog.value = false
 		showDraftDialog.value = false
 		showReturnDialog.value = false
-		showBatchSerialDialog.value = false
 		showPriceKeypad.value = false
 		showCartDiscountDialog.value = false
 		showHistoryDialog.value = false
 		showCancelInvoiceDialog.value = false
 		showOfflineInvoicesDialog.value = false
 		showLogoutDialog.value = false
-		showItemSelectionDialog.value = false
 		showErrorDialog.value = false
 		clearError()
 	}
@@ -168,14 +164,12 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showShiftStatsDialog,
 		showDraftDialog,
 		showReturnDialog,
-		showBatchSerialDialog,
 		showPriceKeypad,
 		showCartDiscountDialog,
 		showHistoryDialog,
 		showCancelInvoiceDialog,
 		showOfflineInvoicesDialog,
 		showLogoutDialog,
-		showItemSelectionDialog,
 		showErrorDialog,
 		isAnyDialogOpen,
 		errorDialogTitle,

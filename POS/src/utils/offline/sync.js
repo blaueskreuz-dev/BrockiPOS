@@ -104,8 +104,6 @@ export const saveOfflineInvoice = async (invoiceData) => {
 		retry_count: 0,
 	})
 
-	await updateLocalStock(cleanData.items)
-
 	log.info(`Invoice saved to offline queue`, { offline_id: offlineId })
 	return { success: true, id, offline_id: offlineId }
 }
@@ -400,57 +398,6 @@ const cleanupSyncedInvoices = async () => {
 	await db.invoice_queue
 		.filter((inv) => inv.synced && inv.timestamp < cutoff)
 		.delete()
-}
-
-// ============================================================================
-// LOCAL STOCK OPERATIONS
-// ============================================================================
-
-/**
- * Update local stock after invoice
- * @param {Array} items - Invoice items
- */
-export const updateLocalStock = async (items) => {
-	if (!items?.length) return
-
-	try {
-		for (const item of items) {
-			if (!item.item_code || !item.warehouse) continue
-
-			const currentStock = await db.stock.get({
-				item_code: item.item_code,
-				warehouse: item.warehouse,
-			})
-
-			const qty = item.quantity || item.qty || 0
-			const newQty = (currentStock?.qty || 0) - qty
-
-			await db.stock.put({
-				item_code: item.item_code,
-				warehouse: item.warehouse,
-				qty: newQty,
-				updated_at: Date.now(),
-			})
-		}
-	} catch (error) {
-		log.error("Failed to update local stock", error)
-	}
-}
-
-/**
- * Get local stock for an item
- * @param {string} itemCode - Item code
- * @param {string} warehouse - Warehouse
- * @returns {Promise<number>}
- */
-export const getLocalStock = async (itemCode, warehouse) => {
-	try {
-		const stock = await db.stock.get({ item_code: itemCode, warehouse })
-		return stock?.qty || 0
-	} catch (error) {
-		log.error("Failed to get local stock", { item_code: itemCode, warehouse, error })
-		return 0
-	}
 }
 
 // ============================================================================

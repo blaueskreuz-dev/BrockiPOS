@@ -20,10 +20,8 @@ import {
 	createCSRFAwareRequest,
 	ensureCSRFToken,
 	getCSRFTokenFromCookie,
-	onCSRFTokenRefresh,
 } from "./utils/csrf"
 import { logger } from "./utils/logger"
-import { offlineWorker } from "./utils/offline/workerClient"
 import translationPlugin from "./utils/translation"
 import { initSocket } from "./socket"
 import { CUSTOMER_DISPLAY_PATH } from "./composables/useCustomerDisplay"
@@ -86,35 +84,12 @@ const globalComponents = {
 }
 
 // =============================================================================
-// CSRF Token Management
-// =============================================================================
-
-/** Sync CSRF token to offline worker for authenticated API calls */
-async function syncCSRFTokenToWorker() {
-	if (window.csrf_token && typeof window.csrf_token === "string") {
-		try {
-			await offlineWorker.setCSRFToken(window.csrf_token)
-			log.debug("CSRF token synced to worker")
-		} catch (error) {
-			log.warn("Failed to sync CSRF token to worker", error)
-		}
-	}
-}
-
-// =============================================================================
 // Application Initialization
 // =============================================================================
 
 async function initializeApp() {
 	const app = createApp(App)
 	const pinia = createPinia()
-
-	// Keep worker in sync when CSRF token refreshes
-	onCSRFTokenRefresh((newToken) => {
-		offlineWorker.setCSRFToken(newToken).catch((error) => {
-			log.warn("Failed to sync refreshed CSRF token to worker", error)
-		})
-	})
 
 	// Enable automatic CSRF token refresh on 401/403 errors
 	const csrfAwareFrappeRequest = createCSRFAwareRequest(frappeRequest)
@@ -156,14 +131,12 @@ async function initializeApp() {
 		const existingToken = getCSRFTokenFromCookie()
 		if (existingToken) {
 			log.debug("CSRF token found in cookie")
-			await syncCSRFTokenToWorker()
 			return true
 		}
 
 		log.debug("Fetching CSRF token...")
 		try {
 			await ensureCSRFToken({ silent: true })
-			await syncCSRFTokenToWorker()
 			return true
 		} catch {
 			log.debug("CSRF fetch failed, will retry on first API call")
@@ -236,7 +209,6 @@ async function initializeApp() {
 		async () => {
 			log.debug("Scheduled CSRF token refresh")
 			await ensureCSRFToken({ forceRefresh: true, silent: true })
-			await syncCSRFTokenToWorker()
 		},
 		30 * 60 * 1000,
 	)

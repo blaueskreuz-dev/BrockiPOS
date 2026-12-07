@@ -24,7 +24,6 @@
   "hide_expected_amount",
   "display_discount_percentage",
   "display_discount_amount",
-  "show_variants_as_items",
   "section_break_operations",
   "allow_sales_order",
   "allow_select_sales_order",
@@ -47,12 +46,9 @@
   "allow_change_posting_date",
   "section_break_misc",
   "input_qty",
-  "allow_negative_stock",
   "section_break_security",
   "enable_session_lock",
-  "session_lock_timeout",
-  "barcode_tab",
-  "barcode_rules"
+  "session_lock_timeout"
  ],
  "fields": [
   {
@@ -187,13 +183,6 @@
    "fieldname": "display_discount_amount",
    "fieldtype": "Check",
    "label": "Display Discount Amount"
-  },
-  {
-   "default": "0",
-   "description": "Show item variants directly in the item grid instead of their template items. When disabled, template items are shown and variants are selected via a variant selector.",
-   "fieldname": "show_variants_as_items",
-   "fieldtype": "Check",
-   "label": "Show Variants as Items"
   },
   {
    "collapsible": 1,
@@ -339,13 +328,6 @@
    "label": "Use QTY Input"
   },
   {
-   "default": "0",
-   "description": "Enable selling items even when stock reaches zero or below. Integrates with ERPNext negative stock settings.",
-   "fieldname": "allow_negative_stock",
-   "fieldtype": "Check",
-   "label": "Allow Negative Stock"
-  },
-  {
    "collapsible": 1,
    "fieldname": "section_break_security",
    "fieldtype": "Section Break",
@@ -365,22 +347,11 @@
    "fieldname": "session_lock_timeout",
    "fieldtype": "Int",
    "label": "Session Lock Timeout (minutes)"
-  },
-  {
-   "fieldname": "barcode_tab",
-   "fieldtype": "Tab Break",
-   "label": "Barcode"
-  },
-  {
-   "fieldname": "barcode_rules",
-   "fieldtype": "Table",
-   "label": "Barcode Rules",
-   "options": "POS Barcode Rules"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 14:00:00.000000",
+ "modified": "2026-12-07 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",

@@ -5,9 +5,7 @@ import { offlineState } from "./offlineState"
 // Cache structure definition - modify this when cache structure changes
 const CACHE_STRUCTURE = {
 	// Define what gets cached
-	items: ["item_code", "item_name", "item_group", "barcodes", "price", "stock"],
-	item_prices: ["price_list", "item_code", "price"],
-	local_stock: ["item_code", "warehouse", "actual_qty"],
+	items: ["item_code", "item_name", "item_group"],
 	payment_methods: [
 		"mode_of_payment",
 		"pos_profile",
@@ -63,15 +61,12 @@ export const memory = {
 
 	// Cached data
 	items: [],
-	item_prices: {},
-	local_stock: {},
 	payment_methods: [],
 
 	// Metadata
 	items_last_sync: null,
 	payment_methods_last_sync: null,
 	cache_ready: false,
-	stock_cache_ready: false,
 	manual_offline: false,
 
 	// Cache version
@@ -95,7 +90,6 @@ export const initMemoryCache = async () => {
 		// Load items last sync timestamp
 		memory.items_last_sync = await getSetting("items_last_sync", null)
 		memory.cache_ready = await getSetting("cache_ready", false)
-		memory.stock_cache_ready = await getSetting("stock_cache_ready", false)
 		memory.manual_offline = await getSetting("manual_offline", false)
 
 		// Sync manual_offline to centralized state manager
@@ -106,9 +100,7 @@ export const initMemoryCache = async () => {
 		// Load items count (don't load all items into memory, too heavy)
 		const itemsCount = await db.items.count()
 		console.log(`Cache initialized: ${itemsCount} items`)
-		console.log(
-			`Cache ready: ${memory.cache_ready}, Stock ready: ${memory.stock_cache_ready}`,
-		)
+		console.log(`Cache ready: ${memory.cache_ready}`)
 
 		return true
 	} catch (error) {
@@ -120,11 +112,6 @@ export const initMemoryCache = async () => {
 // Check if cache is ready for offline use
 export const isCacheReady = () => {
 	return memory.cache_ready
-}
-
-// Check if stock cache is ready
-export const isStockCacheReady = () => {
-	return memory.stock_cache_ready
 }
 
 // Get manual offline state (uses centralized offlineState)
@@ -174,22 +161,16 @@ export const clearAllCache = async () => {
 
 		// Clear IndexedDB tables
 		await db.items.clear()
-		await db.item_prices.clear()
-		await db.stock.clear()
 		await db.sales_persons.clear()
 
 		// Reset memory
 		memory.items = []
-		memory.item_prices = {}
-		memory.local_stock = {}
 		memory.items_last_sync = null
 		memory.cache_ready = false
-		memory.stock_cache_ready = false
 
 		// Update settings
 		await setSetting("items_last_sync", null)
 		await setSetting("cache_ready", false)
-		await setSetting("stock_cache_ready", false)
 
 		console.log("Cache cleared successfully")
 		return true
@@ -211,7 +192,6 @@ export const getCacheStats = async () => {
 			items: itemsCount,
 			queuedInvoices,
 			cacheReady: memory.cache_ready,
-			stockReady: memory.stock_cache_ready,
 			lastSync: memory.items_last_sync
 				? new Date(memory.items_last_sync).toLocaleString()
 				: "Never",
@@ -222,7 +202,6 @@ export const getCacheStats = async () => {
 			items: 0,
 			queuedInvoices: 0,
 			cacheReady: false,
-			stockReady: false,
 			lastSync: "Error",
 		}
 	}
