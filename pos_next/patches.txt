@@ -10,3 +10,4 @@ pos_next.patches.brocki.remove_reports
 pos_next.patches.brocki.remove_print_format
 pos_next.patches.brocki.remove_offers_coupons
 pos_next.patches.brocki.remove_branding
+pos_next.patches.brocki.remove_credit_sales

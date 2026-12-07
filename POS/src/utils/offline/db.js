@@ -10,7 +10,7 @@ const log = logger.create("OfflineDB")
  * This module provides:
  * - Auto-versioned Dexie database with schema migration
  * - Offline caching for items, stock, prices
- * - Queue management for offline invoices and payments
+ * - Queue management for offline invoices
  * - Settings persistence and translation cache
  *
  * Schema changes are auto-detected via hash comparison and trigger version bumps.
@@ -59,9 +59,6 @@ const CURRENT_SCHEMA = {
 	// Sales persons cache
 	sales_persons: "&name, pos_profile",
 
-	// Payment queue for offline payments
-	payment_queue: "++id, timestamp, synced",
-
 	// Drafts (already handled by draftManager, but keeping for consistency)
 	drafts: "++id, draft_id, timestamp",
 
@@ -71,10 +68,6 @@ const CURRENT_SCHEMA = {
 	// Invoice history cache for offline viewing
 	// Stores submitted invoices for offline access
 	invoice_history: "&name, pos_profile, posting_date, customer",
-
-	// Unpaid invoices cache for offline viewing
-	// Stores invoices with outstanding amounts for partial payment management
-	unpaid_invoices: "&name, pos_profile, outstanding_amount, customer",
 }
 
 /**
@@ -240,7 +233,6 @@ export const clearCachedData = async (options = {}) => {
 		payment_methods: 0,
 		sales_persons: 0,
 		invoices: 0,
-		payments: 0,
 		drafts: 0,
 		settings: 0,
 	}
@@ -253,10 +245,9 @@ export const clearCachedData = async (options = {}) => {
 		results.payment_methods = await db.payment_methods.clear()
 		results.sales_persons = await db.sales_persons.clear()
 
-		// Conditionally clear invoice and payment queues
+		// Conditionally clear invoice queue
 		if (!preserveInvoices) {
 			results.invoices = await db.invoice_queue.clear()
-			results.payments = await db.payment_queue.clear()
 		}
 
 		// Conditionally clear drafts

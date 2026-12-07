@@ -173,11 +173,7 @@
 			<PaymentDialog v-model="uiStore.showPaymentDialog" :grand-total="cartStore.grandTotal"
 				:subtotal="cartStore.subtotal" :pos-profile="shiftStore.profileName"
 				:currency="shiftStore.profileCurrency" :is-offline="offlineStore.isOffline"
-				:allow-partial-payment="posSettingsStore.allowPartialPayment"
-				:allow-credit-sale="posSettingsStore.allowCreditSale"
-				:allow-customer-credit-payment="posSettingsStore.allowCustomerCreditPayment"
 				:allow-write-off="posSettingsStore.allowWriteOffChange" :write-off-limit="shiftStore.writeOffLimit"
-				:customer="cartStore.customer" :company="shiftStore.profileCompany"
 				:additional-discount="cartStore.additionalDiscount" :items="cartStore.invoiceItems"
 				:tax-amount="cartStore.totalTax"
 				:target-doctype="cartStore.targetDoctype" :is-submitting="cartStore.isSubmitting"
@@ -669,9 +665,7 @@ onMounted(async () => {
 
 		// Show notification for specific important changes
 		const changeLabels = {
-			allow_credit_sale: __("Credit Sale"),
 			allow_write_off_change: __("Write Off Change"),
-			allow_partial_payment: __("Partial Payment"),
 			silent_print: __("Silent Print"),
 		};
 
@@ -808,10 +802,6 @@ onMounted(async () => {
 			log.error("Failed to load POS settings:", settingsResult.reason);
 			return;
 		}
-
-		log.info("POS Settings loaded:", {
-			allowPartialPayment: posSettingsStore.allowPartialPayment,
-		});
 
 		// Configure session lock from settings
 		configureSessionLock({
@@ -1301,7 +1291,6 @@ function buildOfflineReceipt(paymentData) {
 		grandTotal: cartStore.grandTotal,
 		roundingAdjustment: cartStore.roundingAdjustment,
 		changeAmount: paymentData.change_amount,
-		outstandingAmount: paymentData.outstanding_amount,
 	});
 }
 

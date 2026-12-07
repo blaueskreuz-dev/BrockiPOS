@@ -6,14 +6,13 @@ import { DEFAULT_LOCALE } from "@/utils/currency"
  * Invoice Filters Store
  *
  * Manages invoice filtering state and logic for Invoice Management
- * Supports filtering by date range, customer, payment status, and products
+ * Supports filtering by date range, customer and products
  */
 export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 	// Filter state
 	const dateFrom = ref("")
 	const dateTo = ref("")
 	const customer = ref("")
-	const status = ref("")
 	const product = ref("")
 	const searchTerm = ref("")
 
@@ -27,7 +26,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 		let count = 0
 		if (dateFrom.value || dateTo.value) count++
 		if (customer.value) count++
-		if (status.value) count++
 		if (product.value) count++
 		return count
 	})
@@ -52,14 +50,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 				type: "customer",
 				label: customer.value,
 				value: customer.value,
-			})
-		}
-
-		if (status.value) {
-			summary.push({
-				type: "status",
-				label: status.value,
-				value: status.value,
 			})
 		}
 
@@ -134,10 +124,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 		customer.value = ""
 	}
 
-	function clearStatusFilter() {
-		status.value = ""
-	}
-
 	function clearProductFilter() {
 		product.value = ""
 	}
@@ -150,7 +136,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 		dateFrom.value = ""
 		dateTo.value = ""
 		customer.value = ""
-		status.value = ""
 		product.value = ""
 		searchTerm.value = ""
 	}
@@ -162,9 +147,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 				break
 			case "customer":
 				clearCustomerFilter()
-				break
-			case "status":
-				clearStatusFilter()
 				break
 			case "product":
 				clearProductFilter()
@@ -179,7 +161,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 			dateFrom: dateFrom.value,
 			dateTo: dateTo.value,
 			customer: customer.value,
-			status: status.value,
 			product: product.value,
 			createdAt: new Date().toISOString(),
 		}
@@ -206,7 +187,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 			dateFrom.value = preset.dateFrom
 			dateTo.value = preset.dateTo
 			customer.value = preset.customer
-			status.value = preset.status
 			product.value = preset.product
 			currentFilterName.value = name
 		}
@@ -278,7 +258,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 		dateFrom,
 		dateTo,
 		customer,
-		status,
 		product,
 		searchTerm,
 		showFilters,
@@ -302,7 +281,6 @@ export const useInvoiceFiltersStore = defineStore("invoiceFilters", () => {
 		// Actions - Clear
 		clearDateFilter,
 		clearCustomerFilter,
-		clearStatusFilter,
 		clearProductFilter,
 		clearSearchTerm,
 		clearAllFilters,

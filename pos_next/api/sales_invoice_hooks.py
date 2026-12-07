@@ -7,7 +7,6 @@ Event handlers for Sales Invoice document events
 """
 
 import frappe
-from frappe import _
 
 from pos_next.api.brocki_tax import apply_item_tax_templates
 
@@ -40,28 +39,3 @@ def update_closed_shift(doc, method=None):
 	closing = frappe.db.get_value("POS Opening Shift", shift, "pos_closing_shift")
 	if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") == 1:
 		frappe.get_doc("POS Closing Shift", closing).refresh_totals()
-
-
-def before_cancel(doc, method=None):
-	"""
-	Before Cancel hook for Sales Invoice.
-	Cancel any credit redemption journal entries.
-
-	Args:
-		doc: Sales Invoice document
-		method: Hook method name (unused)
-	"""
-	try:
-		from pos_next.api.credit_sales import cancel_credit_journal_entries
-		cancel_credit_journal_entries(doc.name)
-	except Exception as e:
-		frappe.log_error(
-			title="Credit Sale JE Cancellation Error",
-			message=f"Invoice: {doc.name}, Error: {str(e)}\n{frappe.get_traceback()}"
-		)
-		# Don't block invoice cancellation if JE cancellation fails
-		frappe.msgprint(
-			_("Warning: Some credit journal entries may not have been cancelled. Please check manually."),
-			alert=True,
-			indicator="orange"
-		)

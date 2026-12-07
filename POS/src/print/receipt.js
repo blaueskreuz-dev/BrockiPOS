@@ -32,7 +32,6 @@ const pad = (n) => String(n).padStart(2, "0")
  * @param {number} params.grandTotal - payable (rounded) total
  * @param {number} [params.roundingAdjustment]
  * @param {number} [params.changeAmount]
- * @param {number} [params.outstandingAmount]
  * @param {string} params.posProfile
  * @param {string} params.company
  * @param {Object} [params.address] - { address_line1, pincode, city, phone }
@@ -49,7 +48,6 @@ export function buildReceiptContext({
 	grandTotal,
 	roundingAdjustment = 0,
 	changeAmount = 0,
-	outstandingAmount = 0,
 	posProfile,
 	company,
 	address = null,
@@ -103,7 +101,6 @@ export function buildReceiptContext({
 		roundingAdjustment,
 		payments,
 		changeAmount,
-		outstandingAmount,
 	})
 }
 
@@ -153,7 +150,6 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		roundingAdjustment: invoice.rounded_total ? invoice.rounding_adjustment || 0 : 0,
 		payments: invoice.payments,
 		changeAmount: invoice.change_amount,
-		outstandingAmount: invoice.outstanding_amount,
 	})
 }
 
@@ -198,7 +194,6 @@ function assembleContext(lines, meta) {
 			amount: p.amount || 0,
 		})),
 		change_amount: meta.changeAmount || 0,
-		outstanding_amount: meta.outstandingAmount || 0,
 		vat_rows: vatRows,
 	}
 }

@@ -15,10 +15,7 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allow_user_to_edit_item_discount: 1, // Allow item-level discounts
 		allow_user_to_edit_rate: 0, // Allow rate editing in edit dialog
 		disable_rounded_total: 1, // Disable rounding for accurate totals
-		allow_credit_sale: 0,
-		allow_customer_credit_payment: 0,
 		allow_write_off_change: 0,
-		allow_partial_payment: 0,
 		use_exact_amount: 0,
 		// Display Settings
 		default_card_view: 0,
@@ -78,17 +75,8 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const disableRoundedTotal = computed(() =>
 		Boolean(settings.value.disable_rounded_total),
 	)
-	const allowCreditSale = computed(() =>
-		Boolean(settings.value.allow_credit_sale),
-	)
-	const allowCustomerCreditPayment = computed(() =>
-		Boolean(settings.value.allow_customer_credit_payment),
-	)
 	const allowWriteOffChange = computed(() =>
 		Boolean(settings.value.allow_write_off_change),
-	)
-	const allowPartialPayment = computed(() =>
-		Boolean(settings.value.allow_partial_payment),
 	)
 	const useExactAmount = computed(() =>
 		Boolean(settings.value.use_exact_amount),
@@ -247,10 +235,7 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			allow_user_to_edit_item_discount: 1,
 			allow_user_to_edit_rate: 0,
 			disable_rounded_total: 1,
-			allow_credit_sale: 0,
-			allow_customer_credit_payment: 0,
 			allow_write_off_change: 0,
-			allow_partial_payment: 0,
 			use_exact_amount: 0,
 			default_card_view: 0,
 			display_item_code: 0,
@@ -345,10 +330,7 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		allowItemDiscount,
 		allowUserToEditRate,
 		disableRoundedTotal,
-		allowCreditSale,
-		allowCustomerCreditPayment,
 		allowWriteOffChange,
-		allowPartialPayment,
 		useExactAmount,
 
 		// Computed - Display Settings

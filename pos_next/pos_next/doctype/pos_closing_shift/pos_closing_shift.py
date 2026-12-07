@@ -300,25 +300,6 @@ class POSClosingShift(Document):
                     -change_amount,
                 )
 
-        for row in self.get("pos_payments", []):
-            payment_entry = row.get("payment_entry")
-            if not payment_entry or not frappe.db.exists("Payment Entry", payment_entry):
-                continue
-
-            payment_doc = frappe.get_cached_doc("Payment Entry", payment_entry)
-            currency = (
-                payment_doc.get("paid_from_account_currency")
-                or payment_doc.get("paid_to_account_currency")
-                or payment_doc.get("party_account_currency")
-                or payment_doc.get("currency")
-                or company_currency
-            )
-            base_amount = flt(payment_doc.get("base_paid_amount") or 0)
-            paid_amount = flt(payment_doc.get("paid_amount") or 0)
-            mode_of_payment = row.get("mode_of_payment") or payment_doc.get("mode_of_payment")
-
-            update_payment_breakdown(mode_of_payment, base_amount, currency, paid_amount)
-
         mode_summaries = []
         payment_breakdown_copy = payment_breakdown.copy()
         for detail in self.get("payment_reconciliation", []):
@@ -425,28 +406,6 @@ def get_pos_invoices(pos_opening_shift, doctype=None):
     data = [frappe.get_doc(doctype, d.name).as_dict() for d in data]
 
     return data
-
-
-@frappe.whitelist()
-def get_payments_entries(pos_opening_shift):
-    return frappe.get_all(
-        "Payment Entry",
-        filters={
-            "docstatus": 1,
-            "reference_no": pos_opening_shift,
-            "payment_type": "Receive",
-        },
-        fields=[
-            "name",
-            "mode_of_payment",
-            "paid_amount",
-            "base_paid_amount",
-            "target_exchange_rate",
-            "reference_no",
-            "posting_date",
-            "party",
-        ],
-    )
 
 
 def _get_cash_mode_of_payment(pos_profile):
@@ -652,19 +611,6 @@ def calculate_totals(closing_shift, opening_shift):
         txn = _process_invoice(invoice, invoice_field, company_currency, cash_mode, payments, taxes, summary)
         pos_transactions.append(txn)
 
-    # Process payment entries
-    pos_payments_table = []
-    for py in get_payments_entries(opening_shift.get("name")):
-        pos_payments_table.append(frappe._dict({
-            "payment_entry": py.name,
-            "mode_of_payment": py.mode_of_payment,
-            "paid_amount": py.paid_amount,
-            "posting_date": py.posting_date,
-            "customer": py.party,
-        }))
-        amount = get_base_value(py, "paid_amount", "base_paid_amount")
-        _aggregate_payment(payments, py.mode_of_payment, amount)
-
     # Update closing shift with totals
     closing_shift.grand_total = summary["grand_total"]
     closing_shift.net_total = summary["net_total"]
@@ -677,7 +623,6 @@ def calculate_totals(closing_shift, opening_shift):
     ])
     closing_shift.set("payment_reconciliation", payments)
     closing_shift.set("taxes", taxes)
-    closing_shift.set("pos_payments", pos_payments_table)
 
     return summary, pos_transactions
 

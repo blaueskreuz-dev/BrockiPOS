@@ -26,7 +26,6 @@
 						<div class="flex items-center gap-2">
 							<Button
 								@click="refreshCurrentTab"
-								:loading="loading"
 								variant="ghost"
 								size="sm"
 							>
@@ -83,214 +82,7 @@
 
 					<!-- Tab Content -->
 					<div class="flex-1 overflow-y-auto bg-gray-50">
-						<!-- Loading State -->
-						<div v-if="loading && activeTab === 'partial'" class="flex flex-col items-center justify-center py-16">
-							<div class="animate-spin rounded-full h-12 w-12 border-b-3 border-indigo-500 mb-4"></div>
-							<p class="text-sm font-medium text-gray-600">{{ __('Loading {0}...', [currentTabLabel]) }}</p>
-						</div>
-
-						<!-- Tab Content -->
 						<div class="p-6">
-							<!-- Unpaid Tab -->
-							<div v-if="activeTab === 'partial'" class="flex flex-col gap-4">
-								<!-- Filter Buttons -->
-								<div class="flex items-center gap-2 mb-4 flex-wrap gap-2">
-									<button
-										@click="unpaidFilter = 'all'"
-										:class="[
-											'px-4 py-2 rounded-lg font-medium text-sm transition-all',
-											unpaidFilter === 'all'
-												? 'bg-orange-500 text-white shadow-md'
-												: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-										]"
-									>
-										{{ __('All ({0})', [unpaidInvoices.length]) }}
-									</button>
-									<button
-										@click="unpaidFilter = 'partial'"
-										:class="[
-											'px-4 py-2 rounded-lg font-medium text-sm transition-all',
-											unpaidFilter === 'partial'
-												? 'bg-orange-500 text-white shadow-md'
-												: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-										]"
-									>
-										{{ __('Partially Paid ({0})', [unpaidInvoices.filter(inv => inv.status === 'Partly Paid').length]) }}
-									</button>
-									<button
-										@click="unpaidFilter = 'unpaid'"
-										:class="[
-											'px-4 py-2 rounded-lg font-medium text-sm transition-all',
-											unpaidFilter === 'unpaid'
-												? 'bg-orange-500 text-white shadow-md'
-												: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-										]"
-									>
-										{{ __('Unpaid ({0})', [unpaidInvoices.filter(inv => inv.status === 'Unpaid').length]) }}
-									</button>
-									<button
-										@click="unpaidFilter = 'overdue'"
-										:class="[
-											'px-4 py-2 rounded-lg font-medium text-sm transition-all',
-											unpaidFilter === 'overdue'
-												? 'bg-red-500 text-white shadow-md'
-												: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
-										]"
-									>
-										{{ __('Overdue ({0})', [unpaidInvoices.filter(inv => inv.status === 'Overdue').length]) }}
-									</button>
-								</div>
-
-								<!-- Summary -->
-								<div v-if="filteredUnpaidSummary.count > 0" class="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-lg p-4">
-									<div class="flex items-center justify-between">
-										<div>
-											<div class="text-sm text-orange-600 font-medium">{{ __('Outstanding Payments') }}</div>
-											<div class="text-2xl font-bold text-gray-900 mt-1">{{ formatCurrency(filteredUnpaidSummary.total_outstanding) }}</div>
-										</div>
-										<div class="text-end">
-											<div class="text-xs text-gray-600">{{ __('{0} invoices', [filteredUnpaidSummary.count]) }}</div>
-											<div class="text-sm text-gray-800 font-semibold mt-1">{{ __('{0} paid', [formatCurrency(filteredUnpaidSummary.total_paid)]) }}</div>
-										</div>
-									</div>
-								</div>
-
-								<!-- Offline Warning -->
-								<div v-if="isOffline()" class="bg-yellow-50 border border-yellow-300 rounded-lg p-3 flex items-center gap-3">
-									<svg class="w-5 h-5 text-yellow-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-									</svg>
-									<div class="flex-1 text-start">
-										<p class="text-sm font-medium text-yellow-800">{{ __('You are offline') }}</p>
-										<p class="text-xs text-yellow-700">{{ __('Payments cannot be added while offline. Connect to the internet to add payments.') }}</p>
-									</div>
-								</div>
-
-								<!-- Empty State -->
-								<div v-if="filteredUnpaidInvoices.length === 0" class="flex flex-col items-center justify-center py-16 text-center">
-									<svg class="w-16 h-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-									</svg>
-									<p class="text-gray-600 font-medium">{{ __('No Unpaid Invoices') }}</p>
-									<p class="text-gray-500 text-sm mt-1">{{ __('All invoices are fully paid') }}</p>
-								</div>
-
-								<!-- Invoices List -->
-								<div v-else class="flex flex-col gap-4">
-									<div
-										v-for="invoice in filteredUnpaidInvoices"
-										:key="invoice.name"
-										class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
-									>
-										<!-- Invoice Header -->
-										<div class="p-4 border-b bg-gray-50">
-											<div class="flex items-start justify-between">
-												<div>
-													<div class="flex items-center gap-2">
-														<h3 class="text-lg font-bold text-gray-900">{{ invoice.name }}</h3>
-														<span
-															:class="[
-																'px-2 py-0.5 text-xs font-semibold rounded-full',
-																getInvoiceStatusColor(invoice)
-															]"
-														>
-															{{ __(invoice.status) }}
-														</span>
-													</div>
-													<div class="flex items-center gap-4 mt-1 text-sm text-gray-600">
-														<div class="flex items-center">
-															<svg class="w-4 h-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-																<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-															</svg>
-															{{ invoice.customer_name || invoice.customer }}
-														</div>
-														<div class="flex items-center">
-															<svg class="w-4 h-4 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-																<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-															</svg>
-															{{ formatDate(invoice.posting_date) }} {{ formatTime(invoice.posting_time) }}
-														</div>
-													</div>
-												</div>
-												<button
-													@click="selectInvoiceForPayment(invoice)"
-													:disabled="loadingInvoiceDetails || isOffline()"
-													:title="isOffline() ? __('Payments cannot be added while offline') : ''"
-													class="px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-												>
-													<LoadingIndicator v-if="loadingInvoiceDetails" class="w-4 h-4" />
-													{{ __('Add Payment') }}
-												</button>
-											</div>
-										</div>
-
-										<!-- Payment Summary -->
-										<div class="p-4">
-											<div class="grid grid-cols-3 gap-4 mb-4">
-												<div class="text-center p-3 bg-blue-50 rounded-lg border border-blue-100">
-													<div class="text-xs text-gray-600 mb-1">{{ __('Total Amount') }}</div>
-													<div class="text-lg font-bold text-gray-900">{{ formatCurrency(invoice.grand_total) }}</div>
-												</div>
-												<div class="text-center p-3 bg-green-50 rounded-lg border border-green-100">
-													<div class="text-xs text-gray-600 mb-1">{{ __('Paid') }}</div>
-													<div class="text-lg font-bold text-green-600">{{ formatCurrency(invoice.paid_amount) }}</div>
-												</div>
-												<div class="text-center p-3 bg-orange-50 rounded-lg border border-orange-100">
-													<div class="text-xs text-gray-600 mb-1">{{ __('Outstanding') }}</div>
-													<div class="text-lg font-bold text-orange-600">{{ formatCurrency(invoice.outstanding_amount) }}</div>
-												</div>
-											</div>
-
-											<!-- Payment Progress Bar -->
-											<div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden mb-3">
-												<div
-													class="h-full bg-gradient-to-r from-green-500 to-green-600 transition-all duration-300"
-													:style="{ width: `${(invoice.paid_amount / invoice.grand_total) * 100}%` }"
-												></div>
-											</div>
-
-											<!-- Payment Methods -->
-											<div v-if="invoice.payments && invoice.payments.length > 0" class="mt-3">
-												<div class="text-xs font-medium text-gray-600 mb-2">{{ __('Payment History') }}</div>
-												<div class="grid grid-cols-2 md:grid-cols-3 gap-2">
-													<div
-														v-for="(payment, idx) in invoice.payments"
-														:key="idx"
-														:class="[
-															'flex flex-col p-2 rounded-lg border text-sm',
-															payment.source === 'Payment Entry'
-																? 'bg-blue-50 border-blue-200'
-																: 'bg-gray-50 border-gray-200'
-														]"
-													>
-														<div class="flex items-center justify-between mb-1">
-															<span class="text-gray-700 font-medium">{{ payment.mode_of_payment || __('N/A') }}</span>
-															<span class="font-semibold text-gray-900">{{ formatCurrency(payment.amount) }}</span>
-														</div>
-														<div class="flex items-center justify-between">
-															<span
-																v-if="payment.posting_date"
-																class="text-[9px] text-gray-500"
-															>
-																{{ formatDate(payment.posting_date) }}
-															</span>
-															<span
-																:class="[
-																	'text-[9px] font-semibold',
-																	payment.source === 'Payment Entry' ? 'text-blue-600' : 'text-gray-500'
-																]"
-															>
-																{{ getPaymentSourceLabel(payment.source) }}
-															</span>
-														</div>
-													</div>
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-
 							<!-- Invoice History Tab -->
 							<div v-if="activeTab === 'history'">
 								<!-- Filters Component -->
@@ -367,15 +159,9 @@
 											</div>
 
 											<!-- Payment Details -->
-											<div class="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
-												<div>
-													<div class="text-xs text-gray-500 mb-1">{{ __('Paid Amount') }}</div>
-													<div class="text-sm font-semibold text-green-600">{{ formatCurrency(invoice.paid_amount || 0) }}</div>
-												</div>
-												<div>
-													<div class="text-xs text-gray-500 mb-1">{{ __('Outstanding') }}</div>
-													<div class="text-sm font-semibold text-orange-600">{{ formatCurrency(invoice.outstanding_amount || 0) }}</div>
-												</div>
+											<div class="pt-2 border-t border-gray-100">
+												<div class="text-xs text-gray-500 mb-1">{{ __('Paid Amount') }}</div>
+												<div class="text-sm font-semibold text-green-600">{{ formatCurrency(invoice.paid_amount || 0) }}</div>
 											</div>
 										</div>
 
@@ -538,44 +324,18 @@
 			</div>
 		</div>
 	</Transition>
-
-	<!-- Payment Dialog -->
-	<PaymentDialog
-		v-model="showPaymentDialog"
-		:grand-total="selectedInvoice?.outstanding_amount || 0"
-		:subtotal="selectedInvoice?.grand_total || 0"
-		:items="selectedInvoice?.items || []"
-		:customer="selectedInvoice?.customer_name || selectedInvoice?.customer"
-		:pos-profile="posProfile"
-		:currency="currency"
-		:is-offline="false"
-		:allow-partial-payment="true"
-		@payment-completed="handlePaymentCompleted"
-	/>
 </template>
 
 <script setup>
 import InvoiceFilters from "@/components/invoices/InvoiceFilters.vue"
-import PaymentDialog from "@/components/sale/PaymentDialog.vue"
 import { useInvoiceFilters } from "@/composables/useInvoiceFilters"
 import { useInvoiceFiltersStore } from "@/stores/invoiceFilters"
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency"
 import { getInvoiceStatusColor } from "@/utils/invoice"
 import { useFormatters } from "@/composables/useFormatters"
-import { useToast } from "@/composables/useToast"
-import { Button, call, LoadingIndicator } from "frappe-ui"
+import { Button } from "frappe-ui"
 import { computed, onMounted, ref, watch } from "vue"
-import { isOffline } from "@/utils/offline/offlineState"
-import {
-	cacheUnpaidInvoices,
-	getCachedUnpaidInvoices,
-	cacheUnpaidSummary,
-	getCachedUnpaidSummary,
-} from "@/utils/offline/sync"
-import { logger } from "@/utils/logger"
 
-const log = logger.create("InvoiceManagement")
-const { showSuccess, showError } = useToast()
 const { formatDate, formatDateTime, formatTime } = useFormatters()
 
 const props = defineProps({
@@ -606,8 +366,7 @@ const emit = defineEmits([
 ])
 
 const show = ref(props.modelValue)
-const loading = ref(false)
-const activeTab = ref("partial")
+const activeTab = ref("history")
 
 // Initialize filter store and composable
 const filterStore = useInvoiceFiltersStore()
@@ -615,48 +374,6 @@ const filterStore = useInvoiceFiltersStore()
 // Create a computed ref for history invoices to use with filter composable
 const historyInvoicesRef = computed(() => props.historyInvoices)
 const invoiceFilters = useInvoiceFilters(historyInvoicesRef)
-
-// Unpaid invoices data
-const unpaidInvoices = ref([])
-const unpaidFilter = ref("all") // "all", "partial", "unpaid"
-const unpaidSummary = ref({
-	count: 0,
-	total_outstanding: 0,
-	total_paid: 0,
-})
-const selectedInvoice = ref(null)
-const showPaymentDialog = ref(false)
-
-// Filtered unpaid invoices based on payment amounts
-const filteredUnpaidInvoices = computed(() => {
-	if (unpaidFilter.value === "partial") {
-		// Partially paid: status is 'Partly Paid' only
-		return unpaidInvoices.value.filter((inv) => inv.status === 'Partly Paid')
-	}
-	if (unpaidFilter.value === "unpaid") {
-		// Totally unpaid: status is 'Unpaid'
-		return unpaidInvoices.value.filter((inv) => inv.status === 'Unpaid')
-	}
-	if (unpaidFilter.value === "overdue") {
-		// Overdue: invoice status is Overdue
-		return unpaidInvoices.value.filter((inv) => inv.status === 'Overdue')
-	}
-	return unpaidInvoices.value // "all"
-})
-
-// Filtered summary based on selected filter
-const filteredUnpaidSummary = computed(() => {
-	const filtered = filteredUnpaidInvoices.value
-
-	return {
-		count: filtered.length,
-		total_outstanding: filtered.reduce(
-			(sum, inv) => sum + (inv.outstanding_amount || 0),
-			0,
-		),
-		total_paid: filtered.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0),
-	}
-})
 
 // Return invoices (filtered from history)
 const returnInvoices = computed(() => {
@@ -684,14 +401,6 @@ const filteredHistoryInvoices = computed(() => {
 // Tabs configuration
 const tabs = computed(() => [
 	{
-		id: "partial",
-		label: __("Unpaid"),
-		icon: "M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z",
-		color: "orange",
-		activeClass: "text-orange-600",
-		badge: () => unpaidInvoices.value.length,
-	},
-	{
 		id: "history",
 		label: __("Invoice History"),
 		icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
@@ -717,15 +426,9 @@ const tabs = computed(() => [
 	},
 ])
 
-const currentTabLabel = computed(() => {
-	return tabs.value.find((t) => t.id === activeTab.value)?.label || ""
-})
-
 // Tab class helpers
 function getTabActiveClass(tabId) {
 	switch (tabId) {
-		case "partial":
-			return "text-orange-600 border-orange-500"
 		case "history":
 			return "text-indigo-600 border-indigo-500"
 		case "drafts":
@@ -740,8 +443,6 @@ function getTabActiveClass(tabId) {
 // Badge class helpers
 function getBadgeActiveClass(tabId) {
 	switch (tabId) {
-		case "partial":
-			return "bg-orange-100 text-orange-700"
 		case "history":
 			return "bg-indigo-100 text-indigo-700"
 		case "drafts":
@@ -755,8 +456,6 @@ function getBadgeActiveClass(tabId) {
 
 function getBadgeInactiveClass(tabId) {
 	switch (tabId) {
-		case "partial":
-			return "bg-gray-200 text-gray-600"
 		case "history":
 			return "bg-gray-200 text-gray-600"
 		case "drafts":
@@ -773,13 +472,8 @@ watch(
 	() => props.modelValue,
 	(val) => {
 		show.value = val
-		if (val) {
-			loadUnpaidInvoices()
-			loadUnpaidSummary()
-			// Also request history refresh if we don't have data
-			if (props.historyInvoices.length === 0) {
-				emit("refresh-history")
-			}
+		if (val && props.historyInvoices.length === 0) {
+			emit("refresh-history")
 		}
 	},
 )
@@ -791,13 +485,9 @@ watch(show, (val) => {
 // Watch for tab changes to emit refresh event for history/returns tabs
 watch(activeTab, (newTab) => {
 	// Always emit refresh event when switching to history or returns tabs
-	// This ensures up-to-date outstanding amounts and invoice data
+	// This ensures up-to-date invoice data
 	if (newTab === "history" || newTab === "returns") {
 		emit("refresh-history")
-	} else if (newTab === "partial") {
-		// Refresh unpaid invoices when switching to partial tab
-		loadUnpaidInvoices()
-		loadUnpaidSummary()
 	}
 })
 
@@ -806,10 +496,8 @@ function handleClose() {
 	show.value = false
 }
 
-async function refreshCurrentTab() {
-	if (activeTab.value === "partial") {
-		await Promise.all([loadUnpaidInvoices(), loadUnpaidSummary()])
-	} else if (activeTab.value === "history") {
+function refreshCurrentTab() {
+	if (activeTab.value === "history") {
 		// Request parent to refresh history data
 		emit("refresh-history")
 	} else if (activeTab.value === "drafts") {
@@ -821,170 +509,9 @@ async function refreshCurrentTab() {
 	}
 }
 
-async function loadUnpaidInvoices() {
-	if (!props.posProfile) return
-
-	// Start loading immediately - show skeleton while fetching
-	loading.value = true
-
-	// Load cached data immediately for instant display
-	try {
-		const cachedInvoices = await getCachedUnpaidInvoices(props.posProfile, {
-			limit: 100,
-		})
-		if (cachedInvoices && cachedInvoices.length > 0) {
-			unpaidInvoices.value = cachedInvoices
-			loading.value = false // Hide skeleton once we have cached data
-			log.debug("Loaded", cachedInvoices.length, "unpaid invoices from cache (instant)")
-		}
-	} catch (cacheError) {
-		log.debug("No cached unpaid invoices available")
-	}
-
-	// If offline, we're done - use only cached data
-	if (isOffline()) {
-		log.info("Offline mode - using cached unpaid invoices")
-		loading.value = false
-		return
-	}
-
-	// Fetch fresh data from server in background
-	try {
-		const result = await call(
-			"pos_next.api.partial_payments.get_unpaid_invoices",
-			{
-				pos_profile: props.posProfile,
-				limit: 100,
-			},
-		)
-
-		unpaidInvoices.value = result || []
-
-		// Cache for offline use
-		if (result && result.length > 0) {
-			cacheUnpaidInvoices(result, props.posProfile)
-		}
-	} catch (error) {
-		log.error("Error loading unpaid invoices:", error)
-
-		// If we already have cached data, don't show error
-		if (unpaidInvoices.value.length === 0) {
-			showError(error.message || __("Failed to load unpaid invoices"))
-		}
-	} finally {
-		loading.value = false
-	}
-}
-
-async function loadUnpaidSummary() {
-	if (!props.posProfile) return
-
-	// Load cached summary immediately for instant display
-	try {
-		const cachedSummary = await getCachedUnpaidSummary(props.posProfile)
-		if (cachedSummary && (cachedSummary.count > 0 || cachedSummary.total_outstanding > 0)) {
-			unpaidSummary.value = cachedSummary
-			log.debug("Loaded unpaid summary from cache (instant)")
-		}
-	} catch (cacheError) {
-		log.debug("No cached unpaid summary available")
-	}
-
-	// If offline, we're done - use only cached data
-	if (isOffline()) {
-		log.info("Offline mode - using cached unpaid summary")
-		return
-	}
-
-	// Fetch fresh summary from server in background
-	try {
-		const result = await call(
-			"pos_next.api.partial_payments.get_unpaid_summary",
-			{
-				pos_profile: props.posProfile,
-			},
-		)
-
-		unpaidSummary.value = result || {
-			count: 0,
-			total_outstanding: 0,
-			total_paid: 0,
-		}
-
-		// Cache for offline use
-		if (result) {
-			cacheUnpaidSummary(result, props.posProfile)
-		}
-	} catch (error) {
-		log.error("Error loading summary:", error)
-		// If we already have cached data, don't show any error - silent fail
-	}
-}
-
-const loadingInvoiceDetails = ref(false)
-
-async function selectInvoiceForPayment(invoice) {
-	loadingInvoiceDetails.value = true
-	try {
-		// Fetch full invoice details including items for the payment dialog
-		const details = await call("pos_next.api.partial_payments.get_partial_payment_details", {
-			invoice_name: invoice.name,
-		})
-		selectedInvoice.value = details
-		showPaymentDialog.value = true
-	} catch (error) {
-		log.error("Error loading invoice details:", error)
-		// Fallback to basic invoice data
-		selectedInvoice.value = invoice
-		showPaymentDialog.value = true
-	} finally {
-		loadingInvoiceDetails.value = false
-	}
-}
-
-async function handlePaymentCompleted(paymentData) {
-	if (!selectedInvoice.value) return
-
-	try {
-		await call("pos_next.api.partial_payments.add_payment_to_partial_invoice", {
-			invoice_name: selectedInvoice.value.name,
-			payments: paymentData.payments,
-		})
-
-		showSuccess(__("Payment added successfully"))
-
-		// Reload invoices and summary for partial tab
-		await loadUnpaidInvoices()
-		await loadUnpaidSummary()
-
-		// Also refresh history data to show updated outstanding amounts
-		emit("refresh-history")
-
-		selectedInvoice.value = null
-	} catch (error) {
-		console.error("Error adding payment:", error)
-		showError(error.message || __("Failed to add payment"))
-	}
-}
-
 function formatCurrency(amount) {
 	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency)
 }
-
-function getPaymentSourceLabel(source) {
-	// Convert source to user-friendly label
-	switch (source) {
-		case 'POS':
-			return 'POS'
-		case 'POS Payment Entry':
-			return 'POS'
-		case 'Payment Entry':
-			return 'Back Office'
-		default:
-			return source
-	}
-}
-
 
 function calculateDraftTotal(items) {
 	if (!items || items.length === 0) return 0
@@ -998,11 +525,6 @@ function calculateDraftTotal(items) {
 onMounted(() => {
 	// Load saved filter presets from localStorage
 	filterStore.loadSavedFiltersFromStorage()
-
-	if (show.value) {
-		loadUnpaidInvoices()
-		loadUnpaidSummary()
-	}
 })
 </script>
 

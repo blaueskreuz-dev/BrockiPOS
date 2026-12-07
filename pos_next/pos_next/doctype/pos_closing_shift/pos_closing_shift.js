@@ -36,7 +36,6 @@ frappe.ui.form.on("POS Closing Shift", {
 			frappe.run_serially([
 				() => frm.trigger("set_opening_amounts"),
 				() => frm.trigger("get_pos_invoices"),
-				() => frm.trigger("get_pos_payments"),
 			]);
 		}
 	},
@@ -64,21 +63,6 @@ frappe.ui.form.on("POS Closing Shift", {
 			callback: (r) => {
 				let pos_docs = r.message;
 				set_form_data(pos_docs, frm);
-				refresh_fields(frm);
-				set_html_data(frm);
-			},
-		});
-	},
-
-	get_pos_payments(frm) {
-		frappe.call({
-			method: "pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift.get_payments_entries",
-			args: {
-				pos_opening_shift: frm.doc.pos_opening_shift,
-			},
-			callback: (r) => {
-				let pos_payments = r.message;
-				set_form_payments_data(pos_payments, frm);
 				refresh_fields(frm);
 				set_html_data(frm);
 			},
@@ -157,13 +141,6 @@ function set_form_data(data, frm) {
 	});
 }
 
-function set_form_payments_data(data, frm) {
-	data.forEach((d) => {
-		add_to_pos_payments(d, frm);
-		add_pos_payment_to_payments(d, frm);
-	});
-}
-
 function add_to_pos_transaction(d, frm, base_grand_total) {
 	if (base_grand_total === undefined) {
 		base_grand_total = get_base_value(d, "grand_total", "base_grand_total", get_conversion_rate(d));
@@ -181,16 +158,6 @@ function add_to_pos_transaction(d, frm, base_grand_total) {
 		child.sales_invoice = d.name;
 	}
 	frm.add_child("pos_transactions", child);
-}
-
-function add_to_pos_payments(d, frm) {
-	frm.add_child("pos_payments", {
-		payment_entry: d.name,
-		posting_date: d.posting_date,
-		paid_amount: d.paid_amount,
-		customer: d.party,
-		mode_of_payment: d.mode_of_payment,
-	});
 }
 
 function add_to_payments(d, frm, conversion_rate) {
@@ -245,10 +212,6 @@ function aggregate_payment(frm, mode_of_payment, amount) {
 	}
 }
 
-function add_pos_payment_to_payments(p, frm) {
-	aggregate_payment(frm, p.mode_of_payment, get_base_value(p, "paid_amount", "base_paid_amount"));
-}
-
 function add_to_taxes(d, frm, conversion_rate) {
 	d.taxes.forEach((t) => {
 		const tax_amount = get_base_value(t, "tax_amount", "base_tax_amount", conversion_rate);
@@ -268,7 +231,6 @@ function add_to_taxes(d, frm, conversion_rate) {
 function reset_values(frm) {
 	frm.set_value("pos_transactions", []);
 	frm.set_value("payment_reconciliation", []);
-	frm.set_value("pos_payments", []);
 	frm.set_value("taxes", []);
 	frm.set_value("grand_total", 0);
 	frm.set_value("net_total", 0);
@@ -278,7 +240,6 @@ function reset_values(frm) {
 function refresh_fields(frm) {
 	frm.refresh_field("pos_transactions");
 	frm.refresh_field("payment_reconciliation");
-	frm.refresh_field("pos_payments");
 	frm.refresh_field("taxes");
 	frm.refresh_field("grand_total");
 	frm.refresh_field("net_total");

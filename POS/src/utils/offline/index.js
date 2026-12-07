@@ -22,14 +22,9 @@ export {
 	deleteOfflineInvoice,
 	updateLocalStock,
 	getLocalStock,
-	saveOfflinePayment,
 	cacheInvoiceHistory,
 	getCachedInvoiceHistory,
 	clearInvoiceHistoryCache,
-	cacheUnpaidInvoices,
-	getCachedUnpaidInvoices,
-	cacheUnpaidSummary,
-	getCachedUnpaidSummary,
 } from "./sync"
 
 export {

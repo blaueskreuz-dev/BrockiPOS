@@ -23,9 +23,6 @@ POS_SETTINGS_FIELDS = [
 	"allow_user_to_edit_rate",
 	"use_percentage_discount",
 	"max_discount_allowed",
-	"allow_credit_sale",
-	"allow_customer_credit_payment",
-	"allow_partial_payment",
 	"use_exact_amount",
 	"decimal_precision",
 	"allow_negative_stock",
@@ -49,10 +46,7 @@ DEFAULT_POS_SETTINGS = {
 	"use_percentage_discount": 0,
 	"max_discount_allowed": 0,
 	"disable_rounded_total": 0,  # Derived from POS Profile
-	"allow_credit_sale": 0,
-	"allow_customer_credit_payment": 0,
 	"allow_write_off_change": 0,  # Derived from POS Profile
-	"allow_partial_payment": 0,
 	"use_exact_amount": 0,
 	"decimal_precision": "2",
 	"allow_negative_stock": 0,

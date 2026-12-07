@@ -261,9 +261,7 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 
 		// Sales operations changes
 		const salesFields = [
-			'allow_credit_sale',
 			'allow_write_off_change',
-			'allow_partial_payment',
 			'silent_print'
 		]
 		const salesChanges = salesFields.filter(field => field in changes)

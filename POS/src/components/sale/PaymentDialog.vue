@@ -274,28 +274,6 @@
 						</template>
 					</div>
 
-					<!-- Outstanding Balance Row (full width, two columns) -->
-					<div v-if="customerCreditEnabled && totalAvailableCredit !== 0" :class="[
-						'rounded-lg border p-2 flex items-center justify-between',
-						totalAvailableCredit < 0
-							? 'bg-red-50 border-red-200'
-							: 'bg-emerald-50 border-emerald-200'
-					]">
-						<span :class="[
-							'text-xs font-semibold',
-							totalAvailableCredit < 0 ? 'text-red-700' : 'text-emerald-700'
-						]">
-							{{ totalAvailableCredit < 0 ? __('Outstanding Balance') : __('Credit Balance') }}
-						</span>
-						<!-- Show remaining credit (after used amount is deducted) for positive balance -->
-						<span :class="[
-							'text-base font-bold',
-							totalAvailableCredit < 0 ? 'text-red-600' : 'text-emerald-600'
-						]">
-							{{ totalAvailableCredit < 0 ? formatCurrency(Math.abs(totalAvailableCredit)) : formatCurrency(remainingAvailableCredit) }}
-						</span>
-					</div>
-
 					<!-- Invoice Summary (payments + totals, the cart behind the dialog shows the items) -->
 					<div class="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-0">
 						<!-- Payments List Header -->
@@ -524,18 +502,6 @@
 									{{ eurRate > 0 ? formatRate(eurRate, 2) : __('No exchange rate') }}
 								</span>
 							</button>
-							<!-- Credit Balance as Payment Method -->
-							<button
-								v-if="customerCreditEnabled && (remainingAvailableCredit > 0 || getMethodTotal('Customer Credit') > 0)"
-								@click="applyCustomerCredit"
-								:disabled="remainingAmount === 0 || remainingAvailableCredit === 0"
-								:class="[paymentTileClass, paymentTileStateClass(false)]"
-							>
-								<span class="text-base sm:text-lg lg:text-xl font-semibold text-center leading-tight line-clamp-2 break-words">{{ __('Credit Balance') }}</span>
-								<span v-if="getMethodTotal('Customer Credit') > 0" class="text-xs font-bold bg-blue-50 text-primary rounded px-1.5 py-0.5">
-									{{ formatCurrency(getMethodTotal('Customer Credit')) }}
-								</span>
-							</button>
 						</div>
 						<div v-else :class="['text-gray-500', isSmallMobile ? 'text-xs' : 'text-sm']">{{ __('No payment methods available') }}</div>
 
@@ -607,38 +573,8 @@
 
 						<!-- Mobile Action Buttons - Always visible at bottom -->
 						<div :class="['flex-shrink-0', isSmallMobile ? 'space-y-1' : 'space-y-1.5']">
-							<!-- Two buttons side by side when both needed -->
-							<div v-if="lastSelectedMethod && remainingAmount > 0 && allowCreditSale && paymentEntries.length === 0"
-								class="grid grid-cols-2" :class="isSmallMobile ? 'gap-1' : 'gap-1.5'">
-								<!-- Pay Full Amount Button -->
-								<button
-									@click="addCustomPayment(lastSelectedMethod, remainingInInputCurrency)"
-									:class="[
-										'font-bold rounded-lg bg-secondary text-white active:bg-secondary-active flex items-center justify-center',
-										mobileButtonSize.height, mobileButtonSize.text, mobileButtonSize.gap
-									]"
-								>
-									<span class="truncate">{{ remainingInputDisplay }}</span>
-								</button>
-								<!-- Pay on Account Button -->
-								<button
-									@click="addCreditAccountPayment"
-									:disabled="isSubmitting"
-									:class="[
-										'font-semibold rounded-lg flex items-center justify-center',
-										isSubmitting
-											? 'bg-orange-300 text-white cursor-not-allowed'
-											: 'bg-orange-500 text-white active:bg-orange-600',
-										mobileButtonSize.height, mobileButtonSize.text, mobileButtonSize.gap
-									]"
-								>
-									<span class="truncate">{{ isSubmitting ? __('Processing...') : __('On Account') }}</span>
-								</button>
-							</div>
-
-							<!-- Single Pay button (when no credit sale option) -->
 							<button
-								v-else-if="lastSelectedMethod && remainingAmount > 0"
+								v-if="lastSelectedMethod && remainingAmount > 0"
 								@click="addCustomPayment(lastSelectedMethod, remainingInInputCurrency)"
 								:disabled="isSubmitting"
 								:class="[
@@ -708,23 +644,12 @@
 
 					<!-- Action Buttons - Below Keypad (Desktop only) -->
 					<div class="hidden lg:flex items-center gap-3">
-						<!-- Pay on Account Button (if credit sales enabled) -->
-						<button
-							v-if="allowCreditSale"
-							@click="addCreditAccountPayment"
-							:disabled="paymentEntries.length > 0 || isSubmitting"
-							class="flex-1 h-20 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
-						>
-							{{ isSubmitting ? __('Processing...') : __('Pay on Account') }}
-						</button>
-
-						<!-- Complete/Partial Payment Button -->
 						<button
 							@click="completePayment"
 							:disabled="!canComplete || isSubmitting"
 							class="flex-1 h-20 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:cursor-not-allowed text-white text-2xl font-bold transition-colors duration-75 touch-manipulation"
 						>
-							{{ isSubmitting ? __('Processing...') : paymentButtonText }}
+							{{ isSubmitting ? __('Processing...') : __('Complete Payment') }}
 						</button>
 					</div>
 				</div>
@@ -784,22 +709,6 @@ const props = defineProps({
 		type: Boolean,
 		default: false,
 	},
-	allowPartialPayment: {
-		type: Boolean,
-		default: false,
-	},
-	allowCreditSale: {
-		type: Boolean,
-		default: false,
-	},
-	allowCustomerCreditPayment: {
-		type: Boolean,
-		default: false,
-	},
-	customer: {
-		type: [String, Object],
-		default: null,
-	},
 	items: {
 		type: Array,
 		default: () => [],
@@ -807,10 +716,6 @@ const props = defineProps({
 	taxAmount: {
 		type: Number,
 		default: 0,
-	},
-	company: {
-		type: String,
-		default: "",
 	},
 	additionalDiscount: {
 		type: Number,
@@ -854,13 +759,6 @@ const paymentEntries = ref([])
 // consolidated per mode of payment because that is what gets submitted.
 const paymentLog = ref([])
 let paymentLogId = 0
-const customerCredit = ref([])
-const customerBalance = ref({
-	total_outstanding: 0,
-	total_credit: 0,
-	net_balance: 0,
-})
-const loadingCredit = ref(false)
 
 // Delivery date for Sales Orders
 const deliveryDate = ref("")
@@ -989,66 +887,6 @@ const paymentMethodsResource = createResource({
 			const defaultMethod = paymentMethods.value.find((m) => m.default)
 			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0]
 		}
-	},
-})
-
-const customerCreditResource = createResource({
-	url: "pos_next.api.credit_sales.get_available_credit",
-	makeParams() {
-		const customerName = props.customer?.name || props.customer
-		log.debug("[PaymentDialog] Fetching credit for customer:", customerName)
-		return {
-			customer: customerName,
-			company: props.company,
-			pos_profile: props.posProfile,
-		}
-	},
-	auto: false,
-	onSuccess(data) {
-		log.debug("[PaymentDialog] Customer credit loaded:", data)
-		customerCredit.value = data || []
-		// Note: loadingCredit is managed by customerBalanceResource since it provides the net_balance for UI
-		log.debug(
-			"[PaymentDialog] Total available credit:",
-			totalAvailableCredit.value,
-		)
-	},
-	onError(error) {
-		log.error("[PaymentDialog] Error loading customer credit:", error)
-		customerCredit.value = []
-		// Note: loadingCredit is managed by customerBalanceResource since it provides the net_balance for UI
-	},
-})
-
-const customerBalanceResource = createResource({
-	url: "pos_next.api.credit_sales.get_customer_balance",
-	makeParams() {
-		const customerName = props.customer?.name || props.customer
-		log.debug("[PaymentDialog] Fetching balance for customer:", customerName)
-		return {
-			customer: customerName,
-			company: props.company,
-		}
-	},
-	auto: false,
-	onSuccess(data) {
-		log.debug("[PaymentDialog] Customer balance loaded:", data)
-		customerBalance.value = data || {
-			total_outstanding: 0,
-			total_credit: 0,
-			net_balance: 0,
-		}
-		log.debug("[PaymentDialog] Net balance:", customerBalance.value.net_balance)
-		loadingCredit.value = false
-	},
-	onError(error) {
-		log.error("[PaymentDialog] Error loading customer balance:", error)
-		customerBalance.value = {
-			total_outstanding: 0,
-			total_credit: 0,
-			net_balance: 0,
-		}
-		loadingCredit.value = false
 	},
 })
 
@@ -1364,26 +1202,6 @@ const totalPaid = computed(() => {
 	return roundCurrency(sum)
 })
 
-// Customer credit payment is enabled if either:
-// - allowCreditSale is enabled (allows going into debt AND using credit)
-// - allowCustomerCreditPayment is enabled (only allows using positive credit)
-const customerCreditEnabled = computed(() => {
-	return props.allowCreditSale || props.allowCustomerCreditPayment
-})
-
-const totalAvailableCredit = computed(() => {
-	// Use net_balance: negative means customer has credit, positive means they owe
-	// Return negative of net_balance so positive = credit available, negative = outstanding
-	return roundCurrency(-customerBalance.value.net_balance)
-})
-
-// Remaining credit after deducting what's already been applied as payment
-const remainingAvailableCredit = computed(() => {
-	const usedCredit = getMethodTotal("Customer Credit")
-	const remaining = totalAvailableCredit.value - usedCredit
-	return remaining > 0 ? roundCurrency(remaining) : 0
-})
-
 // Calculate the actual discount amount based on type (percentage or fixed amount)
 const calculatedAdditionalDiscount = computed(() => {
 	if (additionalDiscountType.value === "percentage") {
@@ -1523,8 +1341,6 @@ const effectiveRemainingAmount = computed(() => {
 // ===========================================
 
 // Check if exact amount mode is active
-// Note: Backend validation in POS Settings already prevents enabling use_exact_amount
-// together with allow_credit_sale or allow_partial_payment
 const isExactAmountModeActive = computed(() => {
 	return settingsStore.useExactAmount
 })
@@ -1545,7 +1361,7 @@ const hasNonCashPayment = computed(() => {
 		const method = paymentMethods.value.find(
 			(m) => m.mode_of_payment === entry.mode_of_payment,
 		)
-		return method && !isCashPaymentMethod(method) && !entry.is_customer_credit
+		return method && !isCashPaymentMethod(method)
 	})
 })
 
@@ -1589,11 +1405,6 @@ const canComplete = computed(() => {
 		return false
 	}
 
-	// If partial payment is allowed, can complete with any amount > 0
-	if (props.allowPartialPayment) {
-		return totalPaid.value > 0 && paymentEntries.value.length > 0
-	}
-
 	// If write-off is applied and covers the remaining amount, can complete
 	if (applyWriteOff.value && canWriteOff.value) {
 		return paymentEntries.value.length > 0
@@ -1601,20 +1412,6 @@ const canComplete = computed(() => {
 
 	// Otherwise require full payment
 	return remainingAmount.value === 0 && paymentEntries.value.length > 0
-})
-
-const paymentButtonText = computed(() => {
-	// Show "Complete Payment" if fully paid or write-off covers remaining
-	if (
-		remainingAmount.value === 0 ||
-		(applyWriteOff.value && canWriteOff.value)
-	) {
-		return __("Complete Payment")
-	}
-	if (props.allowPartialPayment && totalPaid.value > 0) {
-		return __("Partial Payment")
-	}
-	return __("Complete Payment")
 })
 
 // Preload payment methods and sales persons when posProfile is set.
@@ -1641,21 +1438,6 @@ watch(
 	{ immediate: true },
 )
 
-// Pre-fetch customer balance when customer changes (before dialog opens)
-// This ensures data is available immediately when dialog opens
-watch(
-	() => [props.customer, props.company, props.allowCreditSale, props.allowCustomerCreditPayment],
-	([customer, company, allowCreditSale, allowCustomerCreditPayment]) => {
-		const creditEnabled = allowCreditSale || allowCustomerCreditPayment
-		if (creditEnabled && customer && company) {
-			log.debug("[PaymentDialog] Pre-fetching customer balance for:", customer)
-			customerBalanceResource.fetch()
-			customerCreditResource.fetch()
-		}
-	},
-	{ immediate: true },
-)
-
 function prefillKeypad() {
 	const amount = remainingInInputCurrency.value
 	if (lastSelectedMethod.value?.prefill_checkout_amount && amount > 0) {
@@ -1675,15 +1457,13 @@ watch(remainingInInputCurrency, () => {
 
 watch(show, (newVal) => {
 	if (newVal) {
-		// Reset state when dialog opens (but NOT customerBalance - it's pre-fetched)
+		// Reset state when dialog opens
 		paymentEntries.value = []
 		paymentLog.value = []
 		customAmount.value = ""
 		numpadClear()
 		mobileCustomAmount.value = ""
 		lastSelectedMethod.value = null
-		customerCredit.value = []
-		// Note: Don't reset customerBalance here - it's pre-fetched when customer changes
 		selectedSalesPersons.value = []
 		salesPersonSearch.value = ""
 		applyWriteOff.value = false // Reset write-off state
@@ -1694,12 +1474,8 @@ watch(show, (newVal) => {
 
 		// Debug logging
 		log.debug("[PaymentDialog] Dialog opened with props:", {
-			allowCreditSale: props.allowCreditSale,
-			allowCustomerCreditPayment: props.allowCustomerCreditPayment,
 			allowWriteOff: props.allowWriteOff,
 			writeOffLimit: props.writeOffLimit,
-			customer: props.customer,
-			company: props.company,
 			posProfile: props.posProfile,
 		})
 
@@ -1709,13 +1485,6 @@ watch(show, (newVal) => {
 			lastSelectedMethod.value = defaultMethod || paymentMethods.value[0]
 		}
 		prefillKeypad()
-
-		// Customer credit and balance is pre-fetched when customer changes (see watcher above)
-		// Just log for debugging
-		const creditEnabled = props.allowCreditSale || props.allowCustomerCreditPayment
-		if (creditEnabled) {
-			log.debug("[PaymentDialog] Customer credit/balance should be pre-loaded, current balance:", customerBalance.value)
-		}
 	}
 })
 
@@ -1736,7 +1505,7 @@ function selectPaymentMethod(method) {
 // handed over, kept for display only (the invoice is booked in CHF).
 function _upsertPaymentEntry(method, amt, foreignAmount = null) {
 	const existing = paymentEntries.value.find(
-		(e) => e.mode_of_payment === method.mode_of_payment && !e.is_customer_credit,
+		(e) => e.mode_of_payment === method.mode_of_payment,
 	)
 	if (existing) {
 		existing.amount = roundCurrency((existing.amount || 0) + amt)
@@ -1755,7 +1524,7 @@ function _upsertPaymentEntry(method, amt, foreignAmount = null) {
 			}),
 		})
 	}
-	_logPayment(method.mode_of_payment, amt, false, foreignAmount)
+	_logPayment(method.mode_of_payment, amt, foreignAmount)
 }
 
 // Open the cash drawer on "Complete Payment" with a cash payment
@@ -1765,12 +1534,11 @@ function handleOpenCashDrawer() {
 	)
 }
 
-function _logPayment(modeOfPayment, amt, isCustomerCredit, foreignAmount = null) {
+function _logPayment(modeOfPayment, amt, foreignAmount = null) {
 	paymentLog.value.push({
 		id: ++paymentLogId,
 		mode_of_payment: modeOfPayment,
 		amount: roundCurrency(amt),
-		is_customer_credit: isCustomerCredit,
 		foreign_amount: foreignAmount != null ? roundCurrency(foreignAmount) : null,
 	})
 }
@@ -1780,9 +1548,7 @@ function removeLoggedPayment(index) {
 	const [payment] = paymentLog.value.splice(index, 1)
 	if (!payment) return
 	const entryIndex = paymentEntries.value.findIndex(
-		(e) =>
-			e.mode_of_payment === payment.mode_of_payment &&
-			!!e.is_customer_credit === payment.is_customer_credit,
+		(e) => e.mode_of_payment === payment.mode_of_payment,
 	)
 	if (entryIndex === -1) return
 	const entry = paymentEntries.value[entryIndex]
@@ -1810,7 +1576,7 @@ function quickAddPayment(method) {
 				const m = paymentMethods.value.find(
 					(pm) => pm.mode_of_payment === entry.mode_of_payment,
 				)
-				return m && !isCashPaymentMethod(m) && !entry.is_customer_credit
+				return m && !isCashPaymentMethod(m)
 			})
 			.reduce((sum, entry) => sum + (entry.amount || 0), 0)
 
@@ -1960,74 +1726,11 @@ function addCustomPayment(method, amount) {
 	customAmount.value = ""
 }
 
-// Apply existing customer credit to payment
-function applyCustomerCredit() {
-	log.debug("[PaymentDialog] Apply customer credit:", {
-		totalCredit: totalAvailableCredit.value,
-		remainingAmount: remainingAmount.value,
-		currentEntries: paymentEntries.value.length,
-	})
-
-	if (remainingAmount.value === 0 || totalAvailableCredit.value === 0) return
-
-	// Calculate how much credit to apply (min of remaining amount and available credit)
-	const creditToApply = Math.min(
-		remainingAmount.value,
-		totalAvailableCredit.value,
-	)
-
-	// Add credit as a payment entry
-	paymentEntries.value.push({
-		mode_of_payment: "Customer Credit",
-		amount: roundCurrency(creditToApply),
-		type: "Credit",
-		is_customer_credit: true,
-		credit_details: customerCredit.value.map((credit) => ({
-			...credit,
-			credit_to_redeem: 0, // Will be calculated on backend
-		})),
-	})
-	_logPayment("Customer Credit", creditToApply, true)
-
-	log.debug(
-		"[PaymentDialog] Existing credit applied, new entries:",
-		paymentEntries.value,
-	)
-}
-
-// Add "Pay on Account" - Credit Sale (invoice with outstanding amount)
-function addCreditAccountPayment() {
-	log.debug("[PaymentDialog] Add credit account payment (Pay Later):", {
-		grandTotal: props.grandTotal,
-		currentPaid: totalPaid.value,
-		remainingAmount: remainingAmount.value,
-	})
-
-	// Close dialog and complete as credit sale (0 payment)
-	// The backend will create an invoice with outstanding amount
-	const paymentData = {
-		payments: [], // No payments - full amount on credit
-		change_amount: 0,
-		is_partial_payment: false,
-		is_credit_sale: true, // Mark as credit sale
-		paid_amount: 0,
-		outstanding_amount: props.grandTotal,
-	}
-
-	log.debug(
-		"[PaymentDialog] Emitting credit sale payment-completed:",
-		paymentData,
-	)
-	emit("payment-completed", paymentData)
-	show.value = false
-}
-
 function completePayment() {
 	log.debug("[PaymentDialog] Complete payment called:", {
 		canComplete: canComplete.value,
 		totalPaid: totalPaid.value,
 		grandTotal: props.grandTotal,
-		allowPartialPayment: props.allowPartialPayment,
 		paymentEntries: paymentEntries.value,
 		salesPersons: selectedSalesPersons.value,
 		writeOff: {
@@ -2042,18 +1745,10 @@ function completePayment() {
 		return
 	}
 
-	// Calculate if this is a partial payment (considering write-off)
-	const effectivePaid = totalPaid.value + writeOffAmount.value
-	const isPartial = effectivePaid < props.grandTotal
-
 	const paymentData = {
 		payments: paymentEntries.value,
 		change_amount: changeAmount.value,
-		is_partial_payment: isPartial,
 		paid_amount: totalPaid.value,
-		outstanding_amount: isPartial
-			? remainingAmount.value - writeOffAmount.value
-			: 0,
 		sales_team:
 			selectedSalesPersons.value.length > 0 ? selectedSalesPersons.value : null,
 		delivery_date: isSalesOrder.value ? deliveryDate.value : null,
@@ -2080,13 +1775,6 @@ function completePayment() {
 
 function formatCurrency(amount) {
 	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency)
-}
-
-// Get total amount for a specific payment method
-function getMethodTotal(methodName) {
-	return paymentEntries.value
-		.filter((entry) => entry.mode_of_payment === methodName)
-		.reduce((sum, entry) => sum + (entry.amount || 0), 0)
 }
 
 // Additional discount handlers

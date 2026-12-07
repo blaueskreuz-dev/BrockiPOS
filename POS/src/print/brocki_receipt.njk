@@ -304,12 +304,6 @@
 			<td class="right">{{ change_amount | money }}</td>
 		</tr>
 		{%- endif %}
-		{%- if outstanding_amount >= 0.005 %}
-		<tr class="bold">
-			<td>Offen</td>
-			<td class="right">{{ outstanding_amount | money }}</td>
-		</tr>
-		{%- endif %}
 		{%- endif %}
 	</table>
 

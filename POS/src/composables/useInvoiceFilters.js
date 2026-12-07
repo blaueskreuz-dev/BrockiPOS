@@ -61,11 +61,6 @@ export function useInvoiceFilters(invoices) {
 			)
 		}
 
-		// Apply status filter
-		if (filtersStore.status) {
-			result = result.filter((inv) => inv.status === filtersStore.status)
-		}
-
 		// Apply product filter
 		if (filtersStore.product) {
 			const productSearch = filtersStore.product.toLowerCase()
@@ -100,22 +95,6 @@ export function useInvoiceFilters(invoices) {
 		return Array.from(customersMap.entries())
 			.map(([value, label]) => ({ value, label }))
 			.sort((a, b) => a.label.localeCompare(b.label))
-	})
-
-	/**
-	 * Get unique payment statuses from invoices
-	 */
-	const uniqueStatuses = computed(() => {
-		if (!Array.isArray(invoices.value)) return []
-
-		const statuses = new Set()
-		invoices.value.forEach((inv) => {
-			if (inv.status) {
-				statuses.add(inv.status)
-			}
-		})
-
-		return Array.from(statuses).sort()
 	})
 
 	/**
@@ -198,11 +177,6 @@ export function useInvoiceFilters(invoices) {
 			}
 		}
 
-		// Status
-		if (filtersStore.status) {
-			if (invoice.status !== filtersStore.status) return false
-		}
-
 		// Product
 		if (filtersStore.product) {
 			if (!invoice.items || !Array.isArray(invoice.items)) return false
@@ -238,7 +212,6 @@ export function useInvoiceFilters(invoices) {
 		filteredInvoices,
 		uniqueCustomers,
 		uniqueProducts,
-		uniqueStatuses,
 		filterStats,
 
 		// Helper functions
@@ -261,15 +234,4 @@ export const DATE_PRESETS = [
 	{ label: __("This Month"), value: "month", action: "setThisMonth" },
 	{ label: __("Last 7 Days"), value: "last7", action: "setLast7Days" },
 	{ label: __("Last 30 Days"), value: "last30", action: "setLast30Days" },
-]
-
-/**
- * Payment status options
- */
-export const PAYMENT_STATUS_OPTIONS = [
-	{ label: __("All Status"), value: "" },
-	{ label: __("Paid"), value: "Paid" },
-	{ label: __("Unpaid"), value: "Unpaid" },
-	{ label: __("Partly Paid"), value: "Partly Paid" },
-	{ label: __("Overdue"), value: "Overdue" },
 ]

@@ -15,9 +15,6 @@
   "use_percentage_discount",
   "max_discount_allowed",
   "column_break_general",
-  "allow_credit_sale",
-  "allow_customer_credit_payment",
-  "allow_partial_payment",
   "use_exact_amount",
   "enable_sales_persons",
   "section_break_display",
@@ -133,31 +130,10 @@
   },
   {
    "default": "0",
-   "description": "Allow customers to buy on credit (negative balance/debt)",
-   "fieldname": "allow_credit_sale",
-   "fieldtype": "Check",
-   "label": "Allow Credit Sale"
-  },
-  {
-   "default": "0",
-   "description": "Allow customers to use their positive credit balance (from returns/overpayments) as payment",
-   "fieldname": "allow_customer_credit_payment",
-   "fieldtype": "Check",
-   "label": "Allow Customer Credit Payment"
-  },
-  {
-   "default": "0",
-   "description": "Enable partial payment for invoices",
-   "fieldname": "allow_partial_payment",
-   "fieldtype": "Check",
-   "label": "Allow Partial Payment"
-  },
-  {
-   "default": "0",
    "fieldname": "use_exact_amount",
    "fieldtype": "Check",
    "label": "Use Exact Amount for Non-Cash",
-   "description": "When enabled, non-cash payments (card, bank transfer) require exact amount. Cash payments can still have change. Cannot be used with Credit Sale or Partial Payment."
+   "description": "When enabled, non-cash payments (card, bank transfer) require exact amount. Cash payments can still have change."
   },
   {
    "default": "Disabled",
@@ -404,7 +380,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 12:00:00.000000",
+ "modified": "2026-12-07 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",
