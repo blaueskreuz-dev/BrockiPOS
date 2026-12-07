@@ -17,8 +17,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 	const { isOpen: showShiftStatsDialog } = useDialog("shiftStats")
 	const { isOpen: showDraftDialog } = useDialog("draft")
 	const { isOpen: showReturnDialog } = useDialog("return")
-	const { isOpen: showCouponDialog } = useDialog("coupon")
-	const { isOpen: showOffersDialog } = useDialog("offers")
 	const { isOpen: showBatchSerialDialog } = useDialog("batchSerial")
 	const { isOpen: showPriceKeypad } = useDialog("priceKeypad")
 	const { isOpen: showCartDiscountDialog } = useDialog("cartDiscount")
@@ -159,8 +157,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showShiftStatsDialog.value = false
 		showDraftDialog.value = false
 		showReturnDialog.value = false
-		showCouponDialog.value = false
-		showOffersDialog.value = false
 		showBatchSerialDialog.value = false
 		showPriceKeypad.value = false
 		showCartDiscountDialog.value = false
@@ -184,8 +180,6 @@ export const usePOSUIStore = defineStore("posUI", () => {
 		showShiftStatsDialog,
 		showDraftDialog,
 		showReturnDialog,
-		showCouponDialog,
-		showOffersDialog,
 		showBatchSerialDialog,
 		showPriceKeypad,
 		showCartDiscountDialog,

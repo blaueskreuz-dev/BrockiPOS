@@ -246,28 +246,6 @@ const handleSyncFailure = async (invoice, errorMessage) => {
 }
 
 /**
- * Convert pricing_rules to comma-separated string.
- * Returns empty string for invalid/malformed values.
- */
-const stringifyPricingRules = (value) => {
-	if (!value) return ''
-	if (Array.isArray(value)) return value.filter(Boolean).join(',')
-	if (typeof value !== 'string') return ''
-
-	const stripped = value.trim()
-	if (!stripped.startsWith('[')) return stripped
-
-	try {
-		const parsed = JSON.parse(stripped)
-		if (Array.isArray(parsed)) return parsed.filter(Boolean).join(',')
-	} catch (e) {
-		log.warn('Invalid pricing_rules JSON, clearing value', { value: stripped.slice(0, 100) })
-		return ''
-	}
-	return ''
-}
-
-/**
  * Normalize invoice data for server sync.
  * Items should already be formatted by formatItemsForSubmission() when saved.
  * This provides a safety net for legacy data.
@@ -275,10 +253,9 @@ const stringifyPricingRules = (value) => {
 const normalizeInvoiceForSync = (invoiceData, offlineId) => ({
 	...invoiceData,
 	offline_id: offlineId || invoiceData.offline_id,
-	items: invoiceData.items?.map((item) => ({
+	items: invoiceData.items?.map(({ pricing_rules, ...item }) => ({
 		...item,
 		qty: item.qty || item.quantity || 1,
-		pricing_rules: stringifyPricingRules(item.pricing_rules),
 	})),
 })
 

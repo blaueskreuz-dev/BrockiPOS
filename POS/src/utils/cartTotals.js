@@ -22,10 +22,7 @@ export function computeDisplayTotals({
 	discountAmount,
 	roundingAdjustment = 0,
 }) {
-	const totalQuantity = items.reduce((sum, item) => {
-		const freeQty = item.is_free_item ? 0 : item.free_qty || 0
-		return sum + (item.quantity || 0) + freeQty
-	}, 0)
+	const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 0), 0)
 
 	// Prices include tax: show the net subtotal, then add the extracted tax back
 	const displaySubtotal = subtotal - taxAmount

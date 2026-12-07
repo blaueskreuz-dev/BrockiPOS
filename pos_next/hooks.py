@@ -189,9 +189,6 @@ doc_events = {
 	"POS Profile": {
 		"validate": "pos_next.validations.validate_pos_profile",
 		"on_update": "pos_next.realtime_events.emit_pos_profile_updated_event"
-	},
-	"Promotional Scheme": {
-		"on_update": "pos_next.overrides.pricing_rule.sync_pos_only_to_pricing_rules"
 	}
 }
 
@@ -204,16 +201,8 @@ scheduler_events = {
 			"pos_next.tasks.auto_close_shifts.auto_close_open_shifts",
 		],
 	},
-	"hourly": [
-		"pos_next.tasks.branding_monitor.monitor_branding_integrity",
-	],
 	"daily": [
-		"pos_next.tasks.cleanup_expired_promotions.cleanup_expired_promotions",
-		"pos_next.tasks.branding_monitor.validate_all_active_sessions",
 		"pos_next.tasks.cleanup_cash_drawer_log.cleanup_cash_drawer_log",
-	],
-	"monthly": [
-		"pos_next.tasks.branding_monitor.reset_tampering_counter",
 	],
 }
 

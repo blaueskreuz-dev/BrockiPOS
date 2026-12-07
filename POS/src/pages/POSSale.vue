@@ -206,20 +206,6 @@
 			<CartDiscountDialog v-model="uiStore.showCartDiscountDialog"
 				:current-percentage="cartStore.cartDiscountPercentage" @apply="cartStore.setCartDiscountPercentage" />
 
-			<!-- Offers Dialog -->
-			<OffersDialog ref="offersDialogRef" v-model="uiStore.showOffersDialog" :subtotal="cartStore.subtotal"
-				:items="cartStore.invoiceItems" :pos-profile="shiftStore.profileName"
-				:customer="cartStore.customer?.name || cartStore.customer" :company="shiftStore.profileCompany"
-				:currency="shiftStore.profileCurrency" :applied-offers="cartStore.appliedOffers"
-				@apply-offer="handleApplyOffer" @remove-offer="
-					(offer) =>
-						cartStore.removeOffer(
-							offer,
-							shiftStore.currentProfile,
-							offersDialogRef.value
-						)
-				" />
-
 			<PriceKeypadDialog v-model="uiStore.showPriceKeypad" :item="priceKeypadItem"
 				@confirm="handlePriceEntered" />
 
@@ -252,11 +238,6 @@
 			<CreateCustomerDialog v-model="uiStore.showCreateCustomerDialog" :pos-profile="shiftStore.profileName"
 				:initial-name="uiStore.initialCustomerName" :customer="editCustomer"
 				@customer-created="handleCustomerCreated" @customer-updated="handleCustomerUpdated" />
-
-			<!-- Promotion Management -->
-			<PromotionManagement v-model="showPromotionManagement" :pos-profile="shiftStore.profileName"
-				:company="shiftStore.profileCompany" :currency="shiftStore.profileCurrency"
-				@promotion-saved="handlePromotionSaved" />
 
 			<!-- POS Settings -->
 			<POSSettings v-model="showPOSSettings" :pos-profile="shiftStore.profileName" />
@@ -479,10 +460,8 @@ import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
 import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
 import ItemSelectionDialog from "@/components/sale/ItemSelectionDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
-import OffersDialog from "@/components/sale/OffersDialog.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
-import PromotionManagement from "@/components/sale/PromotionManagement.vue";
 import ReturnDialog from "@/components/sale/ReturnDialog.vue";
 import POSSettings from "@/components/settings/POSSettings.vue";
 import InvoiceManagement from "@/components/invoices/InvoiceManagement.vue";
@@ -571,33 +550,12 @@ const { isRTL } = useLocale();
 // Component refs
 const itemsSelectorRef = ref(null);
 const priceKeypadItem = ref(null);
-const offersDialogRef = ref(null);
 const containerRef = ref(null);
 const dividerRef = ref(null);
 const pendingPaymentAfterCustomer = ref(false);
 const editCustomer = ref(null); // Customer being edited (null for create mode)
 const showClearCacheDialog = ref(false);
 const clearCacheOverlayRef = ref(null);
-
-// Debounce timer for offer reapplication
-const offerReapplyTimer = ref(null);
-
-// Performance: Cache previous cart state to avoid unnecessary reapplications
-let previousCartHash = "";
-
-// Helper function to compute cart hash
-function computeCartHash() {
-	return cartStore.invoiceItems
-		.map(
-			(i) =>
-				`${i.item_code}-${i.quantity}-${i.rate}-${i.discount_percentage || 0}-${i.discount_amount || 0
-				}-${i.uom || ""}-${i.warehouse || ""}`
-		)
-		.join("|");
-}
-
-// Promotion dialog
-const showPromotionManagement = ref(false);
 
 // Settings dialog
 const showPOSSettings = ref(false);
@@ -928,75 +886,6 @@ watch(
 		uiStore.showDraftDialog = false;
 		uiStore.showHistoryDialog = false;
 		uiStore.showReturnDialog = false;
-	}
-);
-
-// Watch for cart changes to re-apply offers
-// Comprehensive watcher that detects all cart changes including:
-// - Items added/removed (length changes)
-// - Quantity changes
-// - Rate/price changes
-// - Discount changes
-// - Item properties that affect offers
-watch(
-	() => computeCartHash(),
-	(newHash) => {
-		// Only proceed if there are applied offers
-		if (cartStore.appliedOffers.length === 0) {
-			return;
-		}
-
-		// Skip if cart content hasn't actually changed
-		if (newHash === previousCartHash) {
-			return;
-		}
-
-		previousCartHash = newHash;
-
-		// Clear existing timer to prevent multiple API calls
-		if (offerReapplyTimer.value) {
-			clearTimeout(offerReapplyTimer.value);
-		}
-
-		// Set new timer - reapply offers after 500ms of no changes
-		offerReapplyTimer.value = setTimeout(async () => {
-			await cartStore.reapplyOffer(shiftStore.currentProfile);
-		}, 500);
-	}
-);
-
-// Watch for customer changes - customer affects which offers are applicable
-watch(
-	() => cartStore.customer,
-	(newCustomer, oldCustomer) => {
-		const newCustomerName = newCustomer?.name || newCustomer;
-		const oldCustomerName = oldCustomer?.name || oldCustomer;
-
-		// Only reapply if customer actually changed
-		if (newCustomerName !== oldCustomerName) {
-			// Clear existing timer
-			if (offerReapplyTimer.value) {
-				clearTimeout(offerReapplyTimer.value);
-			}
-
-			// Reapply offers immediately when customer changes
-			// This will discover newly eligible offers even if cart has no current offers
-			offerReapplyTimer.value = setTimeout(async () => {
-				await cartStore.reapplyOffer(shiftStore.currentProfile);
-			}, 300);
-		}
-	},
-	{ deep: true }
-);
-
-// Watch for applied offers changes - handle when offers are added/removed
-watch(
-	() => cartStore.appliedOffers.length,
-	() => {
-		// When offers are added or removed, update the cart hash to reflect new state
-		if (cartStore.invoiceItems.length > 0) {
-			previousCartHash = computeCartHash();
-		}
 	}
 );
 
@@ -1424,7 +1313,6 @@ function applyPaymentToCart(paymentData) {
 function resetAfterSale(draftId) {
 	uiStore.showPaymentDialog = false;
 	cartStore.clearCart();
-	previousCartHash = "";
 	if (draftId) {
 		draftsStore.deleteDraft(draftId);
 	}
@@ -1686,13 +1574,10 @@ async function handleSaveDraft() {
 		cartStore.invoiceItems,
 		cartStore.customer,
 		cartStore.posProfile,
-		cartStore.appliedOffers,
 		cartStore.currentDraftId
 	);
 	if (savedDraft) {
 		cartStore.clearCart();
-		// Reset cart hash when cart is saved as draft and cleared
-		previousCartHash = "";
 	}
 }
 
@@ -1704,7 +1589,6 @@ async function handleLoadDraft(draft) {
 				cartStore.invoiceItems,
 				cartStore.customer,
 				cartStore.posProfile,
-				cartStore.appliedOffers,
 				cartStore.currentDraftId
 			);
 
@@ -1731,16 +1615,6 @@ async function handleLoadDraft(draft) {
 		// Rebuild incremental cache to recalculate totals
 		cartStore.rebuildIncrementalCache();
 
-		// Restore applied offers if they were saved
-		if (draftData.applied_offers && draftData.applied_offers.length > 0) {
-			cartStore.appliedOffers = draftData.applied_offers;
-			// Trigger offer reapplication to ensure they apply to all items
-			await cartStore.reapplyOffer(shiftStore.currentProfile);
-		}
-
-		// Initialize cart hash for the loaded cart so watchers work correctly
-		previousCartHash = computeCartHash();
-
 		uiStore.showDraftDialog = false;
 	} catch (error) {
 		log.error("Error loading draft:", error);
@@ -1755,17 +1629,6 @@ function handleReturnCompleted({ name, total, items, payments }) {
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
 	if (!offlineStore.isOffline) {
 		loadInvoiceHistoryData().catch((err) => log.debug("Background invoice cache refresh failed:", err));
-	}
-}
-
-async function handleApplyOffer(offer) {
-	const success = await cartStore.applyOffer(
-		offer,
-		shiftStore.currentProfile,
-		offersDialogRef.value
-	);
-	if (success) {
-		uiStore.showOffersDialog = false;
 	}
 }
 
@@ -2233,9 +2096,6 @@ async function handleWarehouseChanged(newWarehouse) {
 	}
 }
 
-function handlePromotionSaved(data) {
-	showSuccess(data.message || __("Promotion saved successfully"));
-}
 
 // Optimized tab switching for mobile with RAF for smooth transitions
 function handleTabSwitch(tab) {

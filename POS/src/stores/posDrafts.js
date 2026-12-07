@@ -33,7 +33,6 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 		invoiceItems,
 		customer,
 		posProfile,
-		appliedOffers = [],
 		draftId = null,
 	) {
 		if (invoiceItems.length === 0) {
@@ -46,7 +45,6 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 				pos_profile: posProfile,
 				customer: customer,
 				items: invoiceItems,
-				applied_offers: appliedOffers, // Save applied offers
 			}
 
 			let savedDraft
@@ -75,7 +73,6 @@ export const usePOSDraftsStore = defineStore("posDrafts", () => {
 			return {
 				items: draft.items || [],
 				customer: draft.customer,
-				applied_offers: draft.applied_offers || [], // Restore applied offers
 			}
 		} catch (error) {
 			console.error("Error loading draft:", error)

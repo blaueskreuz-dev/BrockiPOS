@@ -12,7 +12,7 @@ const permissionCache = ref({})
 export function usePermissions() {
 	/**
 	 * Check if the current user has a specific permission for a doctype
-	 * @param {string} doctype - The doctype to check (e.g., 'Customer', 'Promotional Scheme')
+	 * @param {string} doctype - The doctype to check (e.g., 'Customer', 'Sales Invoice')
 	 * @param {string} permType - Permission type: 'create', 'write', 'read', 'delete', 'submit'
 	 * @param {string} docname - Optional document name (null for create operations)
 	 * @returns {Promise<boolean>} - True if user has permission
@@ -109,11 +109,6 @@ export function usePermissions() {
 		const commonChecks = [
 			{ doctype: "Customer", permType: "create" },
 			{ doctype: "Customer", permType: "write" },
-			{ doctype: "Promotional Scheme", permType: "create" },
-			{ doctype: "Promotional Scheme", permType: "write" },
-			{ doctype: "Promotional Scheme", permType: "delete" },
-			{ doctype: "POS Coupon", permType: "create" },
-			{ doctype: "POS Coupon", permType: "write" },
 			{ doctype: "Sales Invoice", permType: "create" },
 			{ doctype: "Sales Invoice", permType: "submit" },
 		]
@@ -141,20 +136,6 @@ export function usePOSPermissions() {
 		await checkPermission("Customer", "create")
 	const canEditCustomer = async () => await checkPermission("Customer", "write")
 
-	// Promotion permissions
-	const canCreatePromotion = async () =>
-		await checkPermission("Promotional Scheme", "create")
-	const canEditPromotion = async () =>
-		await checkPermission("Promotional Scheme", "write")
-	const canDeletePromotion = async () =>
-		await checkPermission("Promotional Scheme", "delete")
-
-	// Coupon permissions
-	const canCreateCoupon = async () =>
-		await checkPermission("POS Coupon", "create")
-	const canApplyCoupon = async () =>
-		await checkPermission("POS Coupon", "write")
-
 	// Invoice permissions
 	const canCreateInvoice = async () =>
 		await checkPermission("Sales Invoice", "create")
@@ -168,11 +149,6 @@ export function usePOSPermissions() {
 	return {
 		canCreateCustomer,
 		canEditCustomer,
-		canCreatePromotion,
-		canEditPromotion,
-		canDeletePromotion,
-		canCreateCoupon,
-		canApplyCoupon,
 		canCreateInvoice,
 		canSubmitInvoice,
 		canEditSettings,

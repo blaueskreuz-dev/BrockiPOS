@@ -163,14 +163,7 @@ const buffer = ref(null)
 
 const currencySymbol = computed(() => getCurrencySymbol(props.currency))
 
-const hasPricingRules = computed(
-	() =>
-		Boolean(localItem.value?.pricing_rules) &&
-		localItem.value.pricing_rules.length > 0,
-)
-const canEditRate = computed(
-	() => settingsStore.allowUserToEditRate && !hasPricingRules.value,
-)
+const canEditRate = computed(() => settingsStore.allowUserToEditRate)
 const canEditDiscount = computed(
 	() =>
 		settingsStore.allowItemDiscount &&

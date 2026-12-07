@@ -71,10 +71,6 @@ const CURRENT_SCHEMA = {
 	// Translations cache for offline language support
 	translations: "&locale, timestamp",
 
-	// Promotional offers cache for offline use
-	// Indexed by name (unique), filterable by pos_profile
-	offers: "&name, pos_profile, apply_on, valid_upto",
-
 	// Invoice history cache for offline viewing
 	// Stores submitted invoices for offline access
 	invoice_history: "&name, pos_profile, posting_date, customer",

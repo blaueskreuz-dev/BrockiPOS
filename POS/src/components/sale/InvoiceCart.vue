@@ -19,7 +19,7 @@
 
   1. CART ITEMS SECTION
      - Column header (Item / Qty / Rate / Discount / Total) and one row per line
-     - Each item shows: name, free badge, quantity controls, rate, discount, total
+     - Each item shows: name, quantity controls, rate, discount, total
      - Quantity controls: increment/decrement buttons + manual input
      - UOM (Unit of Measure) dropdown selector
      - Serial item support with edit dialog
@@ -70,50 +70,24 @@
 				<div
 					v-for="(item, index) in sortedItems"
 					:key="item.row_id"
-					@click="item.is_free_item ? null : openEditDialog(item)"
+					@click="openEditDialog(item)"
 					:class="[
 						cartGridCols,
 						'rounded-lg border px-3 py-2.5 transition-colors duration-100',
-						item.is_free_item
-							? 'bg-green-50 border-green-300 cursor-default'
-							: 'bg-white border-gray-200 hover:bg-primary/5 active:bg-primary/10 cursor-pointer'
+						'bg-white border-gray-200 hover:bg-primary/5 active:bg-primary/10 cursor-pointer'
 					]"
 				>
-					<!-- Item: name & free badge -->
+					<!-- Item name -->
 					<div class="min-w-0">
-						<div class="flex items-center gap-1.5 min-w-0">
-							<h4 class="text-base font-bold text-gray-900 truncate leading-tight">
-								{{ item.item_name }}
-							</h4>
-							<!-- Free Item Badge -->
-							<span
-								v-if="item.free_qty && item.free_qty > 0"
-								class="inline-flex items-center px-1.5 py-0.5 bg-green-600 text-white rounded-full text-[10px] font-bold flex-shrink-0"
-								:title="item.is_free_item ? __('Free item') : __('{0} free item(s) included', [item.free_qty])"
-							>
-								<svg class="w-2.5 h-2.5 me-0.5" fill="currentColor" viewBox="0 0 20 20">
-									<path
-										fill-rule="evenodd"
-										d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
-										clip-rule="evenodd"
-									/>
-								</svg>
-								{{ item.is_free_item ? __("FREE") : __("+{0} FREE", [item.free_qty]) }}
-							</span>
-						</div>
+						<h4 class="text-base font-bold text-gray-900 truncate leading-tight">
+							{{ item.item_name }}
+						</h4>
 					</div>
 
 					<!-- Quantity -->
-					<!-- For free items, show static quantity badge -->
-					<div
-						v-if="item.is_free_item"
-						class="justify-self-start flex items-center justify-center bg-green-100 border border-green-300 rounded-lg h-10 min-w-[3rem] px-3"
-					>
-						<span class="text-base font-bold text-green-700">{{ item.quantity }}</span>
-					</div>
 					<!-- For serial items, show serial badge with edit button -->
 					<div
-						v-else-if="item.has_serial_no && item.serial_no"
+						v-if="item.has_serial_no && item.serial_no"
 						class="justify-self-start flex items-center gap-1"
 						@click.stop
 					>
@@ -204,9 +178,8 @@
 						{{ formatCurrency(computeLineTotal(item)) }}
 					</div>
 
-					<!-- Remove (empty cell on free item rows) -->
+					<!-- Remove -->
 					<button
-						v-if="!item.is_free_item"
 						type="button"
 						@click.stop="$emit('remove-item', item.row_id)"
 						class="w-10 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 active:bg-red-100 transition-colors touch-manipulation"
@@ -217,7 +190,6 @@
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
 						</svg>
 					</button>
-					<div v-else></div>
 				</div>
 			</div>
 		</div>
@@ -241,19 +213,15 @@
  */
 import { usePOSCartStore } from "@/stores/posCart";
 import { usePOSSettingsStore } from "@/stores/posSettings";
-import { usePOSOffersStore } from "@/stores/posOffers";
 import { useCustomerSearchStore } from "@/stores/customerSearch";
 import { DEFAULT_CURRENCY, formatCurrency as formatCurrencyUtil } from "@/utils/currency";
 import { computeLineTotal } from "@/utils/cartTotals";
 import { useFormatters } from "@/composables/useFormatters";
 import { useCartSort } from "@/composables/useCartSort";
-import { isOffline } from "@/utils/offline";
-import { offlineWorker } from "@/utils/offline/workerClient";
 import { logger } from "@/utils/logger";
 import { FeatherIcon } from "frappe-ui";
 
 const log = logger.create("InvoiceCart");
-import { createResource } from "frappe-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from "vue";
 import EditItemDialog from "./EditItemDialog.vue";
 
@@ -264,7 +232,6 @@ import EditItemDialog from "./EditItemDialog.vue";
  */
 const cartStore = usePOSCartStore(); // Pinia store for cart state management
 const settingsStore = usePOSSettingsStore(); // Pinia store for POS settings
-const offersStore = usePOSOffersStore(); // Pinia store for offers/promotions
 const customerSearchStore = useCustomerSearchStore(); // Pinia store for customer search
 const { formatQuantity } = useFormatters(); // Quantity formatting utilities
 
@@ -332,7 +299,6 @@ const customerSearchFocused = ref(false); // Track if search input is focused
 const allCustomers = computed(() => customerSearchStore.allCustomers);
 const customersLoaded = computed(() => customerSearchStore.allCustomers.length > 0);
 const selectedIndex = ref(-1); // Keyboard navigation index for search results
-const availableGiftCards = ref([]); // Available gift cards for current customer
 const previousCustomer = ref(null); // Store previous customer for restore on blur
 
 // Edit item dialog state
@@ -364,52 +330,6 @@ const cartSortContainer = ref(null);
 if (props.posProfile) {
 	customerSearchStore.loadAllCustomers(props.posProfile);
 }
-
-// Load offers on component init (uses shared store method to prevent duplicate fetches)
-// ensureOffersFetched handles both online/offline cases and caching
-if (props.posProfile) {
-	offersStore.ensureOffersFetched(props.posProfile);
-}
-
-/**
- * Gift Cards Resource
- *
- * Fetches active coupon codes and gift cards for the selected customer.
- * - Only fetches when a customer is selected and online
- * - Reloads when customer changes (via watcher)
- * - Used for the "Coupon" button badge count
- *
- * @endpoint pos_next.api.offers.get_active_coupons
- */
-const giftCardsResource = createResource({
-	url: "pos_next.api.offers.get_active_coupons",
-	makeParams() {
-		return {
-			customer: props.customer?.name || props.customer,
-			company: props.posProfile, // Will get company from profile
-		};
-	},
-	auto: false,
-	onSuccess(data) {
-		availableGiftCards.value = data?.message || data || [];
-	},
-});
-
-/**
- * Watch for customer changes to load their gift cards.
- * Reloads gift cards resource when customer is selected (and online).
- * Clears gift cards when customer is removed or offline.
- */
-watch(
-	() => props.customer,
-	(newCustomer) => {
-		if (newCustomer && props.posProfile && !isOffline()) {
-			giftCardsResource.reload();
-		} else {
-			availableGiftCards.value = [];
-		}
-	}
-);
 
 /**
  * ============================================================================

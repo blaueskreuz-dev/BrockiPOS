@@ -43,7 +43,6 @@ export function useInvoice() {
 	const posProfile = ref(null)
 	const posOpeningShift = ref(null) // POS Opening Shift name
 	const additionalDiscount = ref(0)
-	const couponCode = ref(null)
 
 	// Submission state - prevents duplicate submissions
 	const isSubmitting = ref(false)
@@ -91,22 +90,6 @@ export function useInvoice() {
 				items: JSON.stringify(items),
 				pos_profile: pos_profile,
 			}
-		},
-		auto: false,
-	})
-
-	const applyOffersResource = createResource({
-		url: "pos_next.api.invoices.apply_offers",
-		makeParams({ invoice_data, selected_offers }) {
-			const params = {
-				invoice_data: JSON.stringify(invoice_data),
-			}
-
-			if (selected_offers && selected_offers.length) {
-				params.selected_offers = JSON.stringify(selected_offers)
-			}
-
-			return params
 		},
 		auto: false,
 	})
@@ -453,9 +436,6 @@ export function useInvoice() {
 		 */
 		if (!discount) return
 
-		// Store coupon code for tracking
-		couponCode.value = discount.code || discount.name
-
 		const baseAmount =
 			typeof discount.base_amount === "number"
 				? discount.base_amount
@@ -464,7 +444,7 @@ export function useInvoice() {
 		// Use centralized calculation to handle percentage/amount and clamping
 		let discountAmount = calculateDiscountAmount(discount, baseAmount)
 
-		// Clamp discount to the same base the coupon was calculated against
+		// Clamp discount to the base it was calculated against
 		if (discountAmount > baseAmount) {
 			discountAmount = baseAmount
 		}
@@ -475,7 +455,6 @@ export function useInvoice() {
 		}
 
 		// Apply discount as Additional Discount on grand total
-		// This preserves item-level pricing rules while applying coupon discount
 		additionalDiscount.value = discountAmount
 
 		// Rebuild cache after applying additional discount
@@ -484,13 +463,10 @@ export function useInvoice() {
 
 	function removeDiscount() {
 		/**
-		 * Remove additional discount (coupon discount)
+		 * Remove additional discount (cart discount)
 		 */
 		// Clear additional discount
 		additionalDiscount.value = 0
-
-		// Clear coupon code
-		couponCode.value = null
 
 		// Rebuild cache after removing discount
 		rebuildIncrementalCache()
@@ -589,16 +565,6 @@ export function useInvoice() {
 	}
 
 	/**
-	 * Convert pricing_rules to comma-separated string.
-	 * Handles: array, string, or empty value.
-	 */
-	function stringifyPricingRules(pricingRules) {
-		if (!pricingRules) return ""
-		if (Array.isArray(pricingRules)) return pricingRules.join(",")
-		return String(pricingRules)
-	}
-
-	/**
 	 * Format cart items for server submission.
 	 * Used by both online and offline flows for consistent formatting.
 	 *
@@ -610,8 +576,8 @@ export function useInvoice() {
 			item_code: item.item_code,
 			item_name: item.item_name,
 			qty: item.quantity || item.qty || 1,
-			rate: item.is_free_item ? 0 : computeBackendRate(item),
-			price_list_rate: item.is_free_item ? 0 : roundCurrency(item.price_list_rate || item.rate),
+			rate: computeBackendRate(item),
+			price_list_rate: roundCurrency(item.price_list_rate || item.rate),
 			uom: item.uom,
 			warehouse: item.warehouse,
 			batch_no: item.batch_no,
@@ -619,11 +585,9 @@ export function useInvoice() {
 			conversion_factor: item.conversion_factor || 1,
 			discount_percentage: roundCurrency(item.discount_percentage || 0),
 			discount_amount: roundCurrency(item.discount_amount || 0),
-			pricing_rules: stringifyPricingRules(item.pricing_rules),
 			// Manual rate edit tracking for audit logging
 			is_rate_manually_edited: item.is_rate_manually_edited || 0,
 			original_rate: item.original_rate || null,
-			is_free_item: item.is_free_item || 0,
 		}))
 	}
 
@@ -776,7 +740,6 @@ export function useInvoice() {
 			items: formatItemsForSubmission(rawItems),
 			payments: invoicePayments,
 			discount_amount: additionalDiscount.value || 0,
-			coupon_code: couponCode.value,
 			is_pos: 1,
 			update_stock: 1,
 		}
@@ -841,8 +804,7 @@ export function useInvoice() {
 					items: formatItemsForSubmission(rawItems),
 					payments: invoicePayments,
 					discount_amount: additionalDiscount.value || 0,
-					coupon_code: couponCode.value,
-					is_pos: 1,
+							is_pos: 1,
 					update_stock: 1, // Critical: Ensures stock is updated
 				}
 
@@ -1005,7 +967,6 @@ export function useInvoice() {
 		invoiceItems.value = []
 		payments.value = []
 		additionalDiscount.value = 0
-		couponCode.value = null
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0
@@ -1032,7 +993,6 @@ export function useInvoice() {
 		invoiceItems.value = []
 		payments.value = []
 		additionalDiscount.value = 0
-		couponCode.value = null
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0
@@ -1075,7 +1035,6 @@ export function useInvoice() {
 		posProfile,
 		posOpeningShift,
 		additionalDiscount,
-		couponCode,
 		isSubmitting,
 
 		// Computed
@@ -1117,7 +1076,6 @@ export function useInvoice() {
 		updateInvoiceResource,
 		submitInvoiceResource,
 		validateCartItemsResource,
-		applyOffersResource,
 		getItemDetailsResource,
 	}
 }

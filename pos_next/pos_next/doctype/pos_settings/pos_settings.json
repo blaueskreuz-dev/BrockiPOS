@@ -39,7 +39,6 @@
   "section_break_customer",
   "allow_customer_purchase_order",
   "allow_duplicate_customer_names",
-  "fetch_coupon",
   "section_break_printing",
   "allow_print_last_invoice",
   "silent_print",
@@ -297,13 +296,6 @@
    "label": "Allow Duplicate Customer Names"
   },
   {
-   "default": "0",
-   "description": "Automatically apply eligible coupons",
-   "fieldname": "fetch_coupon",
-   "fieldtype": "Check",
-   "label": "Auto Fetch Coupon Gifts"
-  },
-  {
    "collapsible": 1,
    "fieldname": "section_break_printing",
    "fieldtype": "Section Break",
@@ -443,7 +435,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 15:00:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",
