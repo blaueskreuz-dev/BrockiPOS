@@ -463,24 +463,6 @@ onUnmounted(() => {
 	overscroll-behavior: contain;
 }
 
-/* Scrollbar */
-.dropdown-list::-webkit-scrollbar {
-	width: 6px;
-}
-
-.dropdown-list::-webkit-scrollbar-track {
-	background: #f3f4f6;
-}
-
-.dropdown-list::-webkit-scrollbar-thumb {
-	background: #d1d5db;
-	border-radius: 3px;
-}
-
-.dropdown-list::-webkit-scrollbar-thumb:hover {
-	background: #9ca3af;
-}
-
 .dropdown-item {
 	width: 100%;
 	display: flex;
