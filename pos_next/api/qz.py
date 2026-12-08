@@ -4,23 +4,22 @@
 """
 QZ Tray Signing API
 
-Provides server-side certificate and message signing for QZ Tray silent printing.
-The private key never leaves the server — the browser requests signatures on demand.
-
-Setup:
-  1. Call `setup_qz_certificate` (System Manager only) to generate a self-signed
-     cert + private key pair under {site}/private/qz/.
-  2. Download the certificate from POS Settings and import it into QZ Tray
-     on each POS machine, then restart QZ Tray.
-  3. The frontend calls `get_certificate` once on connect and `sign_message`
-     on every QZ Tray operation — no user interaction required.
+Provides the certificates for QZ Tray silent printing.
 """
 
 import base64
 import os
+from datetime import datetime, timedelta, timezone
 
 import frappe
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
 from frappe import _
+
+
+CERT_VALIDITY = timedelta(days=11499)
 
 
 # ---------------------------------------------------------------------------
@@ -39,6 +38,45 @@ def _key_path():
 	return os.path.join(_qz_dir(), "private-key.pem")
 
 
+def _read(path, mode="r"):
+	if not os.path.exists(path):
+		frappe.throw(
+			_("QZ Tray certificate not found. Ask an administrator to run Setup QZ Certificate."),
+			title=_("QZ Certificate Missing"),
+		)
+	with open(path, mode) as f:
+		return f.read()
+
+
+def _build_certificate(common_name, public_key, signing_key, issuer=None):
+	subject = x509.Name([
+		x509.NameAttribute(NameOID.COMMON_NAME, common_name),
+		x509.NameAttribute(NameOID.ORGANIZATION_NAME, frappe.db.get_default("company") or "POS Next"),
+	])
+	now = datetime.now(timezone.utc)
+	builder = (
+		x509.CertificateBuilder()
+		.subject_name(subject)
+		.issuer_name(issuer or subject)
+		.public_key(public_key)
+		.serial_number(x509.random_serial_number())
+		.not_valid_before(now - timedelta(days=1))
+		.not_valid_after(now + CERT_VALIDITY)
+	)
+	if not issuer:
+		builder = builder.add_extension(
+			x509.BasicConstraints(ca=True, path_length=0), critical=True
+		).add_extension(
+			x509.KeyUsage(
+				digital_signature=True, key_cert_sign=True, crl_sign=True,
+				content_commitment=False, key_encipherment=False, data_encipherment=False,
+				key_agreement=False, encipher_only=False, decipher_only=False,
+			),
+			critical=True,
+		)
+	return builder.sign(signing_key, hashes.SHA256())
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -46,64 +84,24 @@ def _key_path():
 @frappe.whitelist()
 def get_certificate():
 	"""Return the public certificate PEM text for QZ Tray signing."""
-	path = _cert_path()
-	if not os.path.exists(path):
-		frappe.throw(
-			_("QZ Tray certificate not found. Ask an administrator to run Setup QZ Certificate."),
-			title=_("QZ Certificate Missing"),
-		)
-
-	with open(path, "r") as f:
-		return f.read()
+	return _read(_cert_path())
 
 
 @frappe.whitelist()
 def get_certificate_download():
 	"""Return the certificate PEM and company name for download."""
-	path = _cert_path()
-	if not os.path.exists(path):
-		frappe.throw(
-			_("QZ Tray certificate not found. Ask an administrator to run Setup QZ Certificate."),
-			title=_("QZ Certificate Missing"),
-		)
-
-	with open(path, "r") as f:
-		pem = f.read()
-
-	company = frappe.db.get_default("company") or ""
-	return {"pem": pem, "company": company}
+	return {"pem": _read(_cert_path()), "company": frappe.db.get_default("company") or ""}
 
 
 @frappe.whitelist()
-def sign_message(message):
-	"""Sign a message with the private key for QZ Tray.
-
-	Args:
-		message: The string that QZ Tray sends for signing.
-
-	Returns:
-		Base64-encoded RSA-PKCS1v15-SHA512 signature.
-	"""
-	path = _key_path()
-	if not os.path.exists(path):
-		frappe.throw(
-			_("QZ Tray private key not found. Ask an administrator to run Setup QZ Certificate."),
-			title=_("QZ Key Missing"),
-		)
-
-	from cryptography.hazmat.primitives import hashes, serialization
-	from cryptography.hazmat.primitives.asymmetric import padding
-
-	with open(path, "rb") as f:
-		private_key = serialization.load_pem_private_key(f.read(), password=None)
-
-	signature = private_key.sign(
-		message.encode("utf-8"),
-		padding.PKCS1v15(),
-		hashes.SHA512(),
+def issue_register_certificate(public_key):
+	server_key = serialization.load_pem_private_key(_read(_key_path(), "rb"), password=None)
+	server_cert = x509.load_pem_x509_certificate(_read(_cert_path(), "rb"))
+	register_key = serialization.load_der_public_key(base64.b64decode(public_key))
+	cert = _build_certificate(
+		f"BrockiPOS {frappe.session.user}", register_key, server_key, issuer=server_cert.subject
 	)
-
-	return base64.b64encode(signature).decode("utf-8")
+	return cert.public_bytes(serialization.Encoding.PEM).decode("utf-8")
 
 
 @frappe.whitelist()
@@ -127,20 +125,9 @@ def setup_qz_certificate():
 			"cert_path": cert_path,
 		}
 
-	# Create directory
-	qz_dir = _qz_dir()
-	os.makedirs(qz_dir, exist_ok=True)
+	os.makedirs(_qz_dir(), exist_ok=True)
 
-	from cryptography import x509
-	from cryptography.hazmat.primitives import hashes, serialization
-	from cryptography.hazmat.primitives.asymmetric import rsa
-	from cryptography.x509.oid import NameOID
-	from datetime import datetime, timedelta, timezone
-
-	# Generate 2048-bit RSA key
 	key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-	# Write private key
 	with open(key_path, "wb") as f:
 		f.write(key.private_bytes(
 			encoding=serialization.Encoding.PEM,
@@ -149,25 +136,7 @@ def setup_qz_certificate():
 		))
 	os.chmod(key_path, 0o600)
 
-	# Build self-signed certificate (valid ~31 years)
-	subject = issuer = x509.Name([
-		x509.NameAttribute(NameOID.COMMON_NAME, "POS Next QZ Tray Signing"),
-		x509.NameAttribute(NameOID.ORGANIZATION_NAME, frappe.db.get_default("company") or "POS Next"),
-	])
-
-	now = datetime.now(timezone.utc)
-	cert = (
-		x509.CertificateBuilder()
-		.subject_name(subject)
-		.issuer_name(issuer)
-		.public_key(key.public_key())
-		.serial_number(x509.random_serial_number())
-		.not_valid_before(now)
-		.not_valid_after(now + timedelta(days=11499))
-		.sign(key, hashes.SHA256())
-	)
-
-	# Write certificate
+	cert = _build_certificate("POS Next QZ Tray Signing", key.public_key(), key)
 	with open(cert_path, "wb") as f:
 		f.write(cert.public_bytes(serialization.Encoding.PEM))
 

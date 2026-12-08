@@ -1,6 +1,7 @@
 import qz from "qz-tray"
 import { ref } from "vue"
 import { call } from "@/utils/apiWrapper"
+import { getSetting, setSetting } from "@/utils/offline/db"
 import { logger } from "@/utils/logger"
 
 const log = logger.create("QZTray")
@@ -51,63 +52,71 @@ export function savePrinterName(name) {
 
 let _securityInitialized = false
 
-/** Cached certificate text — fetched once, reused for the session */
-let _cachedCert = null
+const SIGNER_SETTING_KEY = "qz_register_signer"
+const SIGN_ALGORITHM = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-512" }
 
-/** Whether the server has a valid cert to provide */
-let _certProvided = false
+let _signerPromise = null
+
+function toBase64(buffer) {
+	return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+}
+
+async function createSigner() {
+	const { privateKey, publicKey } = await crypto.subtle.generateKey(
+		{ ...SIGN_ALGORITHM, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
+		false,
+		["sign"],
+	)
+	const spki = await crypto.subtle.exportKey("spki", publicKey)
+	const response = await call("pos_next.api.qz.issue_register_certificate", {
+		public_key: toBase64(spki),
+	})
+	const signer = { privateKey, certificate: response?.message || response }
+	await setSetting(SIGNER_SETTING_KEY, signer)
+	log.info("Created QZ signing key for this cash register")
+	return signer
+}
+
+function loadSigner() {
+	if (!_signerPromise) {
+		_signerPromise = getSetting(SIGNER_SETTING_KEY)
+			.then((stored) => stored || createSigner())
+			.catch((err) => {
+				_signerPromise = null
+				throw err
+			})
+	}
+	return _signerPromise
+}
 
 function setupSecurity() {
 	if (_securityInitialized) return
 	_securityInitialized = true
 
-	// Certificate callback — called once during WebSocket handshake.
-	// Fetches the public cert from the server and caches it.
-	qz.security.setCertificatePromise((resolve, reject) => {
-		if (_cachedCert) {
-			_certProvided = true
-			resolve(_cachedCert)
-			return
-		}
-
-		call("pos_next.api.qz.get_certificate")
-			.then((cert) => {
-				const pem = cert?.message || cert
-				if (pem) {
-					_cachedCert = pem
-					_certProvided = true
-				} else {
-					_certProvided = false
-					qzCertStatus.value = "untrusted"
-				}
-				resolve(pem)
-			})
+	qz.security.setCertificatePromise((resolve) => {
+		loadSigner()
+			.then((signer) => resolve(signer.certificate))
 			.catch((err) => {
-				log.warn("Could not fetch QZ certificate:", err?.message || err)
-				_certProvided = false
+				log.warn("No QZ signing key on this cash register:", err?.message || err)
 				qzCertStatus.value = "untrusted"
-				// Resolve empty so QZ falls back to unsigned (shows dialog)
 				resolve()
 			})
 	})
 
-	// Signature callback — called on every print/serial operation.
-	// Sends the message to the server for RSA-SHA512 signing.
 	qz.security.setSignatureAlgorithm("SHA512")
 	qz.security.setSignaturePromise((toSign) => {
-		return (resolve, reject) => {
-			call("pos_next.api.qz.sign_message", { message: toSign })
-				.then((sig) => {
-					const signature = sig?.message || sig
-					if (signature && _certProvided) {
-						qzCertStatus.value = "trusted"
-					}
-					resolve(signature)
+		return (resolve) => {
+			loadSigner()
+				.then((signer) =>
+					crypto.subtle.sign(SIGN_ALGORITHM, signer.privateKey, new TextEncoder().encode(toSign)),
+				)
+				.then((signature) => {
+					qzCertStatus.value = "trusted"
+					resolve(toBase64(signature))
 				})
 				.catch((err) => {
 					log.warn("Could not sign QZ message:", err?.message || err)
 					qzCertStatus.value = "untrusted"
-					// Resolve empty so QZ falls back to unsigned (shows dialog)
 					resolve()
 				})
 		}
