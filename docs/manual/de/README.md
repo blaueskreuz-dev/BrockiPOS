@@ -12,7 +12,7 @@ Die Bilder zeigen die Kasse auf Englisch. Auf Deutsch heissen die Knöpfe so, wi
 2. [Artikel](02_artikel.md)
 3. [Bon](03_bon.md)
 4. [Vergangene Bons](04_vergangene_bons.md)
-5. [Mehr Aktionen](05_mehr_aktionen.md)
+5. [Weitere Funktionen](05_mehr_aktionen.md)
 6. [Bezahlen](06_bezahlen.md)
 7. [Einstellungen](07_einstellungen.md)
 8. [Bon-Synchronisation](08_bon_synchronisation.md)

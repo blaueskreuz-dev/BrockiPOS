@@ -6,7 +6,7 @@
 		]"
 		:style="item.brocki_pos_button_color ? { backgroundColor: item.brocki_pos_button_color } : null"
 	>
-		<h3 class="text-sm sm:text-base font-semibold text-center leading-tight line-clamp-3 break-words">
+		<h3 class="text-lg sm:text-xl font-semibold text-center leading-tight line-clamp-3 break-words">
 			{{ item.item_name }}
 		</h3>
 	</div>

@@ -1,6 +1,27 @@
 <template>
 	<aside class="flex flex-col gap-2 p-2 bg-white border-s border-gray-200 overflow-y-auto">
-		<div class="grid grid-cols-2 content-start gap-2">
+		<div class="flex-1 min-h-0 mb-4 grid grid-cols-2 grid-rows-[1fr_1rem_1fr_1fr_1rem_1fr_1fr] gap-2">
+			<button
+				type="button"
+				:class="secondaryButtonClass"
+				@click="lockSession()"
+			>
+				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
+					{{ __("Lock") }}
+				</span>
+			</button>
+			<button
+				type="button"
+				:class="secondaryButtonClass"
+				@click="emit('show-more-actions')"
+			>
+				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
+					{{ __("More actions") }}
+				</span>
+			</button>
+
+			<div class="col-span-2" aria-hidden="true"></div>
+
 			<button
 				v-if="!discountPercentage"
 				type="button"
@@ -51,17 +72,8 @@
 				</span>
 			</button>
 
-			<div class="col-span-2 h-4" aria-hidden="true"></div>
+			<div class="col-span-2" aria-hidden="true"></div>
 
-			<button
-				type="button"
-				:class="buttonClass"
-				@click="emit('reprint-last')"
-			>
-				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Reprint Invoice") }}
-				</span>
-			</button>
 			<button
 				type="button"
 				:class="buttonClass"
@@ -82,29 +94,17 @@
 			</button>
 			<button
 				type="button"
-				:class="buttonClass"
-				@click="lockSession()"
-			>
-				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("Lock") }}
-				</span>
-			</button>
-
-			<div class="col-span-2 h-4" aria-hidden="true"></div>
-
-			<button
-				type="button"
 				:class="['col-span-2', buttonClass]"
-				@click="emit('show-more-actions')"
+				@click="emit('reprint-last')"
 			>
 				<span class="text-sm sm:text-base font-semibold text-center leading-tight">
-					{{ __("More actions") }}
+					{{ __("Reprint Invoice") }}
 				</span>
 			</button>
 		</div>
 		<div class="mt-auto shrink-0">
 			<!-- Totals Summary -->
-			<div class="flex flex-col gap-1 px-2.5 mb-2 text-xl text-gray-900">
+			<div class="h-[calc(6*1.15em+5*0.25rem)] flex flex-col justify-end gap-1 px-2.5 mb-2 text-xl text-gray-900">
 				<template v-if="!cartEmpty">
 					<div class="flex items-center justify-between">
 						<span>{{ __("Total Quantity") }}</span>
@@ -167,10 +167,13 @@
 	})
 
 	const buttonClass =
-		"h-[5.5rem] flex items-center justify-center p-2 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+		"flex items-center justify-center p-2 rounded-xl bg-primary hover:bg-primary-hover active:bg-primary-active disabled:bg-primary-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+
+	const secondaryButtonClass =
+		"flex items-center justify-center p-2 rounded-xl bg-gray-500 hover:brightness-90 active:brightness-75 shadow-md text-white touch-manipulation transition-[filter] duration-75 select-none"
 
 	const dangerButtonClass =
-		"h-[5.5rem] flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
+		"flex items-center justify-center p-2 rounded-xl bg-danger hover:bg-danger-hover active:bg-danger-active disabled:bg-danger-disabled disabled:shadow-none disabled:cursor-not-allowed shadow-md text-white touch-manipulation transition-colors duration-75 select-none"
 
 	const { formatQuantity } = useFormatters()
 

@@ -1,6 +1,6 @@
 # Bezahlen
 
-1. Tippe auf «Zur Kasse».
+1. Tippe auf «Bezahlen/Abschluss».
 
 <img src="../../screenshots/en/payment_dialog.png" alt="Zahlung" width="800">
 

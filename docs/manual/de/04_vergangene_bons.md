@@ -4,10 +4,10 @@
 
 ## Letzten Bon nachdrucken
 
-1. Tippe auf «Bon Nachdruck».
+1. Tippe auf «Nachdruck letzter Bon».
 2. Tippe auf «Drucken».
 
-Um einen älteren Bon nachzudrucken, benutze den [Bonverlauf](#bonverlauf).
+Um einen älteren Bon nachzudrucken, benutze den [Kassenverlauf](#kassenverlauf).
 
 ## Bon stornieren
 
@@ -20,12 +20,12 @@ Um einen älteren Bon nachzudrucken, benutze den [Bonverlauf](#bonverlauf).
 
 Nur Bons der aktuellen Schicht können storniert werden, und nur mit Internet. Offline erstellte Bons können storniert werden, sobald sie synchronisiert sind.
 
-## Bonverlauf
+## Kassenverlauf
 
-1. Tippe auf «Bonverlauf».
+1. Tippe auf «Kassenverlauf».
 2. Tippe die Bonnummer ein, oder tippe auf «Datum und Uhrzeit», gib Datum und Uhrzeit vom Bon ein und tippe auf «Anwenden».
 3. Tippe auf «Ansehen», um den Bon anzuschauen, oder auf «Drucken», um ihn nochmals zu drucken.
 
-<img src="../../screenshots/en/invoice_history.png" alt="Bonverlauf" width="800">
+<img src="../../screenshots/en/invoice_history.png" alt="Kassenverlauf" width="800">
 
-Um ältere Bons zu sehen, tippe auf «Mehr laden». Der Bonverlauf braucht Internet.
+Um ältere Bons zu sehen, tippe auf «Mehr laden». Der Kassenverlauf braucht Internet.
