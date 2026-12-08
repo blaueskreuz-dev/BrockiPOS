@@ -392,13 +392,13 @@
 								<!-- Total -->
 								<div class="bg-gray-50 ps-4 pe-12 py-4">
 									<div class="flex items-baseline justify-between gap-2">
-										<span class="text-xl font-semibold text-gray-900">{{ __('Total') }}</span>
-										<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(grandTotal) }}</span>
+										<span class="text-xl font-semibold text-gray-900">{{ isPartiallyPaid ? __('Remaining') : __('Total') }}</span>
+										<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(displayedTotal) }}</span>
 									</div>
 									<!-- EUR mode: rate used and the CHF total -->
 									<div v-if="isEurMode" class="flex items-baseline justify-between gap-2 text-sm text-gray-500">
 										<span>{{ formatRate(eurRate) }}</span>
-										<span class="tabular-nums">{{ formatCurrency(grandTotal) }}</span>
+										<span class="tabular-nums">{{ formatCurrency(displayedTotal) }}</span>
 									</div>
 								</div>
 
@@ -408,8 +408,6 @@
 									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(totalPaid) }}</span>
 								</div>
 
-								<!-- Remaining and change are not shown here: change is shown in its own
-								     dialog after "Complete Payment" (see POSSale.vue) -->
 								<!-- Write-off Applied -->
 								<div v-if="applyWriteOff && canWriteOff" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-gray-50">
 									<span class="text-xl font-semibold text-gray-600">{{ __('Write Off') }}</span>
@@ -1214,6 +1212,10 @@ const remainingAmount = computed(() => {
 	const remaining = roundCurrency(props.grandTotal) - totalPaid.value
 	return remaining > 0 ? roundCurrency(remaining) : 0
 })
+
+const isPartiallyPaid = computed(() => totalPaid.value > 0 && remainingAmount.value > 0)
+
+const displayedTotal = computed(() => (isPartiallyPaid.value ? remainingAmount.value : props.grandTotal))
 
 const changeAmount = computed(() => {
 	const change = totalPaid.value - roundCurrency(props.grandTotal)
