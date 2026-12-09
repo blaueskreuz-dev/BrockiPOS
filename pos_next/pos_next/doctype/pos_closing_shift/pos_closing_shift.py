@@ -250,12 +250,7 @@ class POSClosingShift(Document):
             if currency:
                 row["currencies"][currency] += flt(amount)
 
-        cash_mode_of_payment = (
-            frappe.db.get_value(
-                "POS Profile", self.pos_profile, "posa_cash_mode_of_payment"
-            )
-            or "Cash"
-        )
+        default_mode_of_payment = _get_default_mode_of_payment(self.pos_profile)
 
         for row in self.get("pos_transactions", []):
             invoice = row.get("sales_invoice") or row.get("pos_invoice")
@@ -290,7 +285,7 @@ class POSClosingShift(Document):
             change_amount = invoice_doc.get("change_amount") or 0
             if change_amount:
                 update_payment_breakdown(
-                    cash_mode_of_payment,
+                    default_mode_of_payment,
                     -get_base_value(
                         invoice_doc,
                         "change_amount",
@@ -409,31 +404,12 @@ def get_pos_invoices(pos_opening_shift, doctype=None):
     return data
 
 
-def _get_cash_mode_of_payment(pos_profile):
-    """Get the cash mode of payment for a POS profile.
-
-    Fallback chain: explicit profile setting > first profile mode of type
-    "Cash" > first profile mode. Never invent a mode the profile doesn't have,
-    otherwise change_amount ends up in a phantom "Cash" row.
-    """
-    cash_mode = frappe.get_value("POS Profile", pos_profile, "posa_cash_mode_of_payment")
-    if cash_mode:
-        return cash_mode
-
-    mop = frappe.qb.DocType("Mode of Payment")
-    ppm = frappe.qb.DocType("POS Payment Method")
-    rows = (
-        frappe.qb.from_(ppm)
-        .inner_join(mop).on(mop.name == ppm.mode_of_payment)
-        .select(ppm.mode_of_payment, mop.type)
-        .where((ppm.parent == pos_profile) & (ppm.parenttype == "POS Profile"))
-        .orderby(ppm.idx)
-    ).run(as_dict=True)
-
-    for row in rows:
-        if row.type == "Cash":
-            return row.mode_of_payment
-    return rows[0].mode_of_payment if rows else "Cash"
+def _get_default_mode_of_payment(pos_profile):
+    return frappe.db.get_value(
+        "POS Payment Method",
+        {"parent": pos_profile, "parenttype": "POS Profile", "default": 1},
+        "mode_of_payment",
+    )
 
 
 def _aggregate_payment(payments, mode_of_payment, amount, opening_amount=0):
@@ -462,7 +438,7 @@ def _aggregate_tax(taxes, account_head, rate, amount):
     }))
 
 
-def _process_invoice(invoice, invoice_field, company_currency, cash_mode, payments, taxes, summary):
+def _process_invoice(invoice, invoice_field, company_currency, default_mode, payments, taxes, summary):
     """Process a single invoice and update aggregates."""
     conversion_rate = invoice.get("conversion_rate")
     is_return = invoice.get("is_return", 0)
@@ -517,7 +493,7 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
     #
     # Cross-branch return safety net (Layer 3):
     # Return invoices may carry foreign payment modes from the original
-    # invoice's POS profile.  Remap unknown modes to the cash mode so the
+    # invoice's POS profile.  Remap unknown modes to the default mode so the
     # reconciliation table stays clean.
     known_modes = {pay.mode_of_payment for pay in payments}
 
@@ -527,18 +503,18 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
         mode = p.mode_of_payment
 
         if is_return and mode not in known_modes:
-            mode = cash_mode
+            mode = default_mode
 
         _aggregate_payment(payments, mode, amount)
 
-    # Subtract change_amount once from the cash mode.  change_amount is an
+    # Subtract change_amount once from the default mode.  change_amount is an
     # invoice-level field — the customer overpaid and received change back,
     # so the drawer's net gain is (sum of cash rows − change).  Handling it
     # outside the loop avoids double-subtraction when multiple payment rows
-    # share the same cash mode.
+    # share the same mode.
     base_change = get_base_value(invoice, "change_amount", "base_change_amount", conversion_rate)
     if base_change:
-        _aggregate_payment(payments, cash_mode, -base_change)
+        _aggregate_payment(payments, default_mode, -base_change)
 
     return transaction
 
@@ -593,7 +569,7 @@ def calculate_totals(closing_shift, opening_shift):
     invoice_field = "sales_invoice"
 
     company_currency = frappe.get_cached_value("Company", closing_shift.company, "default_currency")
-    cash_mode = _get_cash_mode_of_payment(opening_shift.get("pos_profile"))
+    default_mode = _get_default_mode_of_payment(opening_shift.get("pos_profile"))
 
     # Initialize collections
     payments = []
@@ -619,7 +595,7 @@ def calculate_totals(closing_shift, opening_shift):
     # Process invoices
     invoices = get_pos_invoices(opening_shift.get("name"), doctype)
     for invoice in invoices:
-        txn = _process_invoice(invoice, invoice_field, company_currency, cash_mode, payments, taxes, summary)
+        txn = _process_invoice(invoice, invoice_field, company_currency, default_mode, payments, taxes, summary)
         pos_transactions.append(txn)
 
     # Update closing shift with totals

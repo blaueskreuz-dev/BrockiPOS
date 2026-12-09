@@ -24,7 +24,7 @@ When the POS starts without an open shift, it asks to open one. Things the cash 
 
 ## Closing at midnight
 
-There is no button to close a shift. Every night at midnight, all shifts that are still open from an earlier day are closed with the expected amounts. Nothing is counted at this point. If closing one shift fails, it is written to the Error Log and the other shifts are still closed. The closing shift also stores how often the cash drawer was opened manually during the shift, counted from the cash drawer log.
+There is no button to close a shift. Every night at midnight, all shifts that are still open from an earlier day are closed with the expected amounts. Nothing is counted at this point. If closing one shift fails, it is written to the Error Log and the other shifts are still closed. The closing shift also stores how often the cash drawer was opened manually during the shift, counted from the cash drawer log. Change given back is subtracted from the expected amount of the POS Profile's default payment method, which is the franc cash, because change is always given in francs.
 
 An offline cash register can send invoices and cash drawer log entries after its shift was already closed. Those still belong to their original shift, and the expected amounts and the number of manual drawer opens of the closed shift are recalculated. Cash that was already counted stays as it is, even though this should NOT happen if the counting rules set are applied correctly (do not count when a cash register is offline until everything is synced).
 

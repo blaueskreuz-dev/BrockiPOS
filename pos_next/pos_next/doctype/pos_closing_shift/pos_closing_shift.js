@@ -161,14 +161,12 @@ function add_to_pos_transaction(d, frm, base_grand_total) {
 }
 
 function add_to_payments(d, frm, conversion_rate) {
-	let cash_mode_of_payment = get_value(
+	const default_mode_of_payment = get_value(
+		"POS Payment Method",
+		{ parent: frm.doc.pos_profile, parenttype: "POS Profile", default: 1 },
+		"mode_of_payment",
 		"POS Profile",
-		frm.doc.pos_profile,
-		"posa_cash_mode_of_payment",
 	);
-	if (!cash_mode_of_payment) {
-		cash_mode_of_payment = "Cash";
-	}
 
 	// Cross-branch return safety net: collect known modes from opening balance
 	// so we can remap foreign payment modes on return invoices.
@@ -180,20 +178,20 @@ function add_to_payments(d, frm, conversion_rate) {
 	d.payments.forEach((p) => {
 		let mode = p.mode_of_payment;
 
-		// Remap foreign modes on return invoices to the profile's cash mode.
+		// Remap foreign modes on return invoices to the profile's default mode.
 		if (d.is_return && !known_modes.has(mode)) {
-			mode = cash_mode_of_payment;
+			mode = default_mode_of_payment;
 		}
 
 		aggregate_payment(frm, mode, get_base_value(p, "amount", "base_amount", conversion_rate));
 	});
 
-	// Subtract change_amount once from the cash mode.  change_amount is an
+	// Subtract change_amount once from the default mode.  change_amount is an
 	// invoice-level field — handling it outside the loop avoids double-subtraction
-	// when multiple payment rows share the same cash mode.
+	// when multiple payment rows share the same mode.
 	const base_change = get_base_value(d, "change_amount", "base_change_amount", conversion_rate);
 	if (base_change) {
-		aggregate_payment(frm, cash_mode_of_payment, -base_change);
+		aggregate_payment(frm, default_mode_of_payment, -base_change);
 	}
 }
 
@@ -256,14 +254,15 @@ function set_html_data(frm) {
 	});
 }
 
-const get_value = (doctype, name, field) => {
+const get_value = (doctype, filters, field, parent) => {
 	let value;
 	frappe.call({
 		method: "frappe.client.get_value",
 		args: {
 			doctype: doctype,
-			filters: { name: name },
+			filters: filters,
 			fieldname: field,
+			parent: parent,
 		},
 		async: false,
 		callback: function (r) {
