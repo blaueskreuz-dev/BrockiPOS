@@ -29,6 +29,10 @@ Reprinted receipts show "Bon-Nachdruck" at the top.
 - Reprint last invoice: in the action panel reprints the last sale of this cash register after a confirmation. If the last sale was made offline or the page was reloaded, the newest invoice of the POS Profile is loaded from the server. While offline, only the last offline sale can be reprinted.
 - Every invoice can be reprinted from the invoice history. The invoice history itself only works when the cash register is online though.
 
+## Cancellations
+
+When an invoice is cancelled, its receipt is printed again with "Bon-Storno" at the top, so there is a paper record of the cancellation. Cancelling only works online, so this receipt is always built from the server invoice.
+
 ## Silent printing
 
 Without signing, QZ Tray asks for permission on every print job and cash drawer opening. Each cash register therefore signs its jobs with its own key, so this also works offline. QZ Tray trusts that key because the server vouched for it once with a certificate.

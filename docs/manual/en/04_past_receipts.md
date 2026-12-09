@@ -15,6 +15,7 @@ To reprint an older receipt, use the [Invoice history](#invoice-history).
 2. Type the receipt number from the printed receipt.
 3. Tap "Cancel Invoice" next to the right receipt.
 4. Tap "Cancel Invoice" to confirm
+5. The receipt prints again with "Bon-Storno" at the top.
 
 <img src="../../screenshots/en/cancel_invoice.png" alt="Cancel Invoice" width="600">
 

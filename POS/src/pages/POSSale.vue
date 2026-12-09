@@ -204,7 +204,7 @@
 
 			<CancelInvoiceDialog v-model="uiStore.showCancelInvoiceDialog" :is-offline="offlineStore.isOffline"
 				:pos-opening-shift="shiftStore.currentShift?.name"
-				:currency="shiftStore.profileCurrency" />
+				:currency="shiftStore.profileCurrency" @cancelled="handlePrintCancelledInvoice" />
 
 			<!-- Offline Invoices Dialog -->
 			<OfflineInvoicesDialog v-model="uiStore.showOfflineInvoicesDialog" :is-offline="offlineStore.isOffline"
@@ -1285,8 +1285,12 @@ function handleReprintInvoice(invoiceData) {
 	return handlePrintInvoice(invoiceData, { reprint: true });
 }
 
+function handlePrintCancelledInvoice(invoiceData) {
+	return printServerInvoice(invoiceData, { cancelled: true });
+}
+
 // Print a submitted invoice: load it from the server and render the receipt locally
-async function printServerInvoice(invoiceData, { reprint = false } = {}) {
+async function printServerInvoice(invoiceData, { reprint = false, cancelled = false } = {}) {
 	try {
 		const invoice = await call("pos_next.api.invoices.get_invoice", {
 			invoice_name: invoiceData.name,
@@ -1297,6 +1301,7 @@ async function printServerInvoice(invoiceData, { reprint = false } = {}) {
 			logo: shiftStore.receiptLogo,
 		});
 		context.reprint = reprint;
+		context.cancelled = cancelled;
 		await printReceipt(context, { silent: posSettingsStore.silentPrint });
 	} catch (error) {
 		log.error("Error printing invoice:", error);

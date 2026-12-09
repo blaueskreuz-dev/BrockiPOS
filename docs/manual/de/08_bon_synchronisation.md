@@ -10,4 +10,4 @@ Schau auf das Symbol oben rechts, neben dem Menüknopf:
 
 <img src="../../screenshots/en/offline.png" alt="Offline" width="400">
 
-Ohne Internet kannst du «Kassenverlauf», «Bon stornieren» und «Schichtstatistik» nicht benutzen.
+Ohne Internet kannst du "Kassenverlauf", "Bon stornieren" und "Schichtstatistik" nicht benutzen.

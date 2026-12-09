@@ -23,7 +23,7 @@
 		text-align: right;
 	}
 
-	.brocki-receipt .reprint {
+	.brocki-receipt .banner {
 		font-size: 19px;
 		font-weight: bold;
 		letter-spacing: 1px;
@@ -175,8 +175,10 @@
 </style>
 
 <div class="brocki-receipt">
-	{%- if reprint %}
-	<div class="reprint">Bon-Nachdruck</div>
+	{%- if cancelled %}
+	<div class="banner">Bon-Storno</div>
+	{%- elif reprint %}
+	<div class="banner">Bon-Nachdruck</div>
 	{%- endif %}
 	{%- if logo %}
 	<div class="center logo"><img src="{{ logo }}" alt="Blaues Kreuz"></div>

@@ -19,6 +19,6 @@ POSNext only allows returns against an original invoice. Brockis sell single sec
 1. Type the invoice number (or part of it) on the keypad. Only invoices of the current shift are found.
 2. Select the invoice and confirm.
 
-The invoice is cancelled in ERPNext, which reverses everything. The sale no longer appears in the shift. Cancelling needs a connection to the server. Cashiers don't need any extra rights for it.
+The invoice is cancelled in ERPNext, which reverses everything. The sale no longer appears in the shift. Its receipt is then printed with "Bon-Storno" at the top. Cancelling needs a connection to the server. Cashiers don't need any extra rights for it.
 
 Offline invoices that have not been sent to the server yet can't be changed or deleted. They have to sync first and can then be cancelled. (TODO: Add option to cancel invoices there)
