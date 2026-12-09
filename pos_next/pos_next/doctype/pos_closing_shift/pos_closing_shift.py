@@ -65,6 +65,7 @@ class POSClosingShift(Document):
                 _("Selected POS Opening Shift should be open."),
                 title=_("Invalid Opening Entry"),
             )
+        self.manual_drawer_opens = count_manual_drawer_opens(self.pos_opening_shift)
         self.update_payment_reconciliation()
 
     def update_payment_reconciliation(self):
@@ -569,7 +570,6 @@ def make_closing_shift_from_opening(opening_shift):
     })
 
     summary, pos_transactions = calculate_totals(closing_shift, opening_shift)
-    closing_shift.manual_drawer_opens = count_manual_drawer_opens(opening_shift.get("name"))
 
     # Build response with display-only fields
     result = closing_shift.as_dict()
