@@ -162,12 +162,6 @@
 		font-size: 16px;
 	}
 
-	.brocki-receipt .signature {
-		margin-top: 40px;
-		border-top: 1px solid #000;
-		padding-top: 2px;
-	}
-
 	.brocki-receipt .footer {
 		text-align: center;
 		margin-top: 6px;
@@ -222,21 +216,7 @@
 		{%- endif %}
 	</table>
 
-	{%- if is_expense %}
-	<div class="title">Spesenausgabe</div>
-
-	<div class="line-dashed"></div>
-	<table>
-		<tr class="bold big">
-			<td>Ausbezahlt in CHF</td>
-			<td class="right">{{ (0 - grand_total) | money }}</td>
-		</tr>
-	</table>
-	<div class="line-double"></div>
-
-	<div class="signature">Unterschrift</div>
-	{%- else %}
-	<div class="title">{% if is_return %}Ihre Retoure:{% else %}Ihr Einkauf:{% endif %}</div>
+	<div class="title">{% if is_expense %}Spesenausgabe{% elif is_return %}Ihre Retoure:{% else %}Ihr Einkauf:{% endif %}</div>
 
 	<table class="items">
 		<tr>
@@ -349,5 +329,4 @@
 		<div class="footer-line">Herzlichen Dank für Ihren Besuch.</div>
 		<div class="footer-line bold">KEIN UMTAUSCH - KEINE GARANTIE</div>
 	</div>
-	{%- endif %}
 </div>
