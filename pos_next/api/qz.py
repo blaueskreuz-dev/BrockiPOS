@@ -48,11 +48,14 @@ def _read(path, mode="r"):
 		return f.read()
 
 
-def _build_certificate(common_name, public_key, signing_key, issuer=None):
-	subject = x509.Name([
+def _subject(common_name):
+	return x509.Name([
 		x509.NameAttribute(NameOID.COMMON_NAME, common_name),
 		x509.NameAttribute(NameOID.ORGANIZATION_NAME, frappe.db.get_default("company") or "POS Next"),
 	])
+
+
+def _build_certificate(subject, public_key, signing_key, issuer=None):
 	now = datetime.now(timezone.utc)
 	builder = (
 		x509.CertificateBuilder()
@@ -99,7 +102,7 @@ def issue_register_certificate(public_key):
 	server_cert = x509.load_pem_x509_certificate(_read(_cert_path(), "rb"))
 	register_key = serialization.load_der_public_key(base64.b64decode(public_key))
 	cert = _build_certificate(
-		f"BrockiPOS {frappe.session.user}", register_key, server_key, issuer=server_cert.subject
+		_subject(f"BrockiPOS {frappe.session.user}"), register_key, server_key, issuer=server_cert.subject
 	)
 	return cert.public_bytes(serialization.Encoding.PEM).decode("utf-8")
 
@@ -136,7 +139,7 @@ def setup_qz_certificate():
 		))
 	os.chmod(key_path, 0o600)
 
-	cert = _build_certificate("POS Next QZ Tray Signing", key.public_key(), key)
+	cert = _build_certificate(_subject("POS Next QZ Tray Signing"), key.public_key(), key)
 	with open(cert_path, "wb") as f:
 		f.write(cert.public_bytes(serialization.Encoding.PEM))
 
