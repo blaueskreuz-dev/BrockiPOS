@@ -405,7 +405,7 @@
 								<!-- Paid -->
 								<div class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-white">
 									<span class="text-xl font-semibold text-gray-600">{{ __('Paid') }}</span>
-									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatDisplay(totalPaid) }}</span>
+									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ totalPaidDisplay }}</span>
 								</div>
 
 								<!-- Write-off Applied -->
@@ -669,6 +669,7 @@ import {
 	getCurrencySymbol,
 	isCurrencyAmount,
 	roundCurrency,
+	roundToSmallestFraction,
 	getSmallestCurrencyFraction,
 } from "@/utils/currency"
 import { offlineWorker } from "@/utils/offline/workerClient"
@@ -1163,7 +1164,7 @@ function eurToChf(eur) {
 	if (remainingAmount.value > 0 && Math.abs(eur - chfToEur(remainingAmount.value)) < 0.005) {
 		return remainingAmount.value
 	}
-	return roundCurrency(eur * eurRate.value)
+	return roundToSmallestFraction(eur * eurRate.value)
 }
 
 const EUR_SMALLEST_NOTE = 5
@@ -1198,6 +1199,15 @@ const totalPaid = computed(() => {
 		0,
 	)
 	return roundCurrency(sum)
+})
+
+const totalPaidDisplay = computed(() => {
+	if (!isEurMode.value) return formatCurrency(totalPaid.value)
+	const eur = paymentEntries.value.reduce(
+		(sum, entry) => sum + (entry.foreign_amount ?? chfToEur(entry.amount || 0)),
+		0,
+	)
+	return formatCurrencyUtil(roundCurrency(eur), "EUR")
 })
 
 // Calculate the actual discount amount based on type (percentage or fixed amount)

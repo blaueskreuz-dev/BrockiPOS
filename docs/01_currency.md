@@ -29,6 +29,7 @@ Rules in the payment dialog:
 
 - Only euro notes can be entered, so 5 € and up in steps of 5 €. Brockis don't want coins of other currencies in the cash drawer.
 - Change is always given in francs, even when paying with euros.
+- The franc value of a euro payment is rounded to 0.05, so the change doesn't need another rounding difference. The payment row shows both amounts, so the rounding difference is visible. It is applied to the payment and not to the change, because ERPNext books the change as paid minus total. The cash drawer then matches the booked invoice.
 - Paying exactly the euro amount shown as remaining settles the invoice exactly. There are no 0.01 CHF leftovers from the conversion.
 
 ## Prefill amounts in payment dialog
