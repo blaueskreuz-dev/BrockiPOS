@@ -20,6 +20,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 	const profileWarehouse = computed(() => currentProfile.value?.warehouse)
 	const profileCompany = computed(() => currentProfile.value?.company)
 	const profileCustomer = computed(() => currentProfile.value?.customer)
+	const profileExpenseItem = computed(() => currentProfile.value?.brocki_expense_item)
 	const profileAddress = computed(() => shiftState.value.company_address)
 	const companyTaxId = computed(() => currentCompany.value?.tax_id)
 	const receiptLogo = computed(() => shiftState.value.receipt_logo)
@@ -112,6 +113,7 @@ export const usePOSShiftStore = defineStore("posShift", () => {
 		profileWarehouse,
 		profileCompany,
 		profileCustomer,
+		profileExpenseItem,
 		profileAddress,
 		companyTaxId,
 		receiptLogo,

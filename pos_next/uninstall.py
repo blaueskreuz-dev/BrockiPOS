@@ -58,6 +58,8 @@ def remove_custom_fields():
 			"Item-brocki_pos_allow_returns",
 			"Item-custom_receipt_label",
 			"POS Payment Method-prefill_checkout_amount",
+			"POS Profile-brocki_expense_item",
+			"Sales Invoice-brocki_is_expense",
 			# Note: Item-custom_company is shared with Nexus app
 			# Only remove if Nexus is not installed
 		]
@@ -152,6 +154,8 @@ def get_custom_fields_for_cleanup():
 		"Item-brocki_pos_allow_returns",
 		"Item-custom_receipt_label",
 		"POS Payment Method-prefill_checkout_amount",
+		"POS Profile-brocki_expense_item",
+		"Sales Invoice-brocki_is_expense",
 	])
 
 	# Conditional removal (shared with other apps)

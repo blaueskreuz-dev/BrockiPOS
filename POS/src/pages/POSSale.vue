@@ -190,6 +190,8 @@
 			<ReturnDialog v-model="uiStore.showReturnDialog" :currency="shiftStore.profileCurrency"
 				@completed="handleReturnCompleted" />
 
+			<ExpensePayoutDialog v-model="showExpensePayout" @completed="handleReturnCompleted" />
+
 			<!-- Cart Discount Dialog -->
 			<CartDiscountDialog v-model="uiStore.showCartDiscountDialog"
 				:current-percentage="cartStore.cartDiscountPercentage" @apply="cartStore.setCartDiscountPercentage" />
@@ -248,7 +250,8 @@
 			</Dialog>
 
 			<MoreActionsDialog v-model="showMoreActions" :show-shift-stats="canAccessShiftActions"
-				@show-shift-stats="openShiftStatsDialog" />
+				:show-expense-payout="canAccessShiftActions && !!shiftStore.profileExpenseItem"
+				@show-shift-stats="openShiftStatsDialog" @expense-payout="showExpensePayout = true" />
 
 			<!-- Reprint Last Invoice Confirmation Dialog -->
 			<Dialog disable-outside-click-to-close v-model="showReprintConfirm" :options="{ size: 'md' }">
@@ -415,6 +418,7 @@ import DraftInvoicesDialog from "@/components/sale/DraftInvoicesDialog.vue";
 import InvoiceCart from "@/components/sale/InvoiceCart.vue";
 import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
+import ExpensePayoutDialog from "@/components/sale/ExpensePayoutDialog.vue";
 import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
@@ -1090,9 +1094,9 @@ async function handleLoadDraft(draft) {
 	}
 }
 
-function handleReturnCompleted({ name, total, items, payments }) {
+function handleReturnCompleted({ name, total, items, payments, isExpense }) {
 	if (name.startsWith("OFFLINE-")) {
-		lastOfflineReceipt.value = buildShiftReceipt({ items, payments, grandTotal: total, isReturn: true });
+		lastOfflineReceipt.value = buildShiftReceipt({ items, payments, grandTotal: total, isReturn: true, isExpense });
 	}
 	uiStore.showSuccess(name, total, total, 0, { isReturn: true });
 	handlePrintInvoice({ name }).catch((err) => log.error("Error printing return receipt:", err));
@@ -1316,6 +1320,7 @@ async function printServerInvoice(invoiceData, { reprint = false, cancelled = fa
  */
 const showReprintConfirm = ref(false);
 const showMoreActions = ref(false);
+const showExpensePayout = ref(false);
 
 function confirmReprintLastInvoice() {
 	showReprintConfirm.value = false;

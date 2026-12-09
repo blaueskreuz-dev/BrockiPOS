@@ -89,20 +89,16 @@
 import ItemButton from "@/components/sale/ItemButton.vue"
 import PriceKeypadDialog from "@/components/sale/PriceKeypadDialog.vue"
 import { useResponsivePayment } from "@/composables/useResponsivePayment"
+import { useReturnInvoice } from "@/composables/useReturnInvoice"
 import { useToast } from "@/composables/useToast"
-import { usePOSCartStore } from "@/stores/posCart"
-import { usePOSShiftStore } from "@/stores/posShift"
-import { usePOSSyncStore } from "@/stores/posSync"
 import { useItemSearchStore } from "@/stores/itemSearch"
 import {
 	DEFAULT_CURRENCY,
 	formatCurrency as formatCurrencyUtil,
 	roundCurrency,
 } from "@/utils/currency"
-import { offlineWorker } from "@/utils/offline/workerClient"
 import { generateUUID } from "@/utils/offline/uuid"
-import { openCashDrawer } from "@/utils/qzTray"
-import { Dialog, FeatherIcon, call } from "frappe-ui"
+import { Dialog, FeatherIcon } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 
 const props = defineProps({
@@ -122,9 +118,7 @@ const show = computed({
 
 const { showError, showSuccess } = useToast()
 const { dynamicDialogSize } = useResponsivePayment()
-const cartStore = usePOSCartStore()
-const shiftStore = usePOSShiftStore()
-const offlineStore = usePOSSyncStore()
+const { submitReturnInvoice } = useReturnInvoice()
 const itemStore = useItemSearchStore()
 
 const returnableItems = computed(() =>
@@ -168,63 +162,16 @@ function removeLine(rowId) {
 	lines.value = lines.value.filter((line) => line.row_id !== rowId)
 }
 
-// Every return is refunded with the profile's default payment method
-async function getRefundModeOfPayment() {
-	const methods = await offlineWorker.getCachedPaymentMethods(
-		shiftStore.profileName,
-	)
-	return methods.find((method) => method.default)?.mode_of_payment
-}
-
 async function complete() {
 	if (submitting.value || lines.value.length === 0) return
 
-	const customer = shiftStore.profileCustomer
-	const refundMode = await getRefundModeOfPayment()
-	if (!customer) {
-		showError(__("The POS Profile has no default customer"))
-		return
-	}
-	if (!refundMode) {
-		showError(__("The POS Profile has no default payment method"))
-		return
-	}
-
 	submitting.value = true
-	const refund = total.value
-	const payments = [{ mode_of_payment: refundMode, amount: -refund }]
-	const invoice = {
-		doctype: "Sales Invoice",
-		pos_profile: shiftStore.profileName,
-		posa_pos_opening_shift: shiftStore.currentShift?.name,
-		customer,
-		is_pos: 1,
-		is_return: 1,
-		update_stock: 1,
-		items: cartStore.formatItemsForSubmission(lines.value),
-		payments,
-	}
-
 	try {
-		let name
-		if (offlineStore.isOffline) {
-			await offlineStore.saveInvoiceOffline({
-				...invoice,
-				grand_total: -refund,
-			})
-			name = `OFFLINE-${Date.now()}`
+		const result = await submitReturnInvoice(lines.value)
+		if (result.offline) {
 			showSuccess(__("Return saved offline. Will sync when online"))
-		} else {
-			const result = await call("pos_next.api.invoices.submit_invoice", {
-				data: JSON.stringify({ invoice, data: {} }),
-			})
-			name = result?.name
 		}
-
-		openCashDrawer().catch((err) =>
-			showError(err?.message || __("Failed to open cash register")),
-		)
-		emit("completed", { name, total: -refund, items: lines.value, payments })
+		emit("completed", result)
 		show.value = false
 	} catch (error) {
 		showError(

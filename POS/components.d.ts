@@ -15,6 +15,7 @@ declare module 'vue' {
     CartDiscountDialog: typeof import('./src/components/sale/CartDiscountDialog.vue')['default']
     DraftInvoicesDialog: typeof import('./src/components/sale/DraftInvoicesDialog.vue')['default']
     EditItemDialog: typeof import('./src/components/sale/EditItemDialog.vue')['default']
+    ExpensePayoutDialog: typeof import('./src/components/sale/ExpensePayoutDialog.vue')['default']
     InstallAppBadge: typeof import('./src/components/common/InstallAppBadge.vue')['default']
     InvoiceCart: typeof import('./src/components/sale/InvoiceCart.vue')['default']
     InvoiceDateTimeDialog: typeof import('./src/components/sale/InvoiceDateTimeDialog.vue')['default']

@@ -5,7 +5,7 @@
 			<div class="bg-white dark:bg-gray-900 p-5 select-none">
 				<div class="flex items-start justify-between mb-4">
 					<h3 class="min-w-0 text-xl font-semibold text-gray-900 dark:text-gray-100 truncate">
-						{{ item?.item_name }}
+						{{ title || item?.item_name }}
 					</h3>
 					<button
 						class="-me-2 -mt-1 p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 touch-manipulation"
@@ -38,7 +38,7 @@
 							@click="confirm"
 						>
 							<FeatherIcon name="check" class="w-7 h-7" />
-							{{ __('Add', null, 'keypad') }}
+							{{ confirmLabel || __('Add', null, 'keypad') }}
 						</button>
 					</template>
 				</NumericKeypad>
@@ -56,6 +56,8 @@ import { computed, ref, watch } from "vue"
 const props = defineProps({
 	modelValue: Boolean,
 	item: Object,
+	title: String,
+	confirmLabel: String,
 })
 
 const emit = defineEmits(["update:modelValue", "confirm"])

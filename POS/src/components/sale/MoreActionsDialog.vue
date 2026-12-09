@@ -23,6 +23,9 @@
 						<button type="button" :class="buttonClass" @click="handleOpenCashDrawer">
 							<span :class="labelClass">{{ __("Open cash register") }}</span>
 						</button>
+						<button v-if="showExpensePayout" type="button" :class="buttonClass" @click="handleExpensePayout">
+							<span :class="labelClass">{{ __("Expense Payout") }}</span>
+						</button>
 					</div>
 
 					<!-- Shift -->
@@ -47,9 +50,10 @@ import { Dialog, FeatherIcon } from "frappe-ui"
 defineProps({
 	modelValue: Boolean,
 	showShiftStats: Boolean,
+	showExpensePayout: Boolean,
 })
 
-const emit = defineEmits(["update:modelValue", "show-shift-stats"])
+const emit = defineEmits(["update:modelValue", "show-shift-stats", "expense-payout"])
 
 const { showError } = useToast()
 const shiftStore = usePOSShiftStore()
@@ -75,6 +79,11 @@ async function handleOpenCashDrawer() {
 	} catch (err) {
 		showError(err?.message || __("Failed to open cash register"))
 	}
+}
+
+function handleExpensePayout() {
+	close()
+	emit("expense-payout")
 }
 
 function handleShowShiftStats() {

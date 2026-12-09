@@ -46,6 +46,7 @@ function receiptName({ item_code, item_name }) {
  * @param {string} params.cashier
  * @param {string} [params.invoiceName] - left empty for offline sales for now
  * @param {boolean} [params.isReturn]
+ * @param {boolean} [params.isExpense]
  * @param {Date} [params.date]
  */
 export function buildReceiptContext({
@@ -62,6 +63,7 @@ export function buildReceiptContext({
 	cashier,
 	invoiceName = null,
 	isReturn = false,
+	isExpense = false,
 	date = new Date(),
 }) {
 	const lines = items.map((item) => {
@@ -96,6 +98,7 @@ export function buildReceiptContext({
 		logo,
 		invoiceName,
 		isReturn,
+		isExpense,
 		posting: formatPosting({
 			year: date.getFullYear(),
 			month: date.getMonth() + 1,
@@ -151,6 +154,7 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		logo,
 		invoiceName: invoice.name,
 		isReturn: Boolean(invoice.is_return),
+		isExpense: Boolean(invoice.brocki_is_expense),
 		posting: formatServerPosting(invoice.posting_date, invoice.posting_time),
 		grandTotal: invoice.rounded_total || invoice.grand_total,
 		roundingAdjustment: invoice.rounded_total ? invoice.rounding_adjustment || 0 : 0,
@@ -188,6 +192,7 @@ function assembleContext(lines, meta) {
 		logo: meta.logo,
 		invoice_name: meta.invoiceName,
 		is_return: meta.isReturn,
+		is_expense: meta.isExpense,
 		posting_date: meta.posting.date,
 		posting_time: meta.posting.time,
 		items: lines,
