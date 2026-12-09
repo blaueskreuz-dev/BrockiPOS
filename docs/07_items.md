@@ -16,6 +16,7 @@ These custom fields on Item control the POS:
 | POS Ordering Key | Position of the button. Lower numbers come first, 0 or empty goes last. Same numbers are sorted by name. |
 | Allow Returns | Item can be selected in the return dialog. |
 | No Cart Discount | Item never gets a discount, neither from the cart discount nor as a line discount. |
+| Receipt Label | Name of the item on the receipt. Without a label the item name is printed. |
 
 ## Cart
 

@@ -17,6 +17,7 @@ ITEM_RESULT_FIELDS = [
 	"brocki_pos_button_color",
 	"brocki_pos_ordering_key",
 	"brocki_pos_allow_returns",
+	"custom_receipt_label",
 	"disabled",
 ]
 

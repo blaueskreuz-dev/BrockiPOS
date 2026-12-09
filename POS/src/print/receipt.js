@@ -8,6 +8,7 @@ import { printHTML as qzPrintHTML } from "@/utils/qzTray"
 import receiptTemplate from "./brocki_receipt.njk?raw"
 import logoSvg from "@/assets/blaues-kreuz-logo.svg?raw"
 import { computeVatRows, customerVatRate } from "@/utils/vat"
+import { useItemSearchStore } from "@/stores/itemSearch"
 
 const log = logger.create("Receipt")
 const DEFAULT_LOGO = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
@@ -22,6 +23,11 @@ const compiledReceipt = nunjucks.compile(receiptTemplate, env)
 
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100
 const pad = (n) => String(n).padStart(2, "0")
+
+function receiptName({ item_code, item_name }) {
+	const storeItem = useItemSearchStore().allItems.find((i) => i.item_code === item_code)
+	return storeItem?.custom_receipt_label || item_name || item_code
+}
 
 /**
  * Build the template context from the cart before it is cleared.
@@ -68,7 +74,7 @@ export function buildReceiptContext({
 		const discount = round2(gross - finalGross)
 
 		return {
-			name: item.item_name || item.item_code,
+			name: receiptName(item),
 			qty,
 			unit_price: unitPrice,
 			gross,
@@ -124,7 +130,7 @@ export function buildReceiptContextFromInvoice(invoice, { address = null, taxId 
 		const discount = round2(gross - item.amount)
 
 		return {
-			name: item.item_name || item.item_code,
+			name: receiptName(item),
 			qty: item.qty,
 			unit_price: unitPrice,
 			gross,
