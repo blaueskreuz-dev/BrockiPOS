@@ -10,6 +10,7 @@ The cash drawer is opened in a few different ways. To prevent fraud, every manua
 |---|---|
 | Payment completed with at least one cash payment | No, the invoice is the record |
 | Return completed | No, the return invoice is the record |
+| Expense payout completed | No, the expense payout invoice is the record |
 | "Open cash register" in the "More actions" dialog | Yes, in the Cash Drawer Log |
 
 If the drawer can't be opened (QZ Tray not running, no printer selected), an error message is shown. The sale itself is not affected.

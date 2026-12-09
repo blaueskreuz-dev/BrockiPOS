@@ -12,6 +12,18 @@ POSNext only allows returns against an original invoice. Brockis sell single sec
 - Returns also work offline and are sent to the server later, like sales.
 - The return belongs to the current shift and reduces its revenue.
 
+## Expense payouts
+
+Expense payouts are used for small expenses of the Brocki (Spesen), for example when someone bought something for the shop. It is booked as a return invoice, so it works offline and lowers the expected amount of the default payment method and the revenue like a return.
+
+1. "Expense Payout" opens the amount keypad.
+2. "Pay out" creates the return invoice with one line of the POS Profile's "Expense Item", opens the cash drawer and prints the receipt.
+
+- ERPNext needs an item on every invoice. The Expense Item decides the booking, its income account and its Item Group's tax template. It should be a non-stock item in its own Item Group that is not one of the POS Profile's item groups, so it never shows up as a button.
+- Without an Expense Item on the POS Profile the button is hidden.
+- The invoice is marked as an expense payout, so its receipt and reprints show "Spesenausgabe" instead of "Ihre Retoure:".
+- Like returns, it is paid out with the default payment method.
+
 ## Cancelling an invoice
 
 "Cancel Invoice" in the action panel cancels a sale that was booked by mistake.

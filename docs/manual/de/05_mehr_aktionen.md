@@ -9,6 +9,14 @@
 
 Wenn die Schublade nicht aufgeht, prüfe, ob der Drucker eingeschaltet ist, und lies [Einstellungen](07_einstellungen.md#wenn-der-druck-nicht-funktioniert).
 
+## Spesen auszahlen
+
+1. Tippe auf "Weitere Funktionen".
+2. Tippe auf "Spesenausgabe".
+3. Tippe den Betrag ein.
+4. Tippe auf "Auszahlen".
+5. Nimm das Geld aus der Schublade.
+
 ## Schichtstatistik
 
 1. Tippe auf "Weitere Funktionen".

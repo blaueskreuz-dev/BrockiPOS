@@ -9,6 +9,14 @@
 
 If the drawer doesn't open, check that the printer is switched on and see [Settings](07_settings.md#when-printing-doesnt-work).
 
+## Paying out expenses
+
+1. Tap "More actions".
+2. Tap "Expense Payout".
+3. Type the amount.
+4. Tap "Pay out".
+5. Take the money from the drawer.
+
 ## Shift statistics
 
 1. Tap "More actions".

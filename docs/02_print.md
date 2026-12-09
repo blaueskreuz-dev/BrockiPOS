@@ -22,6 +22,8 @@ Logo, address and VAT number are loaded together with the shift and kept on the 
 
 Returns print "Ihre Retoure:" instead of "Ihr Einkauf:" and the refunded amount instead of the payments.
 
+Expense payouts print like returns, with "Spesenausgabe" as the title.
+
 ## Reprints
 
 Reprinted receipts show "Bon-Nachdruck" at the top.
@@ -59,7 +61,7 @@ sequenceDiagram
     Q->>Q: Check the signature with the cash register certificate
 ```
 
-A System Manager generates the server certificate once in the POS settings and downloads it, the script installs it on each cash register. The cash register key is created automatically. The browser keeps its private key so that no web page, not even the POS, can read it out.
+A System Manager generates the server certificate once in the POS settings, the script downloads and installs it on each cash register. The cash register key is created automatically. The browser keeps its private key so that no web page, not even the POS, can read it out.
 
 If a cash register has no key yet (first start offline, or browser data cleared), QZ Tray asks for permission until it has been online once. If the server certificate is generated again, it has to be installed on every cash register again and their browser data cleared.
 

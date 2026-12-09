@@ -14,11 +14,9 @@ Both scripts are in `scripts/pos-launcher/` and run with a double click.
 
 ### InstallQzCertificate.cmd
 
-Makes QZ Tray trust the server, so receipts print without asking. Setting this up by hand is easy to get wrong, the script does it in one step.
+Makes QZ Tray trust the server, so receipts print without asking. Setting this up by hand is easy to get wrong, the script does it in one step: run it and allow administrator rights. It downloads the server certificate, installs it and restarts QZ Tray.
 
-1. Download the certificate in the POS settings.
-2. Put the `.crt` file next to the script. It must be the only `.crt` file in that folder.
-3. Run the script and allow administrator rights. It installs the certificate and restarts QZ Tray.
+The certificate is public, it only lets QZ Tray check signatures, so the download needs no login. The server address is set at the top of the script, like in `BrockiPOS.cmd`.
 
 ### BrockiPOS.cmd
 
