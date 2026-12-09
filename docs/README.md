@@ -33,7 +33,6 @@ flowchart LR
 - [Items and cart](07_items.md)
 - [Customer display](08_customer_display.md)
 - [Cash register setup](09_cash_register_setup.md)
-- [Unused POSNext features](BROCKI_UNUSED_FEATURES.md)
 
 ## What is what
 

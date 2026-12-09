@@ -2,6 +2,7 @@
 Uninstallation hooks for POS Next
 """
 import frappe
+import json
 import logging
 
 # Configure logger
@@ -19,11 +20,7 @@ def before_uninstall():
 		# Remove custom fields
 		remove_custom_fields()
 
-		# Show ERPNext's print format field on POS Profile again
-		frappe.db.delete(
-			"Property Setter",
-			{"doc_type": "POS Profile", "field_name": "print_format", "property": "hidden"},
-		)
+		remove_property_setters()
 
 		# Commit all changes
 		frappe.db.commit()
@@ -99,6 +96,13 @@ def remove_custom_fields():
 			title="Custom Fields Removal Error",
 			message=frappe.get_traceback()
 		)
+
+
+def remove_property_setters():
+	path = frappe.get_app_path("pos_next", "pos_next", "custom", "pos_profile.json")
+	with open(path) as f:
+		names = [ps["name"] for ps in json.load(f)["property_setters"]]
+	frappe.db.delete("Property Setter", {"name": ["in", names]})
 
 
 def log_message(message, level="info", indent=0):

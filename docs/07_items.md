@@ -29,4 +29,4 @@ These custom fields on Item control the POS:
 
 ## Stock
 
-Items are not stock items, a category has no quantity on hand. The POS shows no stock and never checks it. Item prices from price lists are not used either, every price comes from the keypad.
+Items are not stock items, a category has no quantity on hand. The POS shows no stock and never checks it. That is also why the POS Profile's warehouse is hidden: ERPNext only needs a warehouse for stock items, so an item with "Maintain Stock" turned on can't be sold. Item prices from price lists are not used either, every price comes from the keypad.
