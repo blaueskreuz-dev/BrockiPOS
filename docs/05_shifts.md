@@ -12,9 +12,9 @@ When the POS starts without an open shift, it asks to open one. Things the cash 
 
 ## Closing at midnight
 
-There is no button to close a shift. Every night at midnight, all shifts that are still open from an earlier day are closed with the expected amounts. Nothing is counted at this point. If closing one shift fails, it is written to the Error Log and the other shifts are still closed.
+There is no button to close a shift. Every night at midnight, all shifts that are still open from an earlier day are closed with the expected amounts. Nothing is counted at this point. If closing one shift fails, it is written to the Error Log and the other shifts are still closed. The closing shift also stores how often the cash drawer was opened manually during the shift, counted from the cash drawer log.
 
-An offline cash register can send invoices after its shift was already closed. Those invoices still belong to their original shift, and the expected amounts of the closed shift are recalculated. Cash that was already counted stays as it is, even though this should NOT happen if the counting rules set are applied correctly (do not count when a cash register is offline until everything is synced).
+An offline cash register can send invoices and cash drawer log entries after its shift was already closed. Those still belong to their original shift, and the expected amounts and the number of manual drawer opens of the closed shift are recalculated. Cash that was already counted stays as it is, even though this should NOT happen if the counting rules set are applied correctly (do not count when a cash register is offline until everything is synced).
 
 A cash register that is left on overnight still has yesterday's shift open on the screen. The POS checks with the server whether the shift is still open whenever the window comes back to the front and whenever the connection is back. If the shift is from an earlier day, a message asks to reload the page, which starts a new shift. This prevents sales from being booked into a closed shift.
 

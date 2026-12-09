@@ -31,6 +31,7 @@
   "grand_total",
   "net_total",
   "total_quantity",
+  "manual_drawer_opens",
   "column_break_16",
   "taxes",
   "section_break_14",
@@ -177,6 +178,13 @@
    "fieldname": "total_quantity",
    "fieldtype": "Float",
    "label": "Total Quantity",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "manual_drawer_opens",
+   "fieldtype": "Int",
+   "label": "Manual Drawer Opens",
    "read_only": 1
   },
   {

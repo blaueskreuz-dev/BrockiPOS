@@ -21,3 +21,4 @@ Opening the drawer without a sale is logged, so differences in the cash count ca
 - Opens while offline are kept on the cash register and sent once the connection is back.
 - Entries can only be read in the desk (System Manager, Sales Manager), nobody can create or change them by hand.
 - Entries older than 7 days are deleted every night to keep the list manageable. The log is only meant for recent questions, not as a long-term record.
+- The number of manual opens of a shift is kept on its POS Closing Shift as "Manual Drawer Opens", so the count is still there after the entries are deleted.

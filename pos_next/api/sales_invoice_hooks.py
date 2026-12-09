@@ -9,6 +9,7 @@ Event handlers for Sales Invoice document events
 import frappe
 
 from pos_next.api.brocki_tax import apply_item_tax_templates
+from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import get_submitted_closing_shift
 
 
 def validate(doc, method=None):
@@ -36,6 +37,6 @@ def update_closed_shift(doc, method=None):
 	shift = doc.get("posa_pos_opening_shift")
 	if not shift:
 		return
-	closing = frappe.db.get_value("POS Opening Shift", shift, "pos_closing_shift")
-	if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") == 1:
+	closing = get_submitted_closing_shift(shift)
+	if closing:
 		frappe.get_doc("POS Closing Shift", closing).refresh_totals()

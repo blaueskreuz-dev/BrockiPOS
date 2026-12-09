@@ -542,6 +542,16 @@ def _process_invoice(invoice, invoice_field, company_currency, cash_mode, paymen
     return transaction
 
 
+def get_submitted_closing_shift(opening_shift):
+    closing = frappe.db.get_value("POS Opening Shift", opening_shift, "pos_closing_shift")
+    if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") == 1:
+        return closing
+
+
+def count_manual_drawer_opens(opening_shift):
+    return frappe.db.count("Cash Drawer Log", {"pos_opening_shift": opening_shift})
+
+
 def make_closing_shift_from_opening(opening_shift):
     opening_shift = json.loads(opening_shift)
 
@@ -559,6 +569,7 @@ def make_closing_shift_from_opening(opening_shift):
     })
 
     summary, pos_transactions = calculate_totals(closing_shift, opening_shift)
+    closing_shift.manual_drawer_opens = count_manual_drawer_opens(opening_shift.get("name"))
 
     # Build response with display-only fields
     result = closing_shift.as_dict()
