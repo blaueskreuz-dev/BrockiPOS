@@ -173,7 +173,7 @@ def get_shift_stats(opening_shift):
 	invoices = frappe.get_all(
 		"Sales Invoice",
 		filters={"docstatus": 1, "posa_pos_opening_shift": opening_shift},
-		fields=["name", "is_return", "base_grand_total", "base_rounded_total", "base_net_total"],
+		fields=["name", "is_return", "base_grand_total", "base_rounded_total", "base_total"],
 	)
 
 	stats = {"total": 0, "sales_count": 0, "items_sold": 0, "items": []}
@@ -183,7 +183,7 @@ def get_shift_stats(opening_shift):
 	factors = {}
 	returns = set()
 	for inv in invoices:
-		factors[inv.name] = flt(inv.base_grand_total) / flt(inv.base_net_total) if flt(inv.base_net_total) else 0
+		factors[inv.name] = flt(inv.base_grand_total) / flt(inv.base_total) if flt(inv.base_total) else 0
 		stats["total"] += flt(inv.base_rounded_total) or flt(inv.base_grand_total)
 		if inv.is_return:
 			returns.add(inv.name)
@@ -193,7 +193,7 @@ def get_shift_stats(opening_shift):
 	rows = frappe.get_all(
 		"Sales Invoice Item",
 		filters={"parenttype": "Sales Invoice", "parent": ["in", list(factors)]},
-		fields=["parent", "item_code", "item_name", "item_group", "qty", "base_net_amount"],
+		fields=["parent", "item_code", "item_name", "item_group", "qty", "base_amount"],
 	)
 
 	items = {}
@@ -203,7 +203,7 @@ def get_shift_stats(opening_shift):
 			row.item_code,
 			{"item_code": row.item_code, "item_name": row.item_name, "item_group": row.item_group, "amount": 0, "qty": 0},
 		)
-		item["amount"] += flt(row.base_net_amount) * factors[row.parent]
+		item["amount"] += flt(row.base_amount) * factors[row.parent]
 		item["qty"] += qty
 		if row.parent not in returns:
 			stats["items_sold"] += qty
