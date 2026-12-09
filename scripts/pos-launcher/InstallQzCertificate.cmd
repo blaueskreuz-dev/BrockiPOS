@@ -7,6 +7,8 @@ pause
 exit /b
 #>
 
+$Server = "https://erp-test.blaueskreuz.ch"
+
 function Install-QzCertificate {
     $qzDir = "$env:ProgramFiles\QZ Tray"
     if (-not (Test-Path $qzDir)) {
@@ -14,19 +16,20 @@ function Install-QzCertificate {
         return
     }
 
-    $certs = @(Get-ChildItem -LiteralPath (Split-Path $env:QZCERT_SCRIPT) -Filter *.crt)
-    if ($certs.Count -ne 1) {
-        Write-Host "Expected exactly one .crt file next to this script, found $($certs.Count)." -ForegroundColor Red
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $pem = (Invoke-RestMethod -UseBasicParsing "$Server/api/method/pos_next.api.qz.get_certificate").message
+    } catch {
+        Write-Host "Could not download the certificate from $Server. $($_.Exception.Message)" -ForegroundColor Red
         return
     }
-    $cert = $certs[0]
-    if ((Get-Content -Raw -LiteralPath $cert.FullName) -notmatch "BEGIN CERTIFICATE") {
-        Write-Host "$($cert.Name) is not a PEM certificate." -ForegroundColor Red
+    if ($pem -notmatch "BEGIN CERTIFICATE") {
+        Write-Host "$Server did not return a certificate." -ForegroundColor Red
         return
     }
 
-    $target = Join-Path $qzDir $cert.Name
-    Copy-Item -LiteralPath $cert.FullName -Destination $target -Force
+    $target = Join-Path $qzDir "BrockiPOS.crt"
+    Set-Content -LiteralPath $target $pem -Encoding ASCII -NoNewline
 
     $props = "$qzDir\qz-tray.properties"
     $line = "authcert.override=" + ($target -replace '\\', '/')
@@ -38,6 +41,6 @@ function Install-QzCertificate {
     Start-Sleep -Seconds 2
     Start-Process explorer.exe "`"$qzDir\qz-tray.exe`""
 
-    Write-Host "Installed $($cert.Name) into QZ Tray and restarted it." -ForegroundColor Green
+    Write-Host "Installed the certificate from $Server into QZ Tray and restarted it." -ForegroundColor Green
 }
 Install-QzCertificate

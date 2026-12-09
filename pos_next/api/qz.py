@@ -81,7 +81,7 @@ def _build_certificate(common_name, public_key, signing_key, issuer=None):
 # Public API
 # ---------------------------------------------------------------------------
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_certificate():
 	"""Return the public certificate PEM text for QZ Tray signing."""
 	return _read(_cert_path())
