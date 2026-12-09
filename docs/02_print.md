@@ -20,6 +20,20 @@ The receipt is printed in the background right after a sale, the change is shown
 
 Logo, address and VAT number are loaded together with the shift and kept on the cash register, so offline receipts look the same as online ones. Offline receipts have no invoice number yet, because the number is only given by the server when the invoice syncs. This also means that as long as the cash register is online, we send a request to the server to create the invoice and build the invoice context for printing from the servers response while offline prints to this by hand.
 
+```mermaid
+flowchart TD
+    A[Sale completed] --> B{Cash register online?}
+    B -- Yes --> C[Server creates the invoice and its number]
+    C --> D[Receipt built from the server invoice]
+    B -- No --> E[Invoice kept on the cash register]
+    E --> F[Receipt built from the local sale, without invoice number]
+    E -. once online .-> G[Invoice sent to the server and numbered]
+    D --> H{Silent printing works?}
+    F --> H
+    H -- Yes --> I[Printed through QZ Tray]
+    H -- No --> J[Browser print dialog]
+```
+
 Returns print "Ihre Retoure:" instead of "Ihr Einkauf:" and the refunded amount instead of the payments.
 
 Expense payouts print like returns, with "Spesenausgabe" as the title.

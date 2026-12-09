@@ -1,5 +1,27 @@
 # BrockiPOS documentation
 
+## Overview
+
+Each cash register runs the POS in the browser and keeps working offline. It only needs the server to load shifts and items and to send its invoices.
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 90}}}%%
+flowchart LR
+    S[ERPNext server]
+    subgraph R[Cash register]
+        P[Browser: POS]
+        D[Browser: Customer display]
+        Q[QZ Tray]
+        PR[Receipt printer]
+        CD[Cash drawer]
+    end
+    S <-- "Shifts, items, invoices, when online" --> P
+    P -- "Cart, inside the browser" --> D
+    P -- "Signed print jobs" --> Q
+    Q --> PR --> CD
+    style R stroke:#2f80ed,stroke-width:3px,fill:#2f80ed1a
+```
+
 ## Modules
 
 - [Currency and rounding](01_currency.md)
@@ -28,4 +50,24 @@ BrockiPOS uses the doctypes of ERPNext and POSNext. Their names come from regula
 | Item Group | A category with its VAT rates. |
 | Item | A button in the POS. It is a category, not a single article. The price is entered for every sale. |
 | Mode of Payment | Payment methods used in POS sales. |
+| Sales Invoice | One sale, return or expense payout. Returns and expense payouts are return invoices with negative amounts. |
+| Customer | Always the default customer of the POS Profile, there is no customer selection. |
 | Cash Drawer Log | Log of every time the cash drawer was opened without a sale. |
+
+## How the doctypes link
+
+```mermaid
+flowchart TD
+    Company[Company] ---|owns| Profile[POS Profile]
+    Profile ---|shows items of| ItemGroup[Item Group]
+    ItemGroup ---|books VAT with| Tax[Item Tax Template]
+    ItemGroup ---|contains| Item[Item]
+    Profile ---|has| Opening[POS Opening Shift]
+    User[User] ---|opens| Opening
+    Opening ---|contains| Invoice[Sales Invoice]
+    Opening ---|is closed by| Closing[POS Closing Shift]
+    Opening ---|contains| Log[Cash Drawer Log]
+    Invoice ---|has lines of| Item
+```
+
+A POS Profile is one location. Every user opens their own shift there, and the sales, returns, expense payouts and manual drawer opens of that day belong to that shift. The closing shift sums them up.

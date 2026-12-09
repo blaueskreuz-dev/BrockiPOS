@@ -6,6 +6,18 @@ POSNext expects a cashier to open a shift, sell, count the cash and close the sh
 - Every shift is closed automatically at midnight.
 - The cash is counted later in the desk, on the closed shift.
 
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 80, "rankSpacing": 80}}}%%
+flowchart TD
+    Start(( )) -->|POS starts without a shift| Open[Open]
+    Open -->|Midnight, expected amounts| Closed[Closed]
+    Closed -->|#quot;Count Cash#quot; in the desk| Counted[Counted]
+    Closed -.- LateSync[Late syncs recalculate the expected amounts]
+    Counted -.- Correct[The count can be corrected the same way]
+    classDef note stroke-dasharray: 4 4, font-style: italic
+    class LateSync,Correct note
+```
+
 ## Opening
 
 When the POS starts without an open shift, it asks to open one. Things the cash register needs for the whole day are loaded with the shift and kept locally, the receipt logo, address and VAT number for offline receipts, and the euro rate (see [01_currency.md](01_currency.md)).

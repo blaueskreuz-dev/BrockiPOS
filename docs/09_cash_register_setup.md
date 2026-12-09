@@ -2,6 +2,24 @@
 
 Each cash register is a Windows PC with a touch screen, a receipt printer with a cash drawer, and optionally a second screen for the customer display. The POS runs in Microsoft Edge, to make new cash register setups as easy as possible. The browser windows run without address bar and in fullscreen, so cashiers only see the POS.
 
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 90}}}%%
+flowchart LR
+    S[ERPNext server]
+    subgraph R[Cash register]
+        P[Browser: POS]
+        D[Browser: Customer display]
+        Q[QZ Tray]
+        PR[Receipt printer]
+        CD[Cash drawer]
+    end
+    S <-- "Shifts, items, invoices, when online" --> P
+    P -- "Cart, inside the browser" --> D
+    P -- "Signed print jobs" --> Q
+    Q --> PR --> CD
+    style R stroke:#2f80ed,stroke-width:3px,fill:#2f80ed1a
+```
+
 ## Requirements
 
 - Microsoft Edge

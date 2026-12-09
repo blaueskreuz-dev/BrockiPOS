@@ -19,6 +19,22 @@ If the drawer can't be opened (QZ Tray not running, no printer selected), an err
 
 Opening the drawer without a sale is logged, so differences in the cash count can be traced back. Each entry in Cash Drawer Log has the time, the cashier, the POS Profile and the shift.
 
+```mermaid
+sequenceDiagram
+    actor C as Cashier
+    participant P as POS
+    participant Q as QZ Tray
+    participant S as Server
+    C->>P: "Open cash register"
+    P->>P: Keep the entry on the cash register
+    P->>Q: Open the drawer
+    P->>S: Send the entry, once online
+    S->>S: Save it in the Cash Drawer Log with its shift
+    opt Shift already closed
+        S->>S: Update "Manual Drawer Opens" on the closing shift
+    end
+```
+
 - Opens while offline are kept on the cash register and sent once the connection is back.
 - Entries can only be read in the desk (System Manager, Sales Manager), nobody can create or change them by hand.
 - Entries older than 7 days are deleted every night to keep the list manageable. The log is only meant for recent questions, not as a long-term record.
