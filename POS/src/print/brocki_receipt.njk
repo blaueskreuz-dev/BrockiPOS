@@ -34,7 +34,7 @@
 	}
 
 	.brocki-receipt .logo {
-		margin-bottom: 22px;
+		margin-bottom: 10px;
 	}
 
 	.brocki-receipt .logo img {
@@ -49,13 +49,8 @@
 	}
 
 	.brocki-receipt .company-name {
-		font-size: 16px;
-	}
-
-	.brocki-receipt .register-name {
-		font-size: 16px;
 		font-weight: bold;
-		margin: 4px 0 14px;
+		margin: 2px 0;
 	}
 
 	.brocki-receipt .address {
@@ -174,8 +169,7 @@
 	}
 
 	.brocki-receipt .footer .footer-line {
-		font-size: 16px;
-		letter-spacing: 1px;
+		font-size: 14px;
 		margin-top: 6px;
 	}
 </style>
@@ -193,7 +187,6 @@
 	{%- if company %}
 	<div class="center company-name">{{ company }}</div>
 	{%- endif %}
-	<div class="center register-name">{{ cashier }}</div>
 
 	{%- if address %}
 	<div class="center address">
@@ -332,6 +325,6 @@
 
 	<div class="footer">
 		<div class="footer-line">Herzlichen Dank für Ihren Besuch.</div>
-		<div class="footer-line bold">KEIN UMTAUSCH, KEINE GARANTIE</div>
+		<div class="footer-line bold">KEIN UMTAUSCH - KEINE GARANTIE</div>
 	</div>
 </div>

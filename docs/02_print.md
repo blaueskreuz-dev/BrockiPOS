@@ -10,6 +10,7 @@ The receipt is printed in the background right after a sale, the change is shown
 |---|---|
 | Logo | Receipt Logo (SVG) on the POS Profile, otherwise the Blaues Kreuz logo |
 | Brocki name | POS Profile name, not displayed if a custom logo is present because those have the name already |
+| Company | Company of the POS Profile |
 | Address | Company Address of the POS Profile |
 | VAT number | Tax ID of the company |
 | Lines | Item, Quantity, Amount, Price, VAT code and Discounts |
