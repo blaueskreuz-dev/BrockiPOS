@@ -44,11 +44,11 @@ BrockiPOS was a fork of POS Next, a simple POS UI for Brockis on top of the POS 
 
 ## Before any edit: read `docs/`
 
-Read [docs/README.md](docs/README.md) and every module doc that touches your change before editing code. The docs explain what each part does and why it works that way. Many decisions there are not visible in the code, such as which doctype means what in a Brocki, how VAT is taken from the Item Group, or why the cash drawer logs manual opens.
+Read [docs/technical/README.md](docs/technical/README.md) and every module doc that touches your change before editing code. The docs explain what each part does and why it works that way. Many decisions there are not visible in the code, such as which doctype means what in a Brocki, how VAT is taken from the Item Group, or why the cash drawer logs manual opens.
 
 There are three kinds of docs:
 
-- Technical, top level of `docs/`, what each module does and why, for developers.
+- Technical, `docs/technical/`, what each module does and why, for developers.
 - Admin guide, `docs/admin/`, how to set up and manage a Brocki in the ERPNext desk, for whoever sets up locations, items and users.
 - User manual, `docs/manual/en/` and `docs/manual/de/`, step by step guide for cashiers. Keep both languages in sync. 
 

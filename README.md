@@ -40,15 +40,6 @@ The POS does not know about the mock. It checks the connection by calling `pos_n
 
 ## Documentation
 
-Technical documentation per module is in [`docs/`](docs/):
-
-- [Currency and rounding](docs/01_currency.md)
-- [Printing](docs/02_print.md)
-- [Taxes (MWST)](docs/03_taxes.md)
-- [Cash drawer](docs/04_cash_drawer.md)
-- [Shifts](docs/05_shifts.md)
-- [Returns and cancellations](docs/06_returns_and_cancellations.md)
-- [Items and cart](docs/07_items.md)
-- [Customer display](docs/08_customer_display.md)
-- [Cash register setup](docs/09_cash_register_setup.md)
-- [Unused POSNext features](docs/BROCKI_UNUSED_FEATURES.md)
+- [Technical documentation](docs/technical/README.md)
+- [Admin guide](docs/admin/README.md)
+- User manual: [English](docs/manual/en/README.md), [Deutsch](docs/manual/de/README.md)
