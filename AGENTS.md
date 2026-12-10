@@ -49,7 +49,7 @@ Read [docs/technical/README.md](docs/technical/README.md) and every module doc t
 There are three kinds of docs:
 
 - Technical, `docs/technical/`, what each module does and why, for developers.
-- Admin guide, `docs/admin/`, how to set up and manage a Brocki in the ERPNext desk, for whoever sets up locations, items and users.
+- Admin guide, `docs/admin/en/` and `docs/admin/de/`, how to set up and manage a Brocki in the ERPNext desk, for whoever sets up locations, items and users. Keep both languages in sync.
 - User manual, `docs/manual/en/` and `docs/manual/de/`, step by step guide for cashiers. Keep both languages in sync. 
 
 If your change alters behavior described in a doc, update that doc in the same change. Docs describe what and why, not the code.

@@ -41,5 +41,5 @@ The POS does not know about the mock. It checks the connection by calling `pos_n
 ## Documentation
 
 - [Technical documentation](docs/technical/README.md)
-- [Admin guide](docs/admin/README.md)
+- Admin guide: [English](docs/admin/en/README.md), [Deutsch](docs/admin/de/README.md)
 - User manual: [English](docs/manual/en/README.md), [Deutsch](docs/manual/de/README.md)
