@@ -35,7 +35,7 @@ A cash register that is left on overnight still has yesterday's shift open on th
 The cash is counted in the desk, on the closed shift:
 
 1. Open the POS Closing Shift and click "Count Cash".
-2. Enter the counted amount for each payment method. The expected amount and the difference are shown.
+2. Enter the counted amount for each payment method. The expected amount and the difference are shown. Enter 0 for a payment method that was not used.
 3. "Save Count".
 
 The closing shift then shows "Cash Counted", who counted and when. The count can be corrected later the same way.

@@ -110,6 +110,7 @@ function open_count_dialog(frm) {
 			rows.forEach((row, i) => {
 				frappe.model.set_value(row.doctype, row.name, "closing_amount", flt(values[`counted_${i}`]));
 			});
+			frm.set_value("cash_counted", 1);
 			dialog.hide();
 			frm.save("Update");
 		},

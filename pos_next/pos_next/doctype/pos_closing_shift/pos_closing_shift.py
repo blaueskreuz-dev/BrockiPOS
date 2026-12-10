@@ -108,7 +108,8 @@ class POSClosingShift(Document):
             flt(d.closing_amount) != old_amounts.get(d.mode_of_payment, 0)
             for d in self.payment_reconciliation
         )
-        if not changed:
+        newly_counted = self.cash_counted and not (before and before.cash_counted)
+        if not changed and not newly_counted:
             return
 
         self.cash_counted = 1
