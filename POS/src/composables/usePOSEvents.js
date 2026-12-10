@@ -89,14 +89,6 @@ export function usePOSEvents() {
 		return on('settings:sales-operations-changed', callback)
 	}
 
-	/**
-	 * Listen to display setting changes
-	 * @param {Function} callback - Callback({ changes })
-	 * @returns {Function} - Unsubscribe function
-	 */
-	function onDisplayChanged(callback) {
-		return on('settings:display-changed', callback)
-	}
 
 	/**
 	 * Listen to all events (wildcard)
@@ -179,7 +171,6 @@ export function usePOSEvents() {
 		onWarehouseChanged,
 		onPricingChanged,
 		onSalesOperationsChanged,
-		onDisplayChanged,
 		onAny,
 
 		// Settings detection

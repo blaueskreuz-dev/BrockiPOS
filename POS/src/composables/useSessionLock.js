@@ -1,17 +1,7 @@
 import { ref, readonly } from "vue"
 import { call } from "@/utils/apiWrapper"
 import { userData } from "@/data/user"
-import { usePOSCartStore } from "@/stores/posCart"
 import { offlineState } from "@/utils/offline/offlineState"
-
-// Throttle: ignore activity events within 1 second of last reset
-const THROTTLE_MS = 1000
-// Defer lock retry when submission in progress
-const DEFER_MS = 30 * 1000
-
-// Configurable settings (module-level, set via configure())
-let lockEnabled = true
-let lockTimeoutMs = 5 * 60 * 1000
 
 // ---------------------------------------------------------------------------
 // localStorage persistence (survives browser close, unlike sessionStorage)
@@ -23,7 +13,7 @@ function restoreLockState() {
 		const saved = localStorage.getItem(STORAGE_KEY)
 		if (saved) {
 			const data = JSON.parse(saved)
-			if (data?.locked && lockEnabled) {
+			if (data?.locked) {
 				return { locked: true, user: data.user || null }
 			}
 		}
@@ -226,41 +216,12 @@ const isVerifying = ref(false)
 const verifyError = ref("")
 const lockedUser = ref(restored.user)
 
-let inactivityTimer = null
-let lastActivityTime = 0
-let listenersAttached = false
-
-const ACTIVITY_EVENTS = ["mousedown", "mousemove", "keydown", "touchstart", "scroll", "click"]
-
 function getUserInfo() {
 	return {
 		name: userData.getDisplayName(),
 		image: userData.getImageUrl(),
 		initials: userData.getInitials(),
 	}
-}
-
-function resetTimer() {
-	if (!lockEnabled) return
-
-	const now = Date.now()
-	if (now - lastActivityTime < THROTTLE_MS) return
-	lastActivityTime = now
-
-	if (inactivityTimer) {
-		clearTimeout(inactivityTimer)
-	}
-	inactivityTimer = setTimeout(tryLock, lockTimeoutMs)
-}
-
-function tryLock() {
-	const cartStore = usePOSCartStore()
-	if (cartStore.isSubmitting) {
-		// Defer lock — invoice submission in progress
-		inactivityTimer = setTimeout(tryLock, DEFER_MS)
-		return
-	}
-	lock()
 }
 
 function lock() {
@@ -270,19 +231,6 @@ function lock() {
 	lockedUser.value = getUserInfo()
 
 	persistLock(lockedUser.value)
-
-	if (inactivityTimer) {
-		clearTimeout(inactivityTimer)
-		inactivityTimer = null
-	}
-}
-
-function handleVisibilityChange() {
-	if (!lockEnabled) return
-	if (document.hidden) {
-		// Lock immediately when tab loses focus
-		lock()
-	}
 }
 
 function unlockSuccess() {
@@ -290,9 +238,6 @@ function unlockSuccess() {
 	lockedUser.value = null
 	isVerifying.value = false
 	clearPersistedLock()
-	// Restart inactivity tracking
-	lastActivityTime = Date.now()
-	resetTimer()
 }
 
 async function verifyOfflinePassword(password) {
@@ -403,76 +348,6 @@ function clearLock() {
 	clearAttemptCounter()
 }
 
-function handlePageHide() {
-	if (!lockEnabled) return
-	// Persist lock state on browser close / navigate away so the session
-	// starts locked on reload even if it wasn't locked at the moment of closing
-	if (!isLocked.value) {
-		persistLock(getUserInfo())
-	}
-}
-
-function startActivityTracking() {
-	if (!lockEnabled) return
-	if (listenersAttached) return
-
-	for (const event of ACTIVITY_EVENTS) {
-		document.addEventListener(event, resetTimer, { passive: true, capture: true })
-	}
-	document.addEventListener("visibilitychange", handleVisibilityChange)
-	window.addEventListener("pagehide", handlePageHide)
-
-	listenersAttached = true
-	lastActivityTime = Date.now()
-	resetTimer()
-}
-
-function stopActivityTracking() {
-	if (!listenersAttached) return
-
-	for (const event of ACTIVITY_EVENTS) {
-		document.removeEventListener(event, resetTimer, { capture: true })
-	}
-	document.removeEventListener("visibilitychange", handleVisibilityChange)
-	window.removeEventListener("pagehide", handlePageHide)
-
-	if (inactivityTimer) {
-		clearTimeout(inactivityTimer)
-		inactivityTimer = null
-	}
-
-	listenersAttached = false
-}
-
-/**
- * Configure the session lock behavior.
- * @param {Object} options
- * @param {boolean} options.enabled - Whether session lock is enabled
- * @param {number} options.timeoutMinutes - Inactivity timeout in minutes
- */
-function configure({ enabled, timeoutMinutes }) {
-	lockEnabled = Boolean(enabled)
-	lockTimeoutMs = (Number.parseInt(timeoutMinutes) || 5) * 60 * 1000
-
-	if (!lockEnabled) {
-		// Disable: stop tracking, clear any active lock
-		stopActivityTracking()
-		if (isLocked.value) {
-			isLocked.value = false
-			lockedUser.value = null
-			verifyError.value = ""
-		}
-		clearPersistedLock()
-	} else if (listenersAttached) {
-		// Already tracking — restart timer with new timeout
-		if (inactivityTimer) {
-			clearTimeout(inactivityTimer)
-		}
-		lastActivityTime = Date.now()
-		inactivityTimer = setTimeout(tryLock, lockTimeoutMs)
-	}
-}
-
 export function useSessionLock() {
 	return {
 		isLocked: readonly(isLocked),
@@ -482,9 +357,6 @@ export function useSessionLock() {
 		lock,
 		unlock,
 		clearLock,
-		configure,
-		startActivityTracking,
-		stopActivityTracking,
 		cachePasswordHashFromLogin,
 	}
 }

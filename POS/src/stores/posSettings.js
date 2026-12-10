@@ -10,44 +10,12 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		enabled: 0,
 		// General Settings
 		max_discount_allowed: 0,
-		use_percentage_discount: 0,
-		allow_user_to_edit_additional_discount: 0,
-		allow_user_to_edit_item_discount: 1, // Allow item-level discounts
 		allow_user_to_edit_rate: 0, // Allow rate editing in edit dialog
 		disable_rounded_total: 1, // Disable rounding for accurate totals
 		allow_write_off_change: 0,
-		use_exact_amount: 0,
-		// Display Settings
-		default_card_view: 0,
-		display_item_code: 0,
-		hide_expected_amount: 0,
-		display_discount_percentage: 0,
-		display_discount_amount: 0,
-		// Operations
-		allow_sales_order: 0,
-		allow_select_sales_order: 0,
-		create_only_sales_order: 0,
-		// Pricing & Display
-		decimal_precision: "2",
 		// Printing
-		allow_print_last_invoice: 0,
-		silent_print: 0,
-		// Delivery
-		use_delivery_charges: 0,
-		auto_set_delivery_charges: 0,
-		// Advanced Settings
-		use_limit_search: 0,
-		search_limit: 1000,
-		allow_submissions_in_background_job: 0,
-		allow_delete_offline_invoice: 0,
-		allow_change_posting_date: 0,
-		// Miscellaneous
-		input_qty: 0,
-		// Sales Persons
-		enable_sales_persons: "Disabled",
-		// Security
-		enable_session_lock: 0,
-		session_lock_timeout: 5,
+		allow_print_last_invoice: 1,
+		silent_print: 1,
 	})
 
 	const isLoading = ref(false)
@@ -58,15 +26,6 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const maxDiscountAllowed = computed(
 		() => Number.parseFloat(settings.value.max_discount_allowed) || 0,
 	)
-	const usePercentageDiscount = computed(() =>
-		Boolean(settings.value.use_percentage_discount),
-	)
-	const allowAdditionalDiscount = computed(() =>
-		Boolean(settings.value.allow_user_to_edit_additional_discount),
-	)
-	const allowItemDiscount = computed(() =>
-		Boolean(settings.value.allow_user_to_edit_item_discount),
-	)
 	const allowUserToEditRate = computed(() =>
 		Boolean(settings.value.allow_user_to_edit_rate),
 	)
@@ -76,98 +35,12 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 	const allowWriteOffChange = computed(() =>
 		Boolean(settings.value.allow_write_off_change),
 	)
-	const useExactAmount = computed(() =>
-		Boolean(settings.value.use_exact_amount),
-	)
-
-	// Computed - Display Settings
-	const defaultCardView = computed(() =>
-		Boolean(settings.value.default_card_view),
-	)
-	const displayItemCode = computed(() =>
-		Boolean(settings.value.display_item_code),
-	)
-	const hideExpectedAmount = computed(() =>
-		Boolean(settings.value.hide_expected_amount),
-	)
-	const displayDiscountPercentage = computed(() =>
-		Boolean(settings.value.display_discount_percentage),
-	)
-	const displayDiscountAmount = computed(() =>
-		Boolean(settings.value.display_discount_amount),
-	)
-
-	// Computed - Operations
-	const allowSalesOrder = computed(() =>
-		Boolean(settings.value.allow_sales_order),
-	)
-	const allowSelectSalesOrder = computed(() =>
-		Boolean(settings.value.allow_select_sales_order),
-	)
-	const createOnlySalesOrder = computed(() =>
-		Boolean(settings.value.create_only_sales_order),
-	)
-
-	// Computed - Pricing & Display
-	const decimalPrecision = computed(
-		() => Number.parseInt(settings.value.decimal_precision) || 2,
-	)
 
 	// Computed - Printing
 	const allowPrintLastInvoice = computed(() =>
 		Boolean(settings.value.allow_print_last_invoice),
 	)
 	const silentPrint = computed(() => Boolean(settings.value.silent_print))
-
-	// Computed - Delivery
-	const useDeliveryCharges = computed(() =>
-		Boolean(settings.value.use_delivery_charges),
-	)
-	const autoSetDeliveryCharges = computed(() =>
-		Boolean(settings.value.auto_set_delivery_charges),
-	)
-
-	// Computed - Advanced Settings
-	const useLimitSearch = computed(() =>
-		Boolean(settings.value.use_limit_search),
-	)
-	const searchLimit = computed(
-		() => Number.parseInt(settings.value.search_limit) || 1000,
-	)
-	const allowSubmissionsInBackgroundJob = computed(() =>
-		Boolean(settings.value.allow_submissions_in_background_job),
-	)
-	const allowDeleteOfflineInvoice = computed(() =>
-		Boolean(settings.value.allow_delete_offline_invoice),
-	)
-	const allowChangePostingDate = computed(() =>
-		Boolean(settings.value.allow_change_posting_date),
-	)
-
-	// Computed - Miscellaneous
-	const inputQty = computed(() => Boolean(settings.value.input_qty))
-
-	// Computed - Sales Persons
-	const enableSalesPersons = computed(() =>
-		settings.value.enable_sales_persons !== "Disabled"
-	)
-	const salesPersonsMode = computed(() =>
-		settings.value.enable_sales_persons || "Disabled"
-	)
-	const isSingleSalesPerson = computed(() =>
-		settings.value.enable_sales_persons === "Single"
-	)
-	const isMultipleSalesPersons = computed(() =>
-		settings.value.enable_sales_persons === "Multiple"
-	)
-
-	// Computed - Security
-	const enableSessionLock = computed(() =>
-		Boolean(settings.value.enable_session_lock),
-	)
-	const sessionLockTimeout = computed(
-		() => Number.parseInt(settings.value.session_lock_timeout) || 5,
-	)
 
 	// Resource
 	const settingsResource = createResource({
@@ -222,36 +95,11 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 			enabled: 0,
 			// General Settings
 			max_discount_allowed: 0,
-			use_percentage_discount: 0,
-			allow_user_to_edit_additional_discount: 0,
-			allow_user_to_edit_item_discount: 1,
 			allow_user_to_edit_rate: 0,
 			disable_rounded_total: 1,
 			allow_write_off_change: 0,
-			use_exact_amount: 0,
-			default_card_view: 0,
-			display_item_code: 0,
-			hide_expected_amount: 0,
-			display_discount_percentage: 0,
-			display_discount_amount: 0,
-			allow_sales_order: 0,
-			allow_select_sales_order: 0,
-			create_only_sales_order: 0,
-			decimal_precision: "2",
-			allow_print_last_invoice: 0,
-			silent_print: 0,
-			use_delivery_charges: 0,
-			auto_set_delivery_charges: 0,
-			use_limit_search: 0,
-			search_limit: 1000,
-			allow_submissions_in_background_job: 0,
-			allow_delete_offline_invoice: 0,
-			allow_change_posting_date: 0,
-			input_qty: 0,
-			enable_sales_persons: "Disabled",
-			// Security
-			enable_session_lock: 0,
-			session_lock_timeout: 5,
+			allow_print_last_invoice: 1,
+			silent_print: 1,
 		}
 		isLoaded.value = false
 	}
@@ -299,57 +147,15 @@ export const usePOSSettingsStore = defineStore("posSettings", () => {
 		// Computed - General Settings
 		isEnabled,
 		maxDiscountAllowed,
-		usePercentageDiscount,
-		allowAdditionalDiscount,
-		allowItemDiscount,
 		allowUserToEditRate,
 		disableRoundedTotal,
 		allowWriteOffChange,
-		useExactAmount,
-
-		// Computed - Display Settings
-		defaultCardView,
-		displayItemCode,
-		hideExpectedAmount,
-		displayDiscountPercentage,
-		displayDiscountAmount,
-
-		// Computed - Operations
-		allowSalesOrder,
-		allowSelectSalesOrder,
-		createOnlySalesOrder,
-
-		// Computed - Pricing & Display
-		decimalPrecision,
-
 
 		// Computed - Printing
 		allowPrintLastInvoice,
 		silentPrint,
 
-		// Computed - Delivery
-		useDeliveryCharges,
-		autoSetDeliveryCharges,
-
-		// Computed - Advanced Settings
-		useLimitSearch,
-		searchLimit,
-		allowSubmissionsInBackgroundJob,
-		allowDeleteOfflineInvoice,
-		allowChangePostingDate,
-
-		// Computed - Miscellaneous
-		inputQty,
-
-		// Computed - Sales Persons
-		enableSalesPersons,
-		salesPersonsMode,
-		isSingleSalesPerson,
-		isMultipleSalesPersons,
-
 		// Computed - Security
-		enableSessionLock,
-		sessionLockTimeout,
 
 		// Actions
 		loadSettings,

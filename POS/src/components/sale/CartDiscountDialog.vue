@@ -23,7 +23,8 @@
 						<button
 							v-for="preset in PRESETS"
 							:key="preset"
-							class="h-16 rounded-xl text-xl font-bold transition-colors duration-75 touch-manipulation bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700"
+							:disabled="!settingsStore.validateDiscount(preset)"
+							class="h-16 rounded-xl text-xl font-bold transition-colors duration-75 touch-manipulation disabled:opacity-40 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700"
 							@click="apply(preset)"
 						>
 							{{ preset }}%
@@ -65,11 +66,14 @@
 
 <script setup>
 import NumericKeypad from "@/components/common/NumericKeypad.vue"
+import { usePOSSettingsStore } from "@/stores/posSettings"
 import { appendDecimalKey, rejectedDecimalKeys } from "@/utils/keypadInput"
 import { FeatherIcon } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 
 const PRESETS = [20, 30, 50]
+
+const settingsStore = usePOSSettingsStore()
 
 const props = defineProps({
 	modelValue: Boolean,
@@ -90,7 +94,9 @@ watch(show, (open) => {
 
 const customPercentage = computed(() => Number.parseFloat(buffer.value) || 0)
 
-const canConfirm = computed(() => customPercentage.value > 0)
+const canConfirm = computed(
+	() => customPercentage.value > 0 && settingsStore.validateDiscount(customPercentage.value),
+)
 
 const KEY_OPTIONS = { max: 100 }
 const disabledKeys = computed(() => rejectedDecimalKeys(buffer.value, KEY_OPTIONS))
@@ -105,7 +111,7 @@ function backspace() {
 }
 
 function apply(percentage) {
-	if (!(percentage > 0)) return
+	if (!(percentage > 0) || !settingsStore.validateDiscount(percentage)) return
 	emit("apply", percentage)
 	show.value = false
 }

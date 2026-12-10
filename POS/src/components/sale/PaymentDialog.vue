@@ -5,7 +5,7 @@
 			<!-- Header (same look as the other Brocki dialogs) -->
 			<div class="flex items-center justify-between mb-4">
 				<h3 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-					{{ isSalesOrder ? __('Complete Sales Order') : __('Payment') }}
+					{{ __('Payment') }}
 				</h3>
 				<button
 					class="-me-2 p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 touch-manipulation"
@@ -24,7 +24,7 @@
 				]"
 				:style="isMobileView ? {} : { maxHeight: dialogContentMaxHeight }"
 			>
-				<!-- Left Column (2/5): Sales Person + Invoice Summary -->
+				<!-- Left Column (2/5): Invoice Summary -->
 				<div
 					:class="[
 						'flex flex-col min-h-0',
@@ -33,246 +33,6 @@
 					]"
 					:style="{ maxHeight: isMobileView ? 'none' : dynamicLeftColumnHeight }"
 				>
-					<!-- Delivery Date for Sales Orders -->
-					<div v-if="isSalesOrder" class="bg-orange-50 border border-orange-200 rounded-lg p-2">
-						<div class="flex items-center gap-2">
-							<svg class="w-4 h-4 text-orange-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-							</svg>
-							<label class="text-xs font-medium text-orange-700 flex-shrink-0">{{ __("Delivery Date") }}</label>
-							<input
-								type="date"
-								v-model="deliveryDate"
-								:min="today"
-								class="flex-1 h-8 border border-orange-300 rounded-lg px-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white"
-							/>
-						</div>
-					</div>
-
-					<!-- Sales Person Selection (Compact) -->
-					<div v-if="settingsStore.enableSalesPersons" :class="[
-						'rounded-lg p-2',
-						!isSalesPersonValid ? 'bg-red-50 border-2 border-red-300' : 'bg-purple-50 border border-purple-200'
-					]">
-						<!-- Single Mode: Show selected person or dropdown -->
-						<template v-if="settingsStore.isSingleSalesPerson">
-							<!-- Show selected person as a nice display -->
-							<div v-if="selectedSalesPersons.length > 0" class="flex items-center justify-between">
-								<div class="flex items-center gap-2">
-									<svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-									</svg>
-									<span class="text-sm font-medium text-gray-900">
-										{{ selectedSalesPersons[0].sales_person_name || selectedSalesPersons[0].sales_person }}
-									</span>
-								</div>
-								<button
-									@click="clearSalesPersons"
-									class="text-purple-500 hover:text-purple-700 p-1 rounded hover:bg-purple-100"
-									:title="__('Change sales person')"
-								>
-									<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-									</svg>
-								</button>
-							</div>
-							<!-- Show dropdown when no selection -->
-							<div v-else ref="salesPersonDropdownRef">
-								<label class="text-xs font-medium text-purple-700 flex items-center gap-1 mb-1">
-									<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-									</svg>
-									{{ __('Sales Person') }}
-									<span class="text-red-500">*</span>
-									<!-- Refresh: re-fetch sales persons from server -->
-									<button
-										@click.prevent="refreshSalesPersons"
-										class="ms-auto p-0.5 text-purple-500 hover:text-purple-700 rounded hover:bg-purple-100 transition-colors"
-										:class="{ 'animate-spin': loadingSalesPersons }"
-										:title="__('Refresh sales persons')"
-										:disabled="loadingSalesPersons"
-									>
-										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-										</svg>
-									</button>
-								</label>
-								<div class="relative">
-									<input
-										v-model="salesPersonSearch"
-										type="text"
-										:placeholder="loadingSalesPersons ? __('Loading...') : __('Select sales person...')"
-										@focus="onSalesPersonFocus"
-										@blur="handleSalesPersonBlur"
-										class="w-full px-3 py-2 ps-3 pe-8 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-										:class="!isSalesPersonValid ? 'border-red-300' : 'border-purple-300'"
-									/>
-									<svg
-										class="w-4 h-4 text-purple-500 absolute end-2 top-1/2 -translate-y-1/2 pointer-events-none transition-transform"
-										:class="{ 'rotate-180': salesPersonDropdownOpen }"
-										fill="none" stroke="currentColor" viewBox="0 0 24 24"
-									>
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-									</svg>
-									<!-- Dropdown -->
-									<div
-										v-if="salesPersonDropdownOpen && availableSalesPersons.length > 0"
-										class="absolute z-50 mt-1 w-full max-h-40 overflow-y-auto border border-purple-200 rounded-lg bg-white shadow-lg"
-									>
-										<div
-											v-for="person in availableSalesPersons"
-											:key="person.name"
-											@mousedown.prevent="addSalesPerson(person)"
-											class="flex items-center justify-between p-2 hover:bg-purple-50 cursor-pointer border-b border-purple-100 last:border-b-0 text-xs"
-										>
-											<span class="font-medium text-gray-900">{{ person.sales_person_name || person.name }}</span>
-											<span v-if="person.commission_rate" class="text-purple-500 text-[10px]">
-												{{ person.commission_rate }}% {{ __('comm.') }}
-											</span>
-										</div>
-									</div>
-									<!-- No Results -->
-									<div
-										v-if="salesPersonDropdownOpen && availableSalesPersons.length === 0 && !loadingSalesPersons"
-										class="absolute z-50 mt-1 w-full border border-purple-200 rounded-lg bg-white shadow-lg"
-									>
-										<div class="text-center py-3 text-xs text-gray-500">
-											{{ __('No sales persons available') }}
-										</div>
-									</div>
-								</div>
-								<!-- Validation message -->
-								<div v-if="!isSalesPersonValid" class="mt-1 text-xs text-red-600 flex items-center gap-1">
-									<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-										<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-									</svg>
-									{{ __('Sales person is required') }}
-								</div>
-							</div>
-						</template>
-
-						<!-- Multiple Mode: Show label, dropdown, and chips -->
-						<template v-else>
-							<!-- Label with required indicator -->
-							<div class="flex items-center justify-between mb-1.5">
-								<label class="text-xs font-medium text-purple-700 flex items-center gap-1">
-									<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-									</svg>
-									{{ __('Sales Persons') }}
-									<span class="text-red-500">*</span>
-									<!-- Refresh: re-fetch sales persons from server -->
-									<button
-										@click.prevent="refreshSalesPersons"
-										class="ms-1 p-0.5 text-purple-500 hover:text-purple-700 rounded hover:bg-purple-100 transition-colors"
-										:class="{ 'animate-spin': loadingSalesPersons }"
-										:title="__('Refresh sales persons')"
-										:disabled="loadingSalesPersons"
-									>
-										<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-										</svg>
-									</button>
-								</label>
-								<span v-if="selectedSalesPersons.length > 0" class="text-[10px] text-purple-600">
-									{{ __('Total: {0}%', [Math.round(totalSalesAllocation)]) }}
-								</span>
-							</div>
-
-							<!-- Search Input with dropdown -->
-							<div class="relative" ref="salesPersonDropdownRef">
-								<input
-									v-model="salesPersonSearch"
-									type="text"
-									:placeholder="loadingSalesPersons ? __('Loading...') : (selectedSalesPersons.length > 0
-										? __('Add another...')
-										: __('Select sales person...'))"
-									@focus="onSalesPersonFocus"
-									@blur="handleSalesPersonBlur"
-									class="w-full px-3 py-2 ps-3 pe-8 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white"
-									:class="!isSalesPersonValid ? 'border-red-300' : 'border-purple-300'"
-								/>
-								<svg
-									class="w-4 h-4 text-purple-500 absolute end-2 top-1/2 -translate-y-1/2 pointer-events-none transition-transform"
-									:class="{ 'rotate-180': salesPersonDropdownOpen }"
-									fill="none" stroke="currentColor" viewBox="0 0 24 24"
-								>
-									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-								</svg>
-
-								<!-- Dropdown Results -->
-								<div
-									v-if="salesPersonDropdownOpen && availableSalesPersons.length > 0"
-									class="absolute z-50 mt-1 w-full max-h-40 overflow-y-auto border border-purple-200 rounded-lg bg-white shadow-lg"
-								>
-									<div
-										v-for="person in availableSalesPersons"
-										:key="person.name"
-										@mousedown.prevent="addSalesPerson(person)"
-										class="flex items-center justify-between p-2 hover:bg-purple-50 cursor-pointer border-b border-purple-100 last:border-b-0 text-xs"
-									>
-										<span class="font-medium text-gray-900">{{ person.sales_person_name || person.name }}</span>
-										<span v-if="person.commission_rate" class="text-purple-500 text-[10px]">
-											{{ person.commission_rate }}% {{ __('comm.') }}
-										</span>
-									</div>
-								</div>
-
-								<!-- No Results -->
-								<div
-									v-if="salesPersonDropdownOpen && availableSalesPersons.length === 0 && !loadingSalesPersons"
-									class="absolute z-50 mt-1 w-full border border-purple-200 rounded-lg bg-white shadow-lg"
-								>
-									<div class="text-center py-3 text-xs text-gray-500">
-										{{ salesPersons.length === 0 ? __('No sales persons available') : __('All sales persons selected') }}
-									</div>
-								</div>
-							</div>
-
-							<!-- Validation message -->
-							<div v-if="!isSalesPersonValid" class="mt-1 text-xs text-red-600 flex items-center gap-1">
-								<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-									<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-								</svg>
-								{{ __('Sales person is required') }}
-							</div>
-
-							<!-- Selected Sales Persons (chips) -->
-							<div v-if="selectedSalesPersons.length > 0" class="mt-2 flex flex-wrap gap-1">
-								<div
-									v-for="person in selectedSalesPersons"
-									:key="person.sales_person"
-									class="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 border border-purple-300 rounded text-xs"
-								>
-									<span class="font-medium text-gray-900 truncate max-w-[120px]">
-										{{ person.sales_person_name || person.sales_person }}
-									</span>
-									<span class="text-purple-600 font-semibold">
-										{{ Math.round(person.allocated_percentage) }}%
-									</span>
-									<button
-										@click="removeSalesPerson(person.sales_person)"
-										class="text-purple-500 hover:text-purple-700"
-									>
-										<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-											<path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-										</svg>
-									</button>
-								</div>
-								<!-- Clear all button -->
-								<button
-									v-if="selectedSalesPersons.length > 1"
-									@click="clearSalesPersons"
-									class="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-600 hover:text-red-700"
-								>
-									<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-										<path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
-									</svg>
-									{{ __('Clear all') }}
-								</button>
-							</div>
-						</template>
-					</div>
 
 					<!-- Invoice Summary (payments + totals, the cart behind the dialog shows the items) -->
 					<div class="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col flex-1 min-h-0">
@@ -307,85 +67,6 @@
 							</div>
 						</div>
 
-						<!-- Additional Discount controls (only when enabled in the profile) -->
-						<div v-if="settingsStore.allowAdditionalDiscount" class="border-t border-gray-200 bg-gray-50 px-4 py-3 space-y-1">
-							<!-- Additional Discount Row -->
-							<div v-if="settingsStore.allowAdditionalDiscount" class="pb-1.5 mb-1 border-b border-dashed border-orange-200">
-								<!-- Label with calculated amount -->
-								<div class="flex items-center justify-between gap-2 mb-1.5">
-									<div class="flex items-center gap-1.5 min-w-0">
-										<svg class="w-3.5 h-3.5 text-orange-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-										</svg>
-										<span class="text-xs font-medium text-orange-700">{{ __('Additional Discount') }}</span>
-									</div>
-									<span v-if="localAdditionalDiscount > 0" class="text-xs font-bold text-red-600">
-										-{{ formatCurrency(calculatedAdditionalDiscount) }}
-									</span>
-								</div>
-								<!-- Grid: 1/2 Counter Input, 1/4 Percentage, 1/4 Amount -->
-								<div class="grid grid-cols-4 gap-1.5">
-									<!-- Counter Input (2/4 = 1/2) -->
-									<div class="col-span-2 flex items-center border border-orange-300 rounded-lg bg-white overflow-hidden">
-										<!-- Decrement Button -->
-										<button
-											@click="decrementDiscount"
-											:disabled="localAdditionalDiscount <= 0"
-											class="h-9 w-9 flex items-center justify-center text-orange-600 hover:bg-orange-50 disabled:text-gray-300 disabled:hover:bg-transparent transition-colors flex-shrink-0"
-										>
-											<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-											</svg>
-										</button>
-										<!-- Input -->
-										<input
-											type="number"
-											v-model.number="localAdditionalDiscount"
-											@input="handleAdditionalDiscountChange"
-											:placeholder="additionalDiscountType === 'percentage' ? '0' : '0.00'"
-											min="0"
-											:max="additionalDiscountType === 'percentage' ? 100 : subtotal"
-											step="1"
-											class="flex-1 h-9 px-1 text-sm font-semibold text-center bg-transparent border-none focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-										/>
-										<!-- Increment Button -->
-										<button
-											@click="incrementDiscount"
-											class="h-9 w-9 flex items-center justify-center text-orange-600 hover:bg-orange-50 transition-colors flex-shrink-0"
-										>
-											<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-											</svg>
-										</button>
-									</div>
-									<!-- Percentage Button (1/4) -->
-									<button
-										@click="additionalDiscountType = 'percentage'; handleAdditionalDiscountTypeChange()"
-										:class="[
-											'h-9 rounded-lg text-sm font-bold transition-colors',
-											additionalDiscountType === 'percentage'
-												? 'bg-orange-500 text-white'
-												: 'bg-white text-orange-600 border border-orange-300 hover:bg-orange-50'
-										]"
-									>
-										%
-									</button>
-									<!-- Amount Button (1/4) -->
-									<button
-										@click="additionalDiscountType = 'amount'; handleAdditionalDiscountTypeChange()"
-										:class="[
-											'h-9 rounded-lg text-sm font-bold transition-colors',
-											additionalDiscountType === 'amount'
-												? 'bg-orange-500 text-white'
-												: 'bg-white text-orange-600 border border-orange-300 hover:bg-orange-50'
-										]"
-									>
-										{{ currencySymbol }}
-									</button>
-								</div>
-							</div>
-							</div>
-
 							<!-- Totals: Total / Paid.
 							     Amounts share the right edge of the payment rows above (pe-12 = width of the remove button). -->
 							<div class="border-t border-gray-200 divide-y divide-gray-200">
@@ -412,11 +93,6 @@
 								<div v-if="applyWriteOff && canWriteOff" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-gray-50">
 									<span class="text-xl font-semibold text-gray-600">{{ __('Write Off') }}</span>
 									<span class="text-3xl font-bold text-gray-900 tabular-nums">{{ formatCurrency(writeOffAmount) }}</span>
-								</div>
-								<!-- Exact Amount Warning (when overpayment not allowed), explains the disabled button -->
-								<div v-else-if="changeAmount > 0 && !allowsOverpayment" class="flex items-baseline justify-between gap-2 ps-4 pe-12 py-4 bg-red-50">
-									<span class="text-xl font-semibold text-red-700">{{ __('Overpayment') }}</span>
-									<span class="text-3xl font-bold text-red-700 tabular-nums">{{ formatCurrency(changeAmount) }}</span>
 								</div>
 							</div>
 
@@ -502,16 +178,6 @@
 							</button>
 						</div>
 						<div v-else :class="['text-gray-500', isSmallMobile ? 'text-xs' : 'text-sm']">{{ __('No payment methods available') }}</div>
-
-						<!-- Exact Amount Mode Info Banner -->
-						<div v-if="isExactAmountModeActive && paymentEntries.length > 0 && hasNonCashPayment"
-							:class="['mt-2 p-2 rounded-lg border', !isExactAmountValid ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200']">
-							<div class="flex items-center gap-2">
-								<span :class="['text-base font-medium', !isExactAmountValid ? 'text-red-700' : 'text-green-700']">
-									{{ !isExactAmountValid ? __('Total must equal invoice amount') : __('Payment amount is correct') }}
-								</span>
-							</div>
-						</div>
 					</div>
 
 					<div v-if="!lastSelectedMethod && remainingAmount > 0" class="hidden lg:block bg-gray-100 rounded-xl text-center p-3">
@@ -522,38 +188,34 @@
 					<div class="lg:hidden flex flex-col" :class="isSmallMobile ? 'gap-1' : 'gap-1.5'">
 						<!-- Mobile Custom Input -->
 						<div v-if="lastSelectedMethod && remainingAmount > 0" :class="['space-y-1 flex-shrink-0', isSmallMobile ? 'mb-1' : 'mb-1.5']">
-							<!-- Custom Amount Row (disabled for non-cash when exact amount mode is active) -->
 							<div :class="['flex', isSmallMobile ? 'gap-0.5' : 'gap-1']">
 								<div class="relative flex-1">
 									<span :class="[
 										'absolute start-2 top-1/2 -translate-y-1/2',
 										isSmallMobile ? 'text-[10px]' : 'text-xs',
-										isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod) ? 'text-gray-300' : 'text-gray-400'
+										'text-gray-400'
 									]">{{ inputCurrencySymbol }}</span>
 									<input
 										v-model="mobileCustomAmount"
 										type="number"
 										:inputmode="isEurMode ? 'numeric' : 'decimal'"
-										:placeholder="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod) ? __('Exact amount only') : __('Custom')"
+										:placeholder="__('Custom')"
 										min="0"
 										:step="isEurMode ? 5 : getSmallestCurrencyFraction() || 0.01"
-										:disabled="isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)"
 										:class="[
 											'w-full border rounded focus:outline-none font-semibold',
 											isSmallMobile ? 'h-7 ps-5 pe-1.5 text-xs' : 'h-8 ps-6 pe-2 text-sm',
-											isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)
-												? 'bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed'
-												: 'bg-white border-gray-200 focus:ring-1 focus:ring-blue-500'
+											'bg-white border-gray-200 focus:ring-1 focus:ring-blue-500'
 										]"
 									/>
 								</div>
 								<button
 									@click="addMobileCustomPayment"
-									:disabled="(isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)) || !mobileCustomAmount || mobileCustomAmount <= 0"
+									:disabled="!mobileCustomAmount || mobileCustomAmount <= 0"
 									:class="[
 										'font-semibold rounded transition-all flex-shrink-0',
 										isSmallMobile ? 'h-7 px-2 text-[10px]' : 'h-8 px-3 text-xs',
-										(isExactAmountModeActive && !isCashPaymentMethod(lastSelectedMethod)) || !mobileCustomAmount || mobileCustomAmount <= 0
+										!mobileCustomAmount || mobileCustomAmount <= 0
 											? 'bg-gray-100 text-gray-400'
 											: 'bg-blue-500 text-white active:bg-blue-600'
 									]"
@@ -661,7 +323,6 @@
 </template>
 
 <script setup>
-import { usePOSSettingsStore } from "@/stores/posSettings"
 import { usePOSShiftStore } from "@/stores/posShift"
 import {
 	DEFAULT_CURRENCY,
@@ -686,16 +347,11 @@ import { useResponsivePayment } from "@/composables/useResponsivePayment"
 import { useExchangeRate, getPaymentMethodCurrency } from "@/composables/useExchangeRate"
 
 const log = logger.create("PaymentDialog")
-const settingsStore = usePOSSettingsStore()
-const { showWarning, showInfo, showError } = useToast()
+const { showWarning, showError } = useToast()
 
 const props = defineProps({
 	modelValue: Boolean,
 	grandTotal: {
-		type: Number,
-		default: 0,
-	},
-	subtotal: {
 		type: Number,
 		default: 0,
 	},
@@ -707,22 +363,6 @@ const props = defineProps({
 	isOffline: {
 		type: Boolean,
 		default: false,
-	},
-	items: {
-		type: Array,
-		default: () => [],
-	},
-	taxAmount: {
-		type: Number,
-		default: 0,
-	},
-	additionalDiscount: {
-		type: Number,
-		default: 0,
-	},
-	targetDoctype: {
-		type: String,
-		default: "Sales Invoice",
 	},
 	isSubmitting: {
 		type: Boolean,
@@ -741,7 +381,6 @@ const props = defineProps({
 const emit = defineEmits([
 	"update:modelValue",
 	"payment-completed",
-	"update-additional-discount",
 ])
 
 const show = computed({
@@ -758,11 +397,6 @@ const paymentEntries = ref([])
 // consolidated per mode of payment because that is what gets submitted.
 const paymentLog = ref([])
 let paymentLogId = 0
-
-// Delivery date for Sales Orders
-const deliveryDate = ref("")
-const today = new Date().toISOString().split("T")[0]
-const isSalesOrder = computed(() => props.targetDoctype === "Sales Order")
 
 // Column refs for height matching
 const rightColumnRef = ref(null)
@@ -864,13 +498,6 @@ function numpadAddPayment() {
 	}
 }
 
-// Additional discount state
-const localAdditionalDiscount = ref(0)
-// Initialize discount type from settings (default to percentage if enabled, otherwise amount)
-const additionalDiscountType = ref(
-	settingsStore.usePercentageDiscount ? "percentage" : "amount",
-)
-
 const paymentMethodsResource = createResource({
 	url: "pos_next.api.pos_profile.get_payment_methods",
 	makeParams() {
@@ -888,185 +515,6 @@ const paymentMethodsResource = createResource({
 		}
 	},
 })
-
-// Sales Persons state
-const salesPersons = ref([])
-const selectedSalesPersons = ref([])
-const salesPersonSearch = ref("")
-const loadingSalesPersons = ref(false)
-const salesPersonDropdownOpen = ref(false)
-const salesPersonDropdownRef = ref(null)
-
-const salesPersonsResource = createResource({
-	url: "pos_next.api.pos_profile.get_sales_persons",
-	makeParams() {
-		return {
-			pos_profile: props.posProfile,
-		}
-	},
-	auto: false,
-	onSuccess(data) {
-		log.debug("[PaymentDialog] Sales persons loaded:", data)
-		const persons = data?.message || data || []
-		salesPersons.value = persons
-		loadingSalesPersons.value = false
-		// Cache for offline use
-		if (persons.length > 0 && props.posProfile) {
-			const personsWithProfile = persons.map((p) => ({
-				...p,
-				pos_profile: props.posProfile,
-			}))
-			offlineWorker.cacheSalesPersons(personsWithProfile).catch(() => {})
-		}
-	},
-	onError(error) {
-		log.error("[PaymentDialog] Error loading sales persons:", error)
-		salesPersons.value = []
-		loadingSalesPersons.value = false
-	},
-})
-
-// Computed: Available sales persons (exclude already selected, filter by search)
-const availableSalesPersons = computed(() => {
-	const selectedIds = selectedSalesPersons.value.map((p) => p.sales_person)
-	const searchLower = (salesPersonSearch.value || "").toLowerCase()
-
-	return salesPersons.value
-		.filter((person) => {
-			// Exclude already selected
-			if (selectedIds.includes(person.name)) {
-				return false
-			}
-			// Filter by search term if provided
-			if (searchLower) {
-				const name = (
-					person.sales_person_name ||
-					person.name ||
-					""
-				).toLowerCase()
-				return name.includes(searchLower)
-			}
-			return true
-		})
-		.slice(0, 10) // Limit to 10 results for performance
-})
-
-// Computed: Total allocation percentage
-const totalSalesAllocation = computed(() => {
-	return selectedSalesPersons.value.reduce(
-		(sum, p) => sum + (p.allocated_percentage || 0),
-		0,
-	)
-})
-
-// Computed: Validation - sales person is required when enabled and online
-const isSalesPersonValid = computed(() => {
-	// If sales persons feature is disabled, always valid
-	if (!settingsStore.enableSalesPersons) {
-		return true
-	}
-	// Skip validation when offline — sales persons can't be fetched,
-	// don't block the sale. Team data is omitted from offline invoices.
-	if (props.isOffline) {
-		return true
-	}
-	// At least one sales person must be selected
-	return selectedSalesPersons.value.length > 0
-})
-
-// Helper functions for sales persons
-function addSalesPerson(person) {
-	// For Single mode, replace the existing selection with 100%
-	if (settingsStore.isSingleSalesPerson) {
-		selectedSalesPersons.value = [
-			{
-				sales_person: person.name,
-				sales_person_name: person.sales_person_name || person.name,
-				allocated_percentage: 100,
-				commission_rate: person.commission_rate,
-			},
-		]
-		// Close dropdown after single selection
-		salesPersonSearch.value = ""
-		salesPersonDropdownOpen.value = false
-	} else {
-		// For Multiple mode, add to the list and redistribute evenly
-		selectedSalesPersons.value.push({
-			sales_person: person.name,
-			sales_person_name: person.sales_person_name || person.name,
-			allocated_percentage: 0, // Will be recalculated
-			commission_rate: person.commission_rate,
-		})
-		// Redistribute commission evenly among all selected
-		redistributeCommission()
-		// Keep dropdown open for multiple selection, just clear search
-		salesPersonSearch.value = ""
-		// Keep dropdown open so user can continue selecting
-	}
-}
-
-function removeSalesPerson(personName) {
-	const index = selectedSalesPersons.value.findIndex(
-		(p) => p.sales_person === personName,
-	)
-	if (index > -1) {
-		selectedSalesPersons.value.splice(index, 1)
-		// Redistribute commission among remaining
-		if (selectedSalesPersons.value.length > 0) {
-			redistributeCommission()
-		}
-	}
-}
-
-function clearSalesPersons() {
-	selectedSalesPersons.value = []
-	salesPersonSearch.value = ""
-}
-
-// Force re-fetch sales persons — from server when online, from cache when offline
-async function refreshSalesPersons() {
-	if (loadingSalesPersons.value) return
-	loadingSalesPersons.value = true
-	if (props.isOffline) {
-		try {
-			const cached = await offlineWorker.getCachedSalesPersons(props.posProfile)
-			salesPersons.value = cached || []
-		} catch {
-			salesPersons.value = []
-		}
-		loadingSalesPersons.value = false
-	} else {
-		salesPersonsResource.fetch()
-	}
-}
-
-// Auto-retry fetch when dropdown opens and list is empty
-function onSalesPersonFocus() {
-	salesPersonDropdownOpen.value = true
-	// If list is empty and not loading, re-fetch as a safety net
-	if (salesPersons.value.length === 0 && !loadingSalesPersons.value && props.posProfile) {
-		refreshSalesPersons()
-	}
-}
-
-// Redistribute commission evenly among all selected sales persons
-function redistributeCommission() {
-	const count = selectedSalesPersons.value.length
-	if (count === 0) return
-
-	const evenShare = 100 / count
-	selectedSalesPersons.value.forEach((person) => {
-		person.allocated_percentage = evenShare
-	})
-}
-
-// Handle blur event for dropdown
-function handleSalesPersonBlur() {
-	// Delay closing to allow click events on dropdown items
-	setTimeout(() => {
-		salesPersonDropdownOpen.value = false
-	}, 150)
-}
 
 // Load payment methods - from cache if offline, from server if online
 async function loadPaymentMethods() {
@@ -1108,9 +556,6 @@ async function loadPaymentMethods() {
 		loadingPaymentMethods.value = false
 	}
 }
-
-// Currency symbol for display
-const currencySymbol = computed(() => getCurrencySymbol(props.currency))
 
 // ===========================================
 // Foreign cash (Bar EUR) - see README "Paying in euros (Bar EUR)"
@@ -1208,14 +653,6 @@ const totalPaidDisplay = computed(() => {
 		0,
 	)
 	return formatCurrencyUtil(roundCurrency(eur), "EUR")
-})
-
-// Calculate the actual discount amount based on type (percentage or fixed amount)
-const calculatedAdditionalDiscount = computed(() => {
-	if (additionalDiscountType.value === "percentage") {
-		return roundCurrency((props.subtotal * localAdditionalDiscount.value) / 100)
-	}
-	return roundCurrency(localAdditionalDiscount.value)
 })
 
 const remainingAmount = computed(() => {
@@ -1344,79 +781,7 @@ const effectiveRemainingAmount = computed(() => {
 	return remainingAmount.value
 })
 
-// ===========================================
-// Exact Amount Validation Logic
-// When useExactAmount is enabled:
-// - Cash only: allows overpayment (change)
-// - Non-cash only: must be exact amount
-// - Mixed (cash + non-cash): must be exact total
-// ===========================================
-
-// Check if exact amount mode is active
-const isExactAmountModeActive = computed(() => {
-	return settingsStore.useExactAmount
-})
-
-// Check if payment entries contain any cash payments
-const hasCashPayment = computed(() => {
-	return paymentEntries.value.some((entry) => {
-		const method = paymentMethods.value.find(
-			(m) => m.mode_of_payment === entry.mode_of_payment,
-		)
-		return isCashPaymentMethod(method)
-	})
-})
-
-// Check if payment entries contain any non-cash payments
-const hasNonCashPayment = computed(() => {
-	return paymentEntries.value.some((entry) => {
-		const method = paymentMethods.value.find(
-			(m) => m.mode_of_payment === entry.mode_of_payment,
-		)
-		return method && !isCashPaymentMethod(method)
-	})
-})
-
-// Check if current payment scenario allows overpayment (change)
-const allowsOverpayment = computed(() => {
-	// If exact amount mode is not active, allow overpayment
-	if (!isExactAmountModeActive.value) return true
-
-	// If no payments yet, default to allowing overpayment
-	if (paymentEntries.value.length === 0) return true
-
-	// Cash only: allows overpayment
-	if (hasCashPayment.value && !hasNonCashPayment.value) return true
-
-	// Non-cash or mixed: no overpayment allowed
-	return false
-})
-
-// Check if current payment is valid according to exact amount rules
-const isExactAmountValid = computed(() => {
-	if (!isExactAmountModeActive.value) return true
-
-	// If no payments, it's valid (nothing to validate yet)
-	if (paymentEntries.value.length === 0) return true
-
-	// Cash only: always valid (allows overpayment)
-	if (hasCashPayment.value && !hasNonCashPayment.value) return true
-
-	// Non-cash or mixed: total paid must not exceed grand total
-	return totalPaid.value <= roundCurrency(props.grandTotal)
-})
-
 const canComplete = computed(() => {
-	// Check sales person validation first (mandatory when enabled)
-	if (!isSalesPersonValid.value) {
-		return false
-	}
-
-	// Check exact amount validation
-	if (!isExactAmountValid.value) {
-		return false
-	}
-
 	// If write-off is applied and covers the remaining amount, can complete
 	if (applyWriteOff.value && canWriteOff.value) {
 		return paymentEntries.value.length > 0
@@ -1426,26 +791,10 @@ const canComplete = computed(() => {
 	return remainingAmount.value === 0 && paymentEntries.value.length > 0
 })
 
-// Preload payment methods and sales persons when posProfile is set.
-// Watches both posProfile AND enableSalesPersons to fix a race condition:
-// posProfile is available immediately (from shiftStore), but POS settings
-// load asynchronously (from bootstrap/API). When settings load after the
-// posProfile watcher fires, enableSalesPersons is still "Disabled" (default)
-// and the sales persons fetch gets skipped entirely. By watching both
-// dependencies, the fetch triggers as soon as both conditions are met,
-// regardless of which resolves first.
 watch(
-	() => [props.posProfile, settingsStore.enableSalesPersons],
-	([newProfile, salesPersonsEnabled]) => {
-		if (!newProfile) return
-
-		// Payment methods have their own internal loading guard
-		loadPaymentMethods()
-
-		// Fetch sales persons only when: feature is enabled, not already loaded, and not in-flight
-		if (salesPersonsEnabled && salesPersons.value.length === 0 && !loadingSalesPersons.value) {
-			refreshSalesPersons()
-		}
+	() => props.posProfile,
+	(newProfile) => {
+		if (newProfile) loadPaymentMethods()
 	},
 	{ immediate: true },
 )
@@ -1476,13 +825,9 @@ watch(show, (newVal) => {
 		numpadClear()
 		mobileCustomAmount.value = ""
 		lastSelectedMethod.value = null
-		selectedSalesPersons.value = []
-		salesPersonSearch.value = ""
 		applyWriteOff.value = false // Reset write-off state
 		// Retry the shift's EUR rate if it couldn't be fetched yet (no-op once cached)
 		if (!props.isOffline) ensureShiftRate(shiftStore.currentShift?.name, props.currency)
-		// Set default delivery date to today for Sales Orders
-		deliveryDate.value = isSalesOrder.value ? today : ""
 
 		// Debug logging
 		log.debug("[PaymentDialog] Dialog opened with props:", {
@@ -1581,45 +926,6 @@ function quickAddPayment(method) {
 
 	let amt = remainingAmount.value
 
-	// Exact amount validation for non-cash payments
-	if (isExactAmountModeActive.value && !isCashPaymentMethod(method)) {
-		const currentNonCashTotal = paymentEntries.value
-			.filter((entry) => {
-				const m = paymentMethods.value.find(
-					(pm) => pm.mode_of_payment === entry.mode_of_payment,
-				)
-				return m && !isCashPaymentMethod(m)
-			})
-			.reduce((sum, entry) => sum + (entry.amount || 0), 0)
-
-		const maxAllowed = roundCurrency(props.grandTotal) - currentNonCashTotal
-
-		if (maxAllowed <= 0) {
-			showWarning(
-				__("Cannot add more non-cash payments. Use cash for overpayment."),
-			)
-			return
-		}
-
-		// For quick add (long press), always use exact remaining amount
-		amt = maxAllowed
-	}
-
-	// For mixed payments in exact amount mode, validate total doesn't exceed grand total
-	if (
-		isExactAmountModeActive.value &&
-		hasNonCashPayment.value &&
-		isCashPaymentMethod(method)
-	) {
-		const maxAllowed = roundCurrency(props.grandTotal) - totalPaid.value
-		if (maxAllowed <= 0) {
-			showInfo(__("Invoice fully paid. No additional payment needed."))
-			return
-		}
-		// For quick add (long press), use exact remaining to complete payment
-		amt = maxAllowed
-	}
-
 	if (isEurMethod(method)) {
 		if (!(eurRate.value > 0)) {
 			showWarning(__("No EUR exchange rate available"))
@@ -1688,50 +994,6 @@ function addCustomPayment(method, amount) {
 		return
 	}
 
-	// Exact amount validation for non-cash payments
-	if (isExactAmountModeActive.value && !isCashPaymentMethod(method)) {
-		// Calculate the remaining amount after ALL existing payments (cash + non-cash)
-		// Non-cash payments in exact amount mode must equal the remaining balance exactly
-		const maxAllowed = roundCurrency(props.grandTotal - totalPaid.value)
-
-		if (maxAllowed <= 0) {
-			showWarning(
-				__("Cannot add more non-cash payments. Use cash for overpayment."),
-			)
-			return
-		}
-
-		// Warn and reject if amount doesn't match exact remaining (use rounded comparison to avoid floating-point issues)
-		if (roundCurrency(amt) !== maxAllowed) {
-			showWarning(
-				__("Non-cash payment must equal {0} exactly", [
-					formatCurrency(maxAllowed),
-				]),
-			)
-			return
-		}
-
-		// Use the maxAllowed value to ensure exact match
-		amt = maxAllowed
-	}
-
-	// For mixed payments in exact amount mode, validate total doesn't exceed grand total
-	if (
-		isExactAmountModeActive.value &&
-		hasNonCashPayment.value &&
-		isCashPaymentMethod(method)
-	) {
-		const newTotal = totalPaid.value + amt
-		if (newTotal > roundCurrency(props.grandTotal)) {
-			showWarning(
-				__("Mixed payment cannot exceed invoice total. Limit: {0}", [
-					formatCurrency(roundCurrency(props.grandTotal) - totalPaid.value),
-				]),
-			)
-			return
-		}
-	}
-
 	_upsertPaymentEntry(method, amt, foreignAmount)
 
 	log.debug("[PaymentDialog] Payment added, new entries:", paymentEntries.value)
@@ -1744,7 +1006,6 @@ function completePayment() {
 		totalPaid: totalPaid.value,
 		grandTotal: props.grandTotal,
 		paymentEntries: paymentEntries.value,
-		salesPersons: selectedSalesPersons.value,
 		writeOff: {
 			canWriteOff: canWriteOff.value,
 			applyWriteOff: applyWriteOff.value,
@@ -1761,9 +1022,6 @@ function completePayment() {
 		payments: paymentEntries.value,
 		change_amount: changeAmount.value,
 		paid_amount: totalPaid.value,
-		sales_team:
-			selectedSalesPersons.value.length > 0 ? selectedSalesPersons.value : null,
-		delivery_date: isSalesOrder.value ? deliveryDate.value : null,
 		// Write-off data
 		write_off_amount: writeOffAmount.value,
 		is_write_off: writeOffAmount.value > 0,
@@ -1789,106 +1047,6 @@ function formatCurrency(amount) {
 	return formatCurrencyUtil(Number.parseFloat(amount || 0), props.currency)
 }
 
-// Additional discount handlers
-function handleAdditionalDiscountChange() {
-	let discountValue = localAdditionalDiscount.value
-	let discountAmount = 0
-
-	// If percentage mode, calculate amount
-	if (additionalDiscountType.value === "percentage") {
-		// Validate against max_discount_allowed if configured
-		if (
-			settingsStore.maxDiscountAllowed > 0 &&
-			discountValue > settingsStore.maxDiscountAllowed
-		) {
-			localAdditionalDiscount.value = settingsStore.maxDiscountAllowed
-			discountValue = settingsStore.maxDiscountAllowed
-			// Show warning toast
-			showWarning(
-				__("Maximum allowed discount is {0}%", [
-					settingsStore.maxDiscountAllowed,
-				]),
-			)
-		}
-
-		// Ensure percentage is between 0-100
-		if (discountValue > 100) {
-			localAdditionalDiscount.value = 100
-			discountValue = 100
-		}
-
-		// Convert percentage to amount
-		discountAmount = (props.subtotal * discountValue) / 100
-	} else {
-		// Amount mode
-		discountAmount = discountValue
-
-		// For amount mode, check if it exceeds percentage limit when converted
-		if (settingsStore.maxDiscountAllowed > 0 && props.subtotal > 0) {
-			const percentageEquivalent = (discountAmount / props.subtotal) * 100
-			if (percentageEquivalent > settingsStore.maxDiscountAllowed) {
-				const maxAmount =
-					(props.subtotal * settingsStore.maxDiscountAllowed) / 100
-				localAdditionalDiscount.value = maxAmount
-				discountAmount = maxAmount
-				// Show warning toast
-				showWarning(
-					__("Maximum allowed discount is {0}% ({1} {2})", [
-						settingsStore.maxDiscountAllowed,
-						props.currency,
-						maxAmount.toFixed(2),
-					]),
-				)
-			}
-		}
-	}
-
-	// Ensure discount doesn't exceed subtotal
-	if (discountAmount > props.subtotal) {
-		if (additionalDiscountType.value === "amount") {
-			localAdditionalDiscount.value = props.subtotal
-		}
-		discountAmount = props.subtotal
-	}
-
-	// Ensure non-negative
-	if (discountAmount < 0) {
-		localAdditionalDiscount.value = 0
-		discountAmount = 0
-	}
-
-	emit("update-additional-discount", discountAmount)
-}
-
-function handleAdditionalDiscountTypeChange() {
-	// Don't reset - preserve last value when toggling type
-	// Just recalculate to ensure it's within limits
-	handleAdditionalDiscountChange()
-}
-
-function incrementDiscount() {
-	const step = additionalDiscountType.value === "percentage" ? 1 : 5
-	localAdditionalDiscount.value = (localAdditionalDiscount.value || 0) + step
-	handleAdditionalDiscountChange()
-}
-
-function decrementDiscount() {
-	const step = additionalDiscountType.value === "percentage" ? 1 : 5
-	const newValue = (localAdditionalDiscount.value || 0) - step
-	localAdditionalDiscount.value = newValue < 0 ? 0 : newValue
-	handleAdditionalDiscountChange()
-}
-
-// Watch for dialog open to sync additional discount from parent
-watch(
-	() => props.modelValue,
-	(isOpen) => {
-		if (isOpen) {
-			// Only sync when dialog opens, not continuously
-			localAdditionalDiscount.value = props.additionalDiscount || 0
-		}
-	},
-)
 </script>
 
 <style>

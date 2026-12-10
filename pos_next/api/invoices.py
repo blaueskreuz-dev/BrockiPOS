@@ -306,14 +306,11 @@ def update_invoice(data):
         data = json.loads(data) if isinstance(data, str) else data
 
         pos_profile = data.get("pos_profile")
-        doctype = data.get("doctype", "Sales Invoice")
-
-        # Ensure the document type is set
-        data.setdefault("doctype", doctype)
+        data["doctype"] = DOCTYPE_SALES_INVOICE
 
         # Create or update invoice
         if data.get("name"):
-            invoice_doc = frappe.get_doc(doctype, data.get("name"))
+            invoice_doc = frappe.get_doc(DOCTYPE_SALES_INVOICE, data.get("name"))
             invoice_doc.update(data)
         else:
             invoice_doc = frappe.get_doc(data)
@@ -344,7 +341,7 @@ def update_invoice(data):
             pos_profile_doc.company if pos_profile_doc else None
         )
 
-        if company and invoice_doc.get("payments") and doctype == "Sales Invoice":
+        if company and invoice_doc.get("payments"):
             _set_payment_accounts(invoice_doc.payments, company)
 
         # Ensure customer exists
@@ -445,12 +442,10 @@ def update_invoice(data):
             # prevents rounding issues and ensures UI matches invoice
 
 
-        # Set invoice flags BEFORE calculations
-        if doctype == "Sales Invoice":
-            invoice_doc.is_pos = 1
-            invoice_doc.update_stock = 1
-            if pos_profile_doc and pos_profile_doc.warehouse:
-                invoice_doc.set_warehouse = pos_profile_doc.warehouse
+        invoice_doc.is_pos = 1
+        invoice_doc.update_stock = 1
+        if pos_profile_doc and pos_profile_doc.warehouse:
+            invoice_doc.set_warehouse = pos_profile_doc.warehouse
 
         # ========================================================================
         # ROUNDING CONFIGURATION
@@ -504,8 +499,7 @@ def update_invoice(data):
 
         # For return invoices, ensure payments are negative
         if invoice_doc.get("is_return"):
-            # Return handling is primarily for Sales Invoice
-            if doctype == "Sales Invoice" and invoice_doc.get("payments"):
+            if invoice_doc.get("payments"):
                 for payment in invoice_doc.payments:
                     payment.amount = -abs(payment.amount)
                     if payment.base_amount:
@@ -788,7 +782,7 @@ def submit_invoice(invoice=None, data=None):
         data = {}
 
     pos_profile = invoice.get("pos_profile")
-    doctype = invoice.get("doctype", "Sales Invoice")
+    invoice["doctype"] = DOCTYPE_SALES_INVOICE
 
     # ========================================================================
     # OFFLINE INVOICE DEDUPLICATION
@@ -822,21 +816,19 @@ def submit_invoice(invoice=None, data=None):
         invoice_name = invoice.get("name")
 
         # Get or create invoice
-        if not invoice_name or not frappe.db.exists(doctype, invoice_name):
+        if not invoice_name or not frappe.db.exists(DOCTYPE_SALES_INVOICE, invoice_name):
             created = update_invoice(json.dumps(invoice))
             if not created or not isinstance(created, dict):
                 frappe.throw(_("Failed to create invoice draft"))
             invoice_name = created.get("name")
             if not invoice_name:
                 frappe.throw(_("Failed to get invoice name from draft"))
-            invoice_doc = frappe.get_doc(doctype, invoice_name)
+            invoice_doc = frappe.get_doc(DOCTYPE_SALES_INVOICE, invoice_name)
         else:
-            invoice_doc = frappe.get_doc(doctype, invoice_name)
+            invoice_doc = frappe.get_doc(DOCTYPE_SALES_INVOICE, invoice_name)
             invoice_doc.update(invoice)
 
-        # Ensure update_stock is set for Sales Invoice
-        if doctype == "Sales Invoice":
-            invoice_doc.update_stock = 1
+        invoice_doc.update_stock = 1
 
         # Copy accounting dimensions from POS Profile if not already set
         if pos_profile and not invoice_doc.get("branch"):
@@ -856,26 +848,12 @@ def submit_invoice(invoice=None, data=None):
                 )
 
         # Set accounts for all payment methods before saving
-        if doctype == "Sales Invoice" and hasattr(invoice_doc, "payments"):
+        if hasattr(invoice_doc, "payments"):
             _set_payment_accounts(invoice_doc.payments, invoice_doc.company)
-
-        # Handle sales team (multiple sales persons)
-        sales_team_data = invoice.get("sales_team") or data.get("sales_team")
-        if sales_team_data and isinstance(sales_team_data, list):
-            # Clear existing sales team entries
-            invoice_doc.sales_team = []
-
-            # Add new sales team entries
-            for member in sales_team_data:
-                if member and isinstance(member, dict):
-                    invoice_doc.append("sales_team", {
-                        "sales_person": member.get("sales_person"),
-                        "allocated_percentage": member.get("allocated_percentage", 0),
-                    })
 
         # Handle write-off amount if provided
         write_off_amount = flt(data.get("write_off_amount") or invoice.get("write_off_amount") or 0)
-        if write_off_amount > 0 and doctype == "Sales Invoice":
+        if write_off_amount > 0:
             # Get write-off account and cost center from POS Profile
             if pos_profile:
                 try:
@@ -918,17 +896,16 @@ def submit_invoice(invoice=None, data=None):
             _complete_offline_sync(sync_record_name, invoice_doc.name)
 
         # Log manual rate edits for audit trail (only after successful submission)
-        if doctype == DOCTYPE_SALES_INVOICE:
-            incoming_items = invoice.get("items") or []
-            for item in incoming_items:
-                if cint(item.get(FIELD_IS_RATE_MANUALLY_EDITED)):
-                    log_manual_rate_edit({
-                        FIELD_ITEM_CODE: item.get(FIELD_ITEM_CODE),
-                        "item_name": item.get("item_name"),
-                        FIELD_RATE: flt(item.get(FIELD_RATE)),
-                        FIELD_ORIGINAL_RATE: flt(item.get(FIELD_ORIGINAL_RATE) or item.get(FIELD_PRICE_LIST_RATE)),
-                        FIELD_IS_RATE_MANUALLY_EDITED: 1
-                    }, invoice_doc.name)
+        incoming_items = invoice.get("items") or []
+        for item in incoming_items:
+            if cint(item.get(FIELD_IS_RATE_MANUALLY_EDITED)):
+                log_manual_rate_edit({
+                    FIELD_ITEM_CODE: item.get(FIELD_ITEM_CODE),
+                    "item_name": item.get("item_name"),
+                    FIELD_RATE: flt(item.get(FIELD_RATE)),
+                    FIELD_ORIGINAL_RATE: flt(item.get(FIELD_ORIGINAL_RATE) or item.get(FIELD_PRICE_LIST_RATE)),
+                    FIELD_IS_RATE_MANUALLY_EDITED: 1
+                }, invoice_doc.name)
 
         # Return complete invoice details
         result = {

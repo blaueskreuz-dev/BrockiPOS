@@ -17,8 +17,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		posProfile,
 		posOpeningShift,
 		payments,
-		salesTeam,
-		additionalDiscount,
 		isSubmitting,
 		addItem,
 		removeItem,
@@ -37,7 +35,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	// Additional cart state
 	const cartDiscountApplied = ref(false)
 	const currentDraftId = ref(null)
-	const targetDoctype = ref("Sales Invoice")
 
 	// Toast composable
 	const { showSuccess, showError, showWarning } = useToast()
@@ -53,19 +50,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		customer.value = null
 		cartDiscountApplied.value = false
 		currentDraftId.value = null
-		targetDoctype.value = "Sales Invoice"
 	}
 
-	function setTargetDoctype(doctype) {
-		targetDoctype.value = doctype
-	}
-
-	const deliveryDate = ref("")
 	const writeOffAmount = ref(0)
-
-	function setDeliveryDate(date) {
-		deliveryDate.value = date
-	}
 
 	function setWriteOffAmount(amount) {
 		writeOffAmount.value = amount || 0
@@ -81,18 +68,13 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			return
 		}
 
-		const result = await baseSubmitInvoice(targetDoctype.value, deliveryDate.value, writeOffAmount.value)
+		const result = await baseSubmitInvoice(writeOffAmount.value)
 		// Reset write-off amount after successful submission
 		if (result) {
 			writeOffAmount.value = 0
 		}
 		return result
 	}
-
-	async function createSalesOrder() {
-		return await submitInvoice()
-	}
-
 
 
 	function setCustomer(selectedCustomer) {
@@ -167,8 +149,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		posProfile,
 		posOpeningShift,
 		payments,
-		salesTeam,
-		additionalDiscount,
 		cartDiscountApplied,
 		currentDraftId,
 
@@ -193,13 +173,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
-
-		// Sales Order feature
-		targetDoctype,
-		setTargetDoctype,
-		createSalesOrder,
-		deliveryDate,
-		setDeliveryDate,
 
 		// Write-off feature
 		writeOffAmount,

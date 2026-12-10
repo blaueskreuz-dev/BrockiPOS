@@ -33,8 +33,6 @@ export {
 	isManualOffline,
 	cachePaymentMethodsFromServer,
 	getCachedPaymentMethods,
-	cacheSalesPersonsFromServer,
-	getCachedSalesPersons,
 	getCachedItem,
 	needsCacheRefresh,
 	clearAllCache,

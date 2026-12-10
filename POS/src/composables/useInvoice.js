@@ -36,10 +36,8 @@ export function useInvoice() {
 	const invoiceItems = ref([])
 	const customer = ref(null)
 	const payments = ref([])
-	const salesTeam = ref([]) // Sales team for Sales Invoice
 	const posProfile = ref(null)
 	const posOpeningShift = ref(null) // POS Opening Shift name
-	const additionalDiscount = ref(0)
 
 	// Submission state - prevents duplicate submissions
 	const isSubmitting = ref(false)
@@ -103,14 +101,10 @@ export function useInvoice() {
 	// Use roundCurrency for monetary totals to match ERPNext's currency precision (from System Settings)
 	const subtotal = computed(() => roundCurrency(_cachedSubtotal.value))
 	const totalTax = computed(() => roundCurrency(_cachedTotalTax.value))
-	const totalDiscount = computed(() =>
-		roundCurrency(_cachedTotalDiscount.value + (additionalDiscount.value || 0)),
+	const totalDiscount = computed(() => roundCurrency(_cachedTotalDiscount.value))
+	const unroundedGrandTotal = computed(() =>
+		roundCurrency(_cachedSubtotal.value - _cachedTotalDiscount.value),
 	)
-	const unroundedGrandTotal = computed(() => {
-		const discount =
-			_cachedTotalDiscount.value + (additionalDiscount.value || 0)
-		return roundCurrency(_cachedSubtotal.value - discount)
-	})
 
 	const grandTotal = computed(() =>
 		settingsStore.disableRoundedTotal
@@ -440,42 +434,7 @@ export function useInvoice() {
 		}))
 	}
 
-	async function saveDraft(targetDoctype = "Sales Invoice") {
-		/**
-		 * Save invoice as draft (Step 1)
-		 * This creates the invoice with docstatus=0
-		 */
-		// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
-		const rawItems = toRaw(invoiceItems.value)
-		const rawPayments = toRaw(payments.value)
-
-		const invoiceData = {
-			doctype: targetDoctype,
-			pos_profile: posProfile.value,
-			posa_pos_opening_shift: posOpeningShift.value,
-			customer: customer.value?.name || customer.value,
-			items: formatItemsForSubmission(rawItems),
-			payments: serializeInvoicePayments(rawPayments),
-			discount_amount: additionalDiscount.value || 0,
-			is_pos: 1,
-			update_stock: 1,
-		}
-
-		if (targetDoctype === "Sales Order") {
-			const today = new Date().toISOString().split("T")[0]
-			invoiceData.delivery_date = today
-			invoiceData.transaction_date = today
-		}
-
-		const result = await updateInvoiceResource.submit({ data: invoiceData })
-		return result?.data || result
-	}
-
-	async function submitInvoice(
-		targetDoctype = "Sales Invoice",
-		deliveryDate = null,
-		writeOffAmount = 0,
-	) {
+	async function submitInvoice(writeOffAmount = 0) {
 		/**
 		 * Two-step submission process with mutex protection:
 		 * 1. Create/update draft invoice
@@ -485,8 +444,6 @@ export function useInvoice() {
 		 * - Rapid double-clicks on payment buttons
 		 * - Concurrent submissions from multiple UI interactions
 		 *
-		 * @param {string} targetDoctype - The document type to create (Sales Invoice or Sales Order)
-		 * @param {string|null} deliveryDate - Delivery date for Sales Orders
 		 * @param {number} writeOffAmount - Amount to write off (small remaining balances)
 		 */
 		return await submitMutex.withLock(async () => {
@@ -505,30 +462,16 @@ export function useInvoice() {
 				// Use toRaw() to ensure we get current, non-reactive values (prevents stale cached quantities)
 				const rawItems = toRaw(invoiceItems.value)
 				const rawPayments = toRaw(payments.value)
-				const rawSalesTeam = toRaw(salesTeam.value)
 
 				const invoiceData = {
-					doctype: targetDoctype,
+					doctype: "Sales Invoice",
 					pos_profile: posProfile.value,
 					posa_pos_opening_shift: posOpeningShift.value,
 					customer: customer.value?.name || customer.value,
 					items: formatItemsForSubmission(rawItems),
 					payments: serializeInvoicePayments(rawPayments),
-					discount_amount: additionalDiscount.value || 0,
 					is_pos: 1,
 					update_stock: 1, // Critical: Ensures stock is updated
-				}
-
-				if (targetDoctype === "Sales Order" && deliveryDate) {
-					invoiceData.delivery_date = deliveryDate
-				}
-
-				// Add sales_team if provided
-				if (rawSalesTeam && rawSalesTeam.length > 0) {
-					invoiceData.sales_team = rawSalesTeam.map((member) => ({
-						sales_person: member.sales_person,
-						allocated_percentage: member.allocated_percentage || 0,
-					}))
 				}
 
 				const draftInvoice = await updateInvoiceResource.submit({
@@ -672,7 +615,6 @@ export function useInvoice() {
 	function resetInvoice() {
 		invoiceItems.value = []
 		payments.value = []
-		additionalDiscount.value = 0
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0
@@ -691,7 +633,6 @@ export function useInvoice() {
 	async function clearCart() {
 		invoiceItems.value = []
 		payments.value = []
-		additionalDiscount.value = 0
 
 		// Reset incremental cache
 		_cachedSubtotal.value = 0
@@ -730,10 +671,8 @@ export function useInvoice() {
 		invoiceItems,
 		customer,
 		payments,
-		salesTeam,
 		posProfile,
 		posOpeningShift,
-		additionalDiscount,
 		isSubmitting,
 
 		// Computed
@@ -757,7 +696,6 @@ export function useInvoice() {
 		addPayment,
 		removePayment,
 		updatePayment,
-		saveDraft,
 		submitInvoice,
 		resetInvoice,
 		clearCart,

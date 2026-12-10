@@ -39,9 +39,8 @@ export async function cleanupUserSession() {
 	uiStore.resetAllDialogs()
 
 	// 3. Reset composable singletons
-	const { clearLock, stopActivityTracking } = useSessionLock()
+	const { clearLock } = useSessionLock()
 	clearLock()
-	stopActivityTracking()
 
 	// Reset shift state
 	shiftState.value = {

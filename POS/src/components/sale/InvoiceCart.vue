@@ -218,7 +218,6 @@ const emit = defineEmits([
 	"remove-item", // (rowId) - Remove line from cart
 	"proceed-to-payment", // () - Navigate to payment screen
 	"edit-item", // (item) - Open item edit dialog
-	// "create-sales-order", // () - Create Sales Order // Removed as per instruction
 ]);
 
 // Cart sort composable (must be after defineProps)
@@ -375,10 +374,6 @@ async function handleUpdateItem(updatedItem) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Event Handlers & Lifecycle
 // ─────────────────────────────────────────────────────────────────────────────
-
-function selectDocType(type) {
-	cartStore.setTargetDoctype(type);
-}
 
 /**
  * Handle clicks outside interactive elements.

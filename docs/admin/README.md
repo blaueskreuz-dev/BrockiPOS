@@ -5,3 +5,4 @@ The admin guide explains how a Brocki is set up and managed in the ERPNext desk:
 ## Chapters
 
 - [POS Profile](01_pos_profile.md): one Brocki location
+- [POS Settings](02_pos_settings.md): POS options of a location

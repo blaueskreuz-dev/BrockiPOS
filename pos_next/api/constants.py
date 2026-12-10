@@ -18,40 +18,20 @@ Note: Some settings are derived from POS Profile as single source of truth:
 POS_SETTINGS_FIELDS = [
 	"name",
 	"enabled",
-	"allow_user_to_edit_additional_discount",
-	"allow_user_to_edit_item_discount",
 	"allow_user_to_edit_rate",
-	"use_percentage_discount",
 	"max_discount_allowed",
-	"use_exact_amount",
-	"decimal_precision",
-	"enable_sales_persons",
+	"allow_print_last_invoice",
 	"silent_print",
-	"allow_sales_order",
-	"allow_select_sales_order",
-	"create_only_sales_order",
-	"enable_session_lock",
-	"session_lock_timeout",
 ]
 
 # Default POS Settings values
 # Used when no POS Settings found or on error
 DEFAULT_POS_SETTINGS = {
 	"enabled": 0,
-	"allow_user_to_edit_additional_discount": 0,
-	"allow_user_to_edit_item_discount": 1,
 	"allow_user_to_edit_rate": 0,
-	"use_percentage_discount": 0,
 	"max_discount_allowed": 0,
 	"disable_rounded_total": 0,  # Derived from POS Profile
 	"allow_write_off_change": 0,  # Derived from POS Profile
-	"use_exact_amount": 0,
-	"decimal_precision": "2",
-	"enable_sales_persons": "Disabled",
-	"silent_print": 0,
-	"allow_sales_order": 0,
-	"allow_select_sales_order": 0,
-	"create_only_sales_order": 0,
-	"enable_session_lock": 0,
-	"session_lock_timeout": 5,
+	"allow_print_last_invoice": 1,
+	"silent_print": 1,
 }

@@ -164,11 +164,7 @@ const buffer = ref(null)
 const currencySymbol = computed(() => getCurrencySymbol(props.currency))
 
 const canEditRate = computed(() => settingsStore.allowUserToEditRate)
-const canEditDiscount = computed(
-	() =>
-		settingsStore.allowItemDiscount &&
-		!localItem.value?.custom_no_cart_discount,
-)
+const canEditDiscount = computed(() => !localItem.value?.custom_no_cart_discount)
 
 const tabs = computed(() =>
 	[

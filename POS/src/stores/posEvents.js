@@ -219,9 +219,6 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 		// Pricing/discount changes
 		const pricingFields = [
 			'max_discount_allowed',
-			'use_percentage_discount',
-			'allow_user_to_edit_additional_discount',
-			'allow_user_to_edit_item_discount',
 			'allow_user_to_edit_rate',
 			'disable_rounded_total',
 		]
@@ -249,27 +246,6 @@ export const usePOSEventsStore = defineStore('posEvents', () => {
 				type: 'settings:sales-operations-changed',
 				payload: {
 					changes: salesChanges.reduce((acc, field) => {
-						acc[field] = changes[field]
-						return acc
-					}, {})
-				}
-			})
-		}
-
-		// Display settings changes
-		const displayFields = [
-			'default_card_view',
-			'display_item_code',
-			'hide_expected_amount',
-			'display_discount_percentage',
-			'display_discount_amount'
-		]
-		const displayChanges = displayFields.filter(field => field in changes)
-		if (displayChanges.length > 0) {
-			events.push({
-				type: 'settings:display-changed',
-				payload: {
-					changes: displayChanges.reduce((acc, field) => {
 						acc[field] = changes[field]
 						return acc
 					}, {})

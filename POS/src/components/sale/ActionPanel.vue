@@ -93,6 +93,7 @@
 				</span>
 			</button>
 			<button
+				v-if="allowReprint"
 				type="button"
 				:class="['col-span-2', buttonClass]"
 				@click="emit('reprint-last')"
@@ -158,6 +159,7 @@
 	const props = defineProps({
 		cartEmpty: Boolean,
 		cartDiscountApplied: Boolean,
+		allowReprint: Boolean,
 		items: { type: Array, default: () => [] },
 		subtotal: { type: Number, default: 0 },
 		taxAmount: { type: Number, default: 0 },

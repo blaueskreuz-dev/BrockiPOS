@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import cint, flt
+from frappe.utils import flt
 
 
 class POSSettings(Document):
@@ -13,12 +13,6 @@ class POSSettings(Document):
 		max_discount = flt(self.max_discount_allowed)
 		if max_discount < 0 or max_discount > 100:
 			frappe.throw("Max Discount Allowed must be between 0 and 100")
-
-		# Guard against None values and validate search limit
-		if self.use_limit_search:
-			search_limit = cint(self.search_limit)
-			if search_limit <= 0:
-				frappe.throw("Search Limit must be greater than 0")
 
 
 @frappe.whitelist()

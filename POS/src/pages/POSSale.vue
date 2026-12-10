@@ -112,6 +112,7 @@
 					<!-- Action panel (Desktop): right column spanning cart and items -->
 					<ActionPanel v-if="uiStore.isDesktop" class="col-start-2 row-start-1 row-span-2 min-w-0"
 						:cart-empty="cartStore.isEmpty" :cart-discount-applied="cartStore.cartDiscountApplied"
+						:allow-reprint="posSettingsStore.allowPrintLastInvoice"
 						:items="cartStore.invoiceItems" :subtotal="cartStore.subtotal" :tax-amount="cartStore.totalTax"
 						:discount-amount="cartStore.totalDiscount" :rounding-adjustment="cartStore.roundingAdjustment"
 						:currency="shiftStore.profileCurrency"
@@ -169,14 +170,11 @@
 
 			<!-- Payment Dialog -->
 			<PaymentDialog v-model="uiStore.showPaymentDialog" :grand-total="cartStore.grandTotal"
-				:subtotal="cartStore.subtotal" :pos-profile="shiftStore.profileName"
+				:pos-profile="shiftStore.profileName"
 				:currency="shiftStore.profileCurrency" :is-offline="offlineStore.isOffline"
 				:allow-write-off="posSettingsStore.allowWriteOffChange" :write-off-limit="shiftStore.writeOffLimit"
-				:additional-discount="cartStore.additionalDiscount" :items="cartStore.invoiceItems"
-				:tax-amount="cartStore.totalTax"
-				:target-doctype="cartStore.targetDoctype" :is-submitting="cartStore.isSubmitting"
-				@payment-completed="handlePaymentCompleted"
-				@update-additional-discount="handleAdditionalDiscountUpdate" />
+				:is-submitting="cartStore.isSubmitting"
+				@payment-completed="handlePaymentCompleted" />
 
 			<!-- Shift Opening Dialog -->
 			<ShiftOpeningDialog v-model="uiStore.showOpenShiftDialog" @shift-opened="handleShiftOpened" />
@@ -470,7 +468,6 @@ useCustomerDisplayPublisher({
 });
 
 // Session lock (inactivity + tab-refocus)
-const { configure: configureSessionLock, startActivityTracking, stopActivityTracking } = useSessionLock();
 
 // POS Events system
 const {
@@ -573,12 +570,6 @@ onMounted(async () => {
 
 		// Reload settings to ensure all computed properties are fresh
 		await posSettingsStore.reloadSettings();
-
-		// Reconfigure session lock in case security settings changed
-		configureSessionLock({
-			enabled: posSettingsStore.enableSessionLock,
-			timeoutMinutes: posSettingsStore.sessionLockTimeout,
-		});
 	});
 
 	// QZ Tray lifecycle — lazy connect when silent print is enabled
@@ -605,7 +596,6 @@ onMounted(async () => {
 	// Store cleanup function for unmount
 	onUnmounted(() => {
 		document.removeEventListener("visibilitychange", handleVisibilityChange);
-		stopActivityTracking();
 		qzDisconnect();
 	});
 
@@ -621,7 +611,6 @@ onMounted(async () => {
 		const currentInitKey = `${shiftStore.profileName}::${shiftStore.currentShift?.name}`;
 		if (_initializedKey && _initializedKey === currentInitKey) {
 			log.debug("Skipping init — already initialized (remount)");
-			startActivityTracking();
 			updateLayoutBounds();
 			return;
 		}
@@ -634,7 +623,6 @@ onMounted(async () => {
 			} catch {
 				// Original caller handles errors; this mount just waits
 			}
-			if (_initializedKey) startActivityTracking();
 			updateLayoutBounds();
 			return;
 		}
@@ -642,9 +630,6 @@ onMounted(async () => {
 		_posInitPromise = initPOS();
 		await _posInitPromise;
 		_posInitPromise = null;
-
-		// Start session lock tracking only after POS is fully ready
-		if (_initializedKey) startActivityTracking();
 
 		updateLayoutBounds();
 	} catch (error) {
@@ -684,12 +669,6 @@ onMounted(async () => {
 			log.error("Failed to load POS settings:", settingsResult.reason);
 			return;
 		}
-
-		// Configure session lock from settings
-		configureSessionLock({
-			enabled: posSettingsStore.enableSessionLock,
-			timeoutMinutes: posSettingsStore.sessionLockTimeout,
-		});
 
 		// Load tax rules (depends on settings being loaded)
 		await cartStore.loadTaxRules(shiftStore.profileName);
@@ -779,19 +758,11 @@ async function handleShiftOpened() {
 		return;
 	}
 
-	// Configure session lock from settings
-	configureSessionLock({
-		enabled: posSettingsStore.enableSessionLock,
-		timeoutMinutes: posSettingsStore.sessionLockTimeout,
-	});
-
 	// Load tax rules (depends on settings being loaded)
 	await cartStore.loadTaxRules(shiftStore.profileName);
 
 	_initializedProfile = shiftStore.profileName;
 
-	// Start session lock tracking now that a shift is open and POS is ready
-	startActivityTracking();
 	showSuccess(__("You can now start making sales"));
 }
 
@@ -809,14 +780,6 @@ function handlePriceEntered(price) {
 
 async function handleEditItem(updatedItem) {
 	await cartStore.updateItemDetails(updatedItem.row_id, updatedItem);
-}
-
-function handleAdditionalDiscountUpdate(discountAmount) {
-	// Update the additional discount value in the cart store
-	cartStore.additionalDiscount = discountAmount;
-
-	// Rebuild the cache to recalculate totals
-	cartStore.rebuildIncrementalCache();
 }
 
 function handleProceedToPayment() {
@@ -863,11 +826,7 @@ function applyPaymentToCart(paymentData) {
 	cartStore.payments = Array.isArray(paymentData.payments)
 		? paymentData.payments.map((p) => ({ ...p }))
 		: [];
-	cartStore.salesTeam = Array.isArray(paymentData.sales_team) ? paymentData.sales_team : [];
 
-	if (paymentData.delivery_date) {
-		cartStore.setDeliveryDate(paymentData.delivery_date);
-	}
 	if (paymentData.write_off_amount > 0) {
 		cartStore.setWriteOffAmount(paymentData.write_off_amount);
 	}
@@ -907,7 +866,6 @@ function buildOfflineInvoice(paymentData, customer) {
 		customer,
 		items: cartStore.formatItemsForSubmission(cartStore.invoiceItems),
 		payments: JSON.parse(JSON.stringify(cartStore.payments)),
-		sales_team: JSON.parse(JSON.stringify(cartStore.salesTeam || [])),
 		grand_total: cartStore.grandTotal,
 		total_tax: cartStore.totalTax,
 		total_discount: cartStore.totalDiscount,

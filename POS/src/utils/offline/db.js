@@ -48,9 +48,6 @@ const CURRENT_SCHEMA = {
 	// Payment methods cache
 	payment_methods: "&mode_of_payment, pos_profile",
 
-	// Sales persons cache
-	sales_persons: "&name, pos_profile",
-
 	// Drafts (already handled by draftManager, but keeping for consistency)
 	drafts: "++id, draft_id, timestamp",
 

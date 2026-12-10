@@ -14,3 +14,5 @@ pos_next.patches.brocki.remove_credit_sales
 pos_next.patches.brocki.remove_barcode_rules_brands
 pos_next.patches.brocki.reissue_qz_server_certificate
 pos_next.patches.brocki.remove_unused_pos_profile_fields
+pos_next.patches.brocki.remove_unused_pos_settings_fields
+pos_next.patches.brocki.remove_sales_order_fields

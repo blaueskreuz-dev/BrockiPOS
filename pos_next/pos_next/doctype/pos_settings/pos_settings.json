@@ -9,46 +9,12 @@
   "section_break_localization",
   "allowed_locales",
   "section_break_general",
-  "allow_user_to_edit_additional_discount",
-  "allow_user_to_edit_item_discount",
   "allow_user_to_edit_rate",
-  "use_percentage_discount",
   "max_discount_allowed",
   "column_break_general",
-  "use_exact_amount",
-  "enable_sales_persons",
-  "section_break_display",
-  "default_card_view",
-  "display_item_code",
-  "column_break_display",
-  "hide_expected_amount",
-  "display_discount_percentage",
-  "display_discount_amount",
-  "section_break_operations",
-  "allow_sales_order",
-  "allow_select_sales_order",
-  "create_only_sales_order",
-  "column_break_operations",
-  "section_break_pricing",
-  "decimal_precision",
   "section_break_printing",
   "allow_print_last_invoice",
-  "silent_print",
-  "section_break_delivery",
-  "use_delivery_charges",
-  "auto_set_delivery_charges",
-  "section_break_advanced",
-  "use_limit_search",
-  "search_limit",
-  "column_break_advanced",
-  "allow_submissions_in_background_job",
-  "allow_delete_offline_invoice",
-  "allow_change_posting_date",
-  "section_break_misc",
-  "input_qty",
-  "section_break_security",
-  "enable_session_lock",
-  "session_lock_timeout"
+  "silent_print"
  ],
  "fields": [
   {
@@ -73,7 +39,7 @@
    "label": "Localization"
   },
   {
-   "description": "Select languages available in the POS language switcher. If empty, defaults to English and Arabic.",
+   "description": "Select languages available in the POS language switcher. If empty, German and English are available.",
    "fieldname": "allowed_locales",
    "fieldtype": "Table MultiSelect",
    "label": "Allowed Languages",
@@ -86,31 +52,10 @@
   },
   {
    "default": "0",
-   "description": "Enable cart-wide discount",
-   "fieldname": "allow_user_to_edit_additional_discount",
-   "fieldtype": "Check",
-   "label": "Allow Additional Discount"
-  },
-  {
-   "default": "1",
-   "description": "Enable item-level discount in edit dialog",
-   "fieldname": "allow_user_to_edit_item_discount",
-   "fieldtype": "Check",
-   "label": "Allow Item Discount"
-  },
-  {
-   "default": "0",
    "description": "Allow user to edit item rate in cart. Rate editing is automatically disabled when promotional offers are applied to an item.",
    "fieldname": "allow_user_to_edit_rate",
    "fieldtype": "Check",
    "label": "Allow User To Edit Rate"
-  },
-  {
-   "default": "0",
-   "description": "Show discounts as percentages",
-   "fieldname": "use_percentage_discount",
-   "fieldtype": "Check",
-   "label": "Use Percentage Discount"
   },
   {
    "default": "0",
@@ -125,233 +70,29 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "0",
-   "fieldname": "use_exact_amount",
-   "fieldtype": "Check",
-   "label": "Use Exact Amount for Non-Cash",
-   "description": "When enabled, non-cash payments (card, bank transfer) require exact amount. Cash payments can still have change."
-  },
-  {
-   "default": "Disabled",
-   "description": "Disabled: No sales person selection. Single: Select one sales person (100%). Multiple: Select multiple with allocation percentages.",
-   "fieldname": "enable_sales_persons",
-   "fieldtype": "Select",
-   "label": "Sales Persons Selection",
-   "options": "Disabled\nSingle\nMultiple"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_display",
-   "fieldtype": "Section Break",
-   "label": "Display Settings"
-  },
-  {
-   "default": "0",
-   "description": "Show items in card view by default",
-   "fieldname": "default_card_view",
-   "fieldtype": "Check",
-   "label": "Default Card View"
-  },
-  {
-   "default": "0",
-   "description": "Show item codes in the UI",
-   "fieldname": "display_item_code",
-   "fieldtype": "Check",
-   "label": "Display Item Code"
-  },
-  {
-   "fieldname": "column_break_display",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "description": "Hide expected cash amount in closing",
-   "fieldname": "hide_expected_amount",
-   "fieldtype": "Check",
-   "label": "Hide Expected Amount"
-  },
-  {
-   "default": "0",
-   "description": "Show discount as percentage",
-   "fieldname": "display_discount_percentage",
-   "fieldtype": "Check",
-   "label": "Display Discount %"
-  },
-  {
-   "default": "0",
-   "description": "Show discount value",
-   "fieldname": "display_discount_amount",
-   "fieldtype": "Check",
-   "label": "Display Discount Amount"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_operations",
-   "fieldtype": "Section Break",
-   "label": "Operations"
-  },
-  {
-   "default": "0",
-   "description": "Enable sales order creation",
-   "fieldname": "allow_sales_order",
-   "fieldtype": "Check",
-   "label": "Allow Create Sales Order"
-  },
-  {
-   "default": "0",
-   "description": "Select from existing sales orders",
-   "fieldname": "allow_select_sales_order",
-   "fieldtype": "Check",
-   "label": "Allow Select Sales Order"
-  },
-  {
-   "default": "0",
-   "description": "Don't create invoices, only orders",
-   "fieldname": "create_only_sales_order",
-   "fieldtype": "Check",
-   "label": "Create Only Sales Order"
-  },
-  {
-   "fieldname": "column_break_operations",
-   "fieldtype": "Column Break"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_pricing",
-   "fieldtype": "Section Break",
-   "label": "Pricing & Display"
-  },
-  {
-   "default": "2",
-   "description": "Number of decimal places for amounts",
-   "fieldname": "decimal_precision",
-   "fieldtype": "Select",
-   "label": "Decimal Precision",
-   "options": "2\n3\n4\n5\n6"
-  },
-  {
    "collapsible": 1,
    "fieldname": "section_break_printing",
    "fieldtype": "Section Break",
    "label": "Printing"
   },
   {
-   "default": "0",
+   "default": "1",
    "description": "Reprint the last invoice",
    "fieldname": "allow_print_last_invoice",
    "fieldtype": "Check",
    "label": "Allow Print Last Invoice"
   },
   {
-   "default": "0",
+   "default": "1",
    "description": "Print without dialog",
    "fieldname": "silent_print",
    "fieldtype": "Check",
    "label": "Enable Silent Print"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_delivery",
-   "fieldtype": "Section Break",
-   "label": "Delivery"
-  },
-  {
-   "default": "0",
-   "description": "Enable delivery fee calculation",
-   "fieldname": "use_delivery_charges",
-   "fieldtype": "Check",
-   "label": "Use Delivery Charges"
-  },
-  {
-   "default": "0",
-   "description": "Automatically calculate delivery fee",
-   "fieldname": "auto_set_delivery_charges",
-   "fieldtype": "Check",
-   "label": "Auto Set Delivery Charges"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_advanced",
-   "fieldtype": "Section Break",
-   "label": "Advanced Settings"
-  },
-  {
-   "default": "0",
-   "description": "Limit search results for performance",
-   "fieldname": "use_limit_search",
-   "fieldtype": "Check",
-   "label": "Use Limit Search"
-  },
-  {
-   "default": "1000",
-   "description": "Maximum number of search results",
-   "fieldname": "search_limit",
-   "fieldtype": "Int",
-   "label": "Search Limit Number"
-  },
-  {
-   "fieldname": "column_break_advanced",
-   "fieldtype": "Column Break"
-  },
-  {
-   "default": "0",
-   "description": "Submit invoices in background",
-   "fieldname": "allow_submissions_in_background_job",
-   "fieldtype": "Check",
-   "label": "Allow Submissions in Background Job"
-  },
-  {
-   "default": "0",
-   "description": "Delete offline saved invoices",
-   "fieldname": "allow_delete_offline_invoice",
-   "fieldtype": "Check",
-   "label": "Allow Delete Offline Invoice"
-  },
-  {
-   "default": "0",
-   "description": "Modify invoice posting date",
-   "fieldname": "allow_change_posting_date",
-   "fieldtype": "Check",
-   "label": "Allow Change Posting Date"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_misc",
-   "fieldtype": "Section Break",
-   "label": "Miscellaneous"
-  },
-  {
-   "default": "0",
-   "description": "Show quantity input field",
-   "fieldname": "input_qty",
-   "fieldtype": "Check",
-   "label": "Use QTY Input"
-  },
-  {
-   "collapsible": 1,
-   "fieldname": "section_break_security",
-   "fieldtype": "Section Break",
-   "label": "Security"
-  },
-  {
-   "default": "0",
-   "description": "Lock the POS screen after a period of inactivity or when the browser tab loses focus",
-   "fieldname": "enable_session_lock",
-   "fieldtype": "Check",
-   "label": "Enable Session Lock"
-  },
-  {
-   "default": "5",
-   "depends_on": "enable_session_lock",
-   "description": "Minutes of inactivity before the session is locked",
-   "fieldname": "session_lock_timeout",
-   "fieldtype": "Int",
-   "label": "Session Lock Timeout (minutes)"
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-07 18:00:00.000000",
+ "modified": "2026-12-10 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POS Settings",
