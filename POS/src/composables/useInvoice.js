@@ -102,18 +102,6 @@ export function useInvoice() {
 	// ========================================================================
 	// Use roundCurrency for monetary totals to match ERPNext's currency precision (from System Settings)
 	const subtotal = computed(() => roundCurrency(_cachedSubtotal.value))
-	const cartDiscountBase = computed(() =>
-		roundCurrency(
-			invoiceItems.value
-				.filter(
-					(item) =>
-						!item.custom_no_cart_discount &&
-						!(item.discount_percentage > 0) &&
-						!(item.discount_amount > 0),
-				)
-				.reduce((sum, item) => sum + lineBaseAmount(item), 0),
-		),
-	)
 	const totalTax = computed(() => roundCurrency(_cachedTotalTax.value))
 	const totalDiscount = computed(() =>
 		roundCurrency(_cachedTotalDiscount.value + (additionalDiscount.value || 0)),
@@ -285,84 +273,14 @@ export function useInvoice() {
 		}
 	}
 
-	function calculateDiscountAmount(discount, baseAmount = null) {
-		/**
-		 * ⭐ SINGLE SOURCE OF TRUTH FOR ALL DISCOUNT CALCULATIONS ⭐
-		 *
-		 * This function centralizes discount calculation logic.
-		 * All components should use this for consistency.
-		 *
-		 * IMPORTANT: Discounts are ALWAYS calculated on SUBTOTAL (before tax)
-		 * This ensures tax is applied AFTER discount, which is the correct order.
-		 *
-		 * Calculation Order:
-		 * 1. Subtotal (item total)
-		 * 2. - Discount (calculated here)
-		 * 3. = Net Amount
-		 * 4. + Tax (on net amount)
-		 * 5. = Grand Total
-		 *
-		 * @param {Object} discount - { percentage, amount, offer }
-		 * @param {Number} baseAmount - Base amount to calculate on (defaults to subtotal)
-		 * @returns {Number} Calculated discount amount
-		 */
-		if (!discount) return 0
-
-		const base = baseAmount !== null ? baseAmount : subtotal.value
-
-		if (discount.percentage > 0) {
-			// Percentage discount on SUBTOTAL (before tax)
-			return roundCurrency((base * discount.percentage) / 100)
-		} else if (discount.amount > 0) {
-			// Fixed amount discount
-			return roundCurrency(discount.amount)
+	function applyLineDiscounts(discountPercentage) {
+		for (const item of invoiceItems.value) {
+			if (!item.custom_no_cart_discount) updateItemDiscount(item.row_id, discountPercentage)
 		}
-
-		return 0
 	}
 
-	function applyDiscount(discount) {
-		/**
-		 * Apply discount as Additional Discount (grand total level)
-		 * This prevents conflicts with item-level pricing rules
-		 * @param {Object} discount - { percentage, amount, name, code, apply_on }
-		 */
-		if (!discount) return
-
-		const baseAmount =
-			typeof discount.base_amount === "number"
-				? discount.base_amount
-				: subtotal.value
-
-		// Use centralized calculation to handle percentage/amount and clamping
-		let discountAmount = calculateDiscountAmount(discount, baseAmount)
-
-		// Clamp discount to the base it was calculated against
-		if (discountAmount > baseAmount) {
-			discountAmount = baseAmount
-		}
-
-		// Ensure non-negative
-		if (discountAmount < 0) {
-			discountAmount = 0
-		}
-
-		// Apply discount as Additional Discount on grand total
-		additionalDiscount.value = discountAmount
-
-		// Rebuild cache after applying additional discount
-		rebuildIncrementalCache()
-	}
-
-	function removeDiscount() {
-		/**
-		 * Remove additional discount (cart discount)
-		 */
-		// Clear additional discount
-		additionalDiscount.value = 0
-
-		// Rebuild cache after removing discount
-		rebuildIncrementalCache()
+	function clearLineDiscounts() {
+		for (const item of invoiceItems.value) updateItemDiscount(item.row_id, 0)
 	}
 
 	function rebuildIncrementalCache() {
@@ -820,7 +738,6 @@ export function useInvoice() {
 
 		// Computed
 		subtotal,
-		cartDiscountBase,
 		totalTax,
 		totalDiscount,
 		grandTotal,
@@ -835,9 +752,8 @@ export function useInvoice() {
 		updateItemQuantity,
 		updateItemRate,
 		updateItemDiscount,
-		calculateDiscountAmount,
-		applyDiscount,
-		removeDiscount,
+		applyLineDiscounts,
+		clearLineDiscounts,
 		addPayment,
 		removePayment,
 		updatePayment,

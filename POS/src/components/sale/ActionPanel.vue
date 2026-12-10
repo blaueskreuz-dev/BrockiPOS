@@ -23,7 +23,7 @@
 			<div class="col-span-2" aria-hidden="true"></div>
 
 			<button
-				v-if="!discountPercentage"
+				v-if="!cartDiscountApplied"
 				type="button"
 				:disabled="cartEmpty"
 				:class="buttonClass"
@@ -157,7 +157,7 @@
 
 	const props = defineProps({
 		cartEmpty: Boolean,
-		discountPercentage: Number,
+		cartDiscountApplied: Boolean,
 		items: { type: Array, default: () => [] },
 		subtotal: { type: Number, default: 0 },
 		taxAmount: { type: Number, default: 0 },

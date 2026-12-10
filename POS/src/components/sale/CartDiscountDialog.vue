@@ -23,12 +23,7 @@
 						<button
 							v-for="preset in PRESETS"
 							:key="preset"
-							:class="[
-								'h-16 rounded-xl text-xl font-bold transition-colors duration-75 touch-manipulation',
-								preset === currentPercentage
-									? 'bg-primary text-white active:bg-primary-active'
-									: 'bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700',
-							]"
+							class="h-16 rounded-xl text-xl font-bold transition-colors duration-75 touch-manipulation bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 active:bg-gray-200 dark:active:bg-gray-700"
 							@click="apply(preset)"
 						>
 							{{ preset }}%
@@ -78,10 +73,6 @@ const PRESETS = [20, 30, 50]
 
 const props = defineProps({
 	modelValue: Boolean,
-	currentPercentage: {
-		type: Number,
-		default: 0,
-	},
 })
 
 const emit = defineEmits(["update:modelValue", "apply"])

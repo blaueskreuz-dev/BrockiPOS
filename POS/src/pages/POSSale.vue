@@ -111,7 +111,7 @@
 
 					<!-- Action panel (Desktop): right column spanning cart and items -->
 					<ActionPanel v-if="uiStore.isDesktop" class="col-start-2 row-start-1 row-span-2 min-w-0"
-						:cart-empty="cartStore.isEmpty" :discount-percentage="cartStore.cartDiscountPercentage"
+						:cart-empty="cartStore.isEmpty" :cart-discount-applied="cartStore.cartDiscountApplied"
 						:items="cartStore.invoiceItems" :subtotal="cartStore.subtotal" :tax-amount="cartStore.totalTax"
 						:discount-amount="cartStore.totalDiscount" :rounding-adjustment="cartStore.roundingAdjustment"
 						:currency="shiftStore.profileCurrency"
@@ -193,8 +193,7 @@
 			<ExpensePayoutDialog v-model="showExpensePayout" @completed="handleReturnCompleted" />
 
 			<!-- Cart Discount Dialog -->
-			<CartDiscountDialog v-model="uiStore.showCartDiscountDialog"
-				:current-percentage="cartStore.cartDiscountPercentage" @apply="cartStore.setCartDiscountPercentage" />
+			<CartDiscountDialog v-model="uiStore.showCartDiscountDialog" @apply="cartStore.applyCartDiscount" />
 
 			<PriceKeypadDialog v-model="uiStore.showPriceKeypad" :item="priceKeypadItem"
 				@confirm="handlePriceEntered" />
@@ -1084,6 +1083,7 @@ async function handleLoadDraft(draft) {
 		}));
 		cartStore.setCustomer(draftData.customer);
 		cartStore.currentDraftId = draft.draft_id; // Set current draft ID
+		cartStore.cartDiscountApplied = false;
 
 		// Rebuild incremental cache to recalculate totals
 		cartStore.rebuildIncrementalCache();

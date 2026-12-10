@@ -22,7 +22,7 @@ These custom fields on Item control the POS:
 
 - Tapping a button opens the price keypad. The entered price becomes a line in the cart.
 - Lines can be changed (quantity, price, line discount) by tapping them.
-- "Bonrabatt" gives a discount on the whole cart, except items with "No Cart Discount".
+- "Bonrabatt" sets the same line discount on every line already in the cart, except items with "No Cart Discount". It overwrites line discounts set before, and each line can still be changed afterwards. Lines added later get no discount. "Bonrabatt entfernen" clears the line discounts of all lines. Keeping it on the lines makes every discount visible per line and keeps parked receipts complete.
 - Receipts can be parked and picked up again from the action panel.
 - There is no customer selection. Every sale is booked to the POS Profile's default customer, which must be set.
 - A sale is always paid in full. There are no sales on account and no partial payments.

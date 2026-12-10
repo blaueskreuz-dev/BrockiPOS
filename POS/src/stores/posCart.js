@@ -10,7 +10,6 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		invoiceItems,
 		customer,
 		subtotal,
-		cartDiscountBase,
 		totalTax,
 		totalDiscount,
 		grandTotal,
@@ -28,15 +27,15 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		clearCart: clearInvoiceCart,
 		loadTaxRules,
 		setDefaultCustomer,
-		applyDiscount,
-		removeDiscount,
+		applyLineDiscounts,
+		clearLineDiscounts,
 		recalculateItem,
 		rebuildIncrementalCache,
 		formatItemsForSubmission,
 	} = useInvoice()
 
 	// Additional cart state
-	const cartDiscountPercentage = ref(0)
+	const cartDiscountApplied = ref(false)
 	const currentDraftId = ref(null)
 	const targetDoctype = ref("Sales Invoice")
 
@@ -52,7 +51,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	function clearCart() {
 		clearInvoiceCart()
 		customer.value = null
-		cartDiscountPercentage.value = 0
+		cartDiscountApplied.value = false
 		currentDraftId.value = null
 		targetDoctype.value = "Sales Invoice"
 	}
@@ -100,34 +99,19 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		customer.value = selectedCustomer
 	}
 
-	// Cart discount
-	function setCartDiscountPercentage(percentage) {
-		cartDiscountPercentage.value = percentage
-		applyDiscount({ percentage, base_amount: cartDiscountBase.value })
+	function applyCartDiscount(percentage) {
+		applyLineDiscounts(percentage)
+		cartDiscountApplied.value = true
 	}
 
 	function clearCartDiscount() {
-		cartDiscountPercentage.value = 0
-		removeDiscount()
+		clearLineDiscounts()
+		cartDiscountApplied.value = false
 	}
 
-	// We want to keep the cart discount when adding new items
-	// Without this applying 20% on a 50.- order results in 10.- and stays that way
-	// meaning adding new items won't get the discount
-	//
-	// IMO this option is safer than calling the "recalculate" on all methods adding or removing
-	// items, with future development and also many options to change a carts total items/price
-	watch(
-		() => [cartDiscountBase.value, invoiceItems.value.length],
-		([base, itemCount]) => {
-			if (!cartDiscountPercentage.value) return
-			if (itemCount === 0) {
-				clearCartDiscount()
-			} else {
-				applyDiscount({ percentage: cartDiscountPercentage.value, base_amount: base })
-			}
-		},
-	)
+	watch(isEmpty, (empty) => {
+		if (empty) cartDiscountApplied.value = false
+	})
 
 	/**
 	 * Find a cart line by its row_id
@@ -185,7 +169,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		payments,
 		salesTeam,
 		additionalDiscount,
-		cartDiscountPercentage,
+		cartDiscountApplied,
 		currentDraftId,
 
 		// Computed
@@ -203,7 +187,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 		setDefaultCustomer,
 		loadTaxRules,
 		submitInvoice,
-		setCartDiscountPercentage,
+		applyCartDiscount,
 		clearCartDiscount,
 		updateItemDetails,
 		recalculateItem,

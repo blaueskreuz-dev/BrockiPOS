@@ -8,7 +8,9 @@
 2. Tap "Discount".
 3. Tap 20%, 30% or 50%, or type another percentage and tap "Apply".
 
-To remove it, tap "Remove Discount".
+Every item on the receipt gets this discount. To change it for one item, tap the item.
+
+To remove the discount from all items, tap "Remove Discount".
 
 <img src="../../screenshots/en/cart_discount.png" alt="Cart Discount" width="280">
 
@@ -22,9 +24,6 @@ To remove it, tap "Remove Discount".
 2. Tap "Open" next to the receipt.
 
 <img src="../../screenshots/en/draft_invoices.png" alt="Draft Invoices" width="600">
-
-A receipt discount is not parked. Give it again after fetching the receipt.
-
 ## Deleting parked receipts
 
 1. Tap "Drafts".

@@ -8,7 +8,9 @@
 2. Tippe auf "Bonrabatt".
 3. Tippe auf 20%, 30% oder 50%, oder tippe einen anderen Prozentsatz ein und tippe auf "Anwenden".
 
-Um ihn zu entfernen, tippe auf "Bonrabatt entfernen".
+Jeder Artikel auf dem Bon bekommt diesen Rabatt. Um ihn für einen Artikel zu ändern, tippe auf den Artikel.
+
+Um den Rabatt auf allen Artikeln zu entfernen, tippe auf "Bonrabatt entfernen".
 
 <img src="../../screenshots/en/cart_discount.png" alt="Bonrabatt" width="280">
 
@@ -22,9 +24,6 @@ Um ihn zu entfernen, tippe auf "Bonrabatt entfernen".
 2. Tippe neben dem Bon auf "Öffnen".
 
 <img src="../../screenshots/en/draft_invoices.png" alt="Parkierte Bons" width="600">
-
-Ein Bonrabatt wird nicht mitparkiert. Gib ihn nach dem Holen des Bons erneut.
-
 ## Parkierte Bons löschen
 
 1. Tippe auf "Bon holen".
