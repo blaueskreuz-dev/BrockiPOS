@@ -27,7 +27,10 @@ frappe.pages["brocki-revenue-overview"].on_page_load = function (wrapper) {
 		.brocki-revenue { padding: var(--padding-md) 0; }
 		.brocki-revenue .frappe-card { margin-bottom: var(--margin-md); }
 		.brocki-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--margin-md); }
-		.brocki-filters .frappe-control { margin-bottom: 0; min-width: 220px; }
+		.brocki-filters .frappe-control { min-width: 220px; }
+		.brocki-filters .form-group { margin-bottom: 0; }
+		.brocki-filters .help-box { display: none; }
+		.brocki-filters input, .brocki-filters .btn { height: 36px; }
 		.brocki-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--margin-md); }
 		.brocki-kpi-value { font-size: var(--text-2xl); font-weight: 600; }
 		.brocki-empty { padding: var(--padding-xl); text-align: center; font-size: var(--text-lg); }
