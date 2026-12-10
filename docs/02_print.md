@@ -81,4 +81,4 @@ If a cash register has no key yet (first start offline, or browser data cleared)
 
 If silent printing fails (QZ Tray not running, no printer selected), the browser's print dialog opens instead, so a receipt can always be printed.
 
-The printer is chosen in the POS settings dialog and saved per cash register. The printer and certificate sections only show there while Silent Print is enabled. Receipts are printed with a fixed width of 80 mm.
+The printer is chosen in the POS settings dialog and saved per cash register. The printer and certificate sections only show there while Silent Print is enabled. Receipts are printed with a fixed width of 72 mm. Receipt printers with 80 mm paper only print on about 72 mm of it, so a wider receipt depends on the printer driver to shrink it and gets cut off where the driver doesn't.

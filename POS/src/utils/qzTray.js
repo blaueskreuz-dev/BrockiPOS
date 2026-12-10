@@ -256,7 +256,7 @@ export async function printHTML(html, printerName, options = {}) {
 	// Compared to default POSNext we are definining width and create a html with that page width
 	// our printer drivers (CK710) only print on their default roll format width and
 	// output nothing when that width does not match
-	const width = options.width || 80
+	const width = options.width || 72
 
 	const config = qz.configs.create(printer, {
 		units: "mm",
