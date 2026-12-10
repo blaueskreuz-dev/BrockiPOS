@@ -16,7 +16,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Reports",
-   "link_count": 1,
+   "link_count": 2,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -28,6 +28,16 @@
    "link_count": 0,
    "link_to": "Cash Drawer Log",
    "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Brocki Revenue Overview",
+   "link_count": 0,
+   "link_to": "brocki-revenue-overview",
+   "link_type": "Page",
    "onboard": 0,
    "type": "Link"
   },
@@ -90,7 +100,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-07 16:12:43.195415",
+ "modified": "2026-12-10 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "POSNext",
