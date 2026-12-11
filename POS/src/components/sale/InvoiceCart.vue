@@ -250,7 +250,7 @@ const cartSortContainer = ref(null);
 // Shared column layout for the cart header and item rows:
 // Item | Qty (−/input/+) | Rate | Discount | Total | remove button
 const cartGridCols =
-	"grid grid-cols-[minmax(0,1fr)_16rem_15rem_14rem_12rem_2.5rem] items-center gap-3";
+	"grid grid-cols-[minmax(0,1fr)_9rem_9rem_8rem_10rem_2.5rem] items-center gap-3";
 
 /**
  * ============================================================================
