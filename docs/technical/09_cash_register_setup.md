@@ -24,7 +24,7 @@ flowchart LR
 
 - Microsoft Edge
 - [QZ Tray](https://qz.io/download/) for printing and the cash drawer
-- The receipt printer installed in Windows, with 80 mm paper
+- The receipt printer installed in Windows, with 80 mm paper and the driver's paper size set to 80 mm
 
 ## Scripts
 
