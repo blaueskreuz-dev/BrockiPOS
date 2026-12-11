@@ -52,6 +52,7 @@
 								]"
 							>
 								<span>{{ __('Invoice') }}</span>
+								<span>{{ __('Type') }}</span>
 								<span>{{ __('Date') }}</span>
 								<span class="text-end">{{ __('Total') }}</span>
 								<span></span>
@@ -68,10 +69,18 @@
 								<span class="text-base font-medium text-gray-900 dark:text-gray-100 truncate">
 									{{ invoice.name }}
 								</span>
+								<span class="text-lg text-gray-700 dark:text-gray-300">
+									{{ invoiceType(invoice) }}
+								</span>
 								<span class="text-lg text-gray-700 dark:text-gray-300 tabular-nums">
 									{{ formatPostingDateTime(invoice.posting_date, invoice.posting_time) }}
 								</span>
-								<span class="text-xl font-bold text-gray-900 dark:text-gray-100 tabular-nums text-end">
+								<span
+									:class="[
+										'text-xl font-bold tabular-nums text-end',
+										invoice.grand_total < 0 ? 'text-red-600' : 'text-gray-900 dark:text-gray-100',
+									]"
+								>
 									{{ formatCurrency(invoice.grand_total) }}
 								</span>
 								<div class="flex items-center justify-end gap-2">
@@ -203,7 +212,7 @@ const emit = defineEmits([
 	"print-invoice",
 ])
 
-const gridCols = "grid grid-cols-[minmax(0,1fr)_11rem_9rem_14rem] items-center gap-3"
+const gridCols = "grid grid-cols-[minmax(0,1fr)_12rem_11rem_9rem_14rem] items-center gap-3"
 
 const actionButtonClass = "w-24 h-14 flex items-center justify-center rounded-xl text-white text-lg font-semibold shadow-sm transition-colors duration-75 touch-manipulation"
 
@@ -308,6 +317,12 @@ function loadInvoices() {
 function loadMore() {
 	page.value++
 	fetchInvoices({ append: true })
+}
+
+function invoiceType(invoice) {
+	if (invoice.brocki_is_expense) return __("Expense Payout")
+	if (invoice.is_return) return __("Return")
+	return __("Invoice")
 }
 
 function viewInvoice(invoice) {
