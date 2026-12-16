@@ -1,6 +1,7 @@
 import { useInvoice } from "@/composables/useInvoice"
 import { parseError } from "@/utils/errorHandler"
 import { useToast } from "@/composables/useToast"
+import { usePOSShiftStore } from "@/stores/posShift"
 import { defineStore } from "pinia"
 import { computed, ref, watch } from "vue"
 
@@ -38,6 +39,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 
 	// Toast composable
 	const { showSuccess, showError, showWarning } = useToast()
+	const shiftStore = usePOSShiftStore()
 
 	// Computed
 	const itemCount = computed(() => invoiceItems.value.length)
@@ -47,7 +49,7 @@ export const usePOSCartStore = defineStore("posCart", () => {
 	// Actions
 	function clearCart() {
 		clearInvoiceCart()
-		customer.value = null
+		customer.value = shiftStore.profileCustomer
 		cartDiscountApplied.value = false
 		currentDraftId.value = null
 	}
@@ -63,8 +65,9 @@ export const usePOSCartStore = defineStore("posCart", () => {
 			showWarning(__("Cart is empty"))
 			return
 		}
+		customer.value ||= shiftStore.profileCustomer
 		if (!customer.value) {
-			showWarning(__("Please select a customer"))
+			showWarning(__("The POS Profile has no default customer"))
 			return
 		}
 

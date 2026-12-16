@@ -101,7 +101,7 @@ function open_count_dialog(frm) {
 				default: value,
 				description: describe(row, value),
 				onchange() {
-					dialog.set_df_property(`counted_${i}`, "description", describe(row, this.get_value()));
+					dialog.fields_dict[`counted_${i}`].set_description(describe(row, this.get_value()));
 				},
 			};
 		}),
