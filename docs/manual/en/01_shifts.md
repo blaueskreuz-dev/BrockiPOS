@@ -2,15 +2,19 @@
 
 ## Logging in
 
-1. Enter the username.
-2. Enter the password.
-3. Tap "Sign in".
+1. Tap your Brocki.
+2. If your Brocki has several registers, tap your register.
+3. Type the 8 digit password on the keypad. After the last digit the register signs in by itself.
+
+The register remembers the Brocki and the register. Next time the keypad shows right away. Tap "Switch" to choose another Brocki or register.
+
+If you mistyped, the arrow key deletes the last digit, "Clear" deletes all of them.
 
 <img src="../../screenshots/en/login.png" alt="Login Screen" width="400">
 
 ## Opening a shift
 
-After logging in, the "Open Shift" window appears.
+After logging in, the register opens the shift for your Brocki by itself. If you signed in with a username, the "Open Shift" window appears.
 
 1. Tap the name of your Brocki.
 2. Start selling.
@@ -37,8 +41,7 @@ Lock the register whenever you leave it.
 
 To unlock:
 
-1. Enter the password.
-2. Tap "Unlock".
+1. Type the password on the keypad. After the last digit the register is unlocked.
 
 ## Logging out
 

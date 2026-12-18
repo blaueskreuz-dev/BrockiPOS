@@ -30,6 +30,7 @@ declare module 'vue' {
     NumericKeypad: typeof import('./src/components/common/NumericKeypad.vue')['default']
     OfflineInvoicesDialog: typeof import('./src/components/sale/OfflineInvoicesDialog.vue')['default']
     PaymentDialog: typeof import('./src/components/sale/PaymentDialog.vue')['default']
+    PinEntry: typeof import('./src/components/common/PinEntry.vue')['default']
     POSHeader: typeof import('./src/components/pos/POSHeader.vue')['default']
     POSSettings: typeof import('./src/components/settings/POSSettings.vue')['default']
     PriceKeypadDialog: typeof import('./src/components/sale/PriceKeypadDialog.vue')['default']

@@ -2,15 +2,19 @@
 
 ## Anmelden
 
-1. Gib den Benutzernamen ein.
-2. Gib das Passwort ein.
-3. Tippe auf "Anmelden".
+1. Tippe auf deine Brocki.
+2. Hat deine Brocki mehrere Kassen, tippe auf deine Kasse.
+3. Tippe das 8-stellige Passwort auf dem Zahlenfeld ein. Nach der letzten Ziffer meldet sich die Kasse von selbst an.
+
+Die Kasse merkt sich Brocki und Kasse. Beim nächsten Mal erscheint direkt das Zahlenfeld. Mit "Wechseln" wählst du eine andere Brocki oder Kasse.
+
+Hast du dich vertippt, löschst du mit der Pfeiltaste die letzte Ziffer, mit "Löschen" alle.
 
 <img src="../../screenshots/en/login.png" alt="Anmelden" width="400">
 
 ## Schicht eröffnen
 
-Nach dem Anmelden erscheint das Fenster "Schicht eröffnen".
+Nach dem Anmelden eröffnet die Kasse die Schicht für deine Brocki von selbst. Hast du dich mit Benutzername angemeldet, erscheint das Fenster "Schicht eröffnen".
 
 1. Tippe auf den Namen deiner Brocki.
 2. Beginne mit dem Verkauf.
@@ -37,8 +41,7 @@ Sperre die Kasse immer, wenn du sie verlässt.
 
 Zum Entsperren:
 
-1. Gib das Passwort ein.
-2. Tippe auf "Entsperren".
+1. Tippe das Passwort auf dem Zahlenfeld ein. Nach der letzten Ziffer ist die Kasse entsperrt.
 
 ## Abmelden
 

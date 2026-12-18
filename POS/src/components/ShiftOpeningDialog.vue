@@ -80,12 +80,16 @@
 <script setup>
 // Brocki: shifts always open with 0 for every payment method (nobody starts
 // with a float), so there's no opening-balance step: tap a profile, done.
+// After the touch login the Brocki is already chosen, so the shift for that
+// profile opens without another tap (preferredProfile).
 import { Dialog, FeatherIcon, createResource } from "frappe-ui"
 import { computed, ref, watch } from "vue"
 import { useShift } from "../composables/useShift"
 
 const props = defineProps({
 	modelValue: Boolean,
+	/** POS Profile chosen at the touch login: open its shift right away */
+	preferredProfile: { type: String, default: null },
 })
 
 const emit = defineEmits(["update:modelValue", "shift-opened", "dialog-closed"])
@@ -142,6 +146,12 @@ async function initDialog() {
 	} finally {
 		loading.value = false
 	}
+
+	const preferred =
+		!existingShift.value &&
+		!errorMessage.value &&
+		profiles.value.find((profile) => profile.name === props.preferredProfile)
+	if (preferred) openShift(preferred)
 }
 
 function resetDialog() {
