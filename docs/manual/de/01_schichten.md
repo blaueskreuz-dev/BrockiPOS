@@ -4,7 +4,7 @@
 
 1. Tippe auf deine Brocki.
 2. Hat deine Brocki mehrere Kassen, tippe auf deine Kasse.
-3. Tippe das 6-stellige Passwort auf dem Zahlenfeld ein. Nach der letzten Ziffer meldet sich die Kasse von selbst an.
+3. Tippe das 8-stellige Passwort auf dem Zahlenfeld ein. Nach der letzten Ziffer meldet sich die Kasse von selbst an.
 
 Die Kasse merkt sich Brocki und Kasse. Beim nächsten Mal erscheint direkt das Zahlenfeld. Mit "Wechseln" wählst du eine andere Brocki oder Kasse.
 
