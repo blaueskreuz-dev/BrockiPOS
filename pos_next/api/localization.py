@@ -6,17 +6,24 @@ import frappe
 from frappe import translate
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_app_translations():
 	"""
 	Get all translations for the current user's language.
 	This is a wrapper around frappe.translate.get_all_translations
 	since the original function is not whitelisted.
 
+	Guests get them too, for the login screen. They get the language of
+	System Settings, not the browser's, so every register shows the login in
+	the organisation's language whatever its browser is set to.
+
 	Returns:
 		dict: Translation dictionary {source: translated}
 	"""
-	lang = frappe.local.lang or "en"
+	if frappe.session.user == "Guest":
+		lang = frappe.db.get_single_value("System Settings", "language") or "en"
+	else:
+		lang = frappe.local.lang or "en"
 	return translate.get_all_translations(lang)
 
 
