@@ -24,7 +24,10 @@
 						</p>
 					</div>
 
-					<form @submit.prevent="handleUnlock">
+					<!-- Touch login users unlock with the keypad, like at login -->
+					<PinEntry v-if="usePin" :error="verifyError" :disabled="isVerifying" @complete="handlePinUnlock" />
+
+					<form v-else @submit.prevent="handleUnlock">
 						<input ref="passwordInputRef" v-model="password" type="password"
 							:placeholder="__('Enter your password')" :disabled="isVerifying" :class="[
 								'block w-full h-16 rounded-xl border px-4 text-2xl text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 placeholder:text-lg placeholder:text-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-50',
@@ -47,18 +50,25 @@
 
 <script setup>
 import blauesKreuzLogo from "@/assets/blaues-kreuz-logo.svg"
-import { ref, watch, nextTick } from "vue"
+import { computed, ref, watch, nextTick } from "vue"
 import { useSessionLock } from "@/composables/useSessionLock"
 import { useOfflineStatus } from "@/composables/useOfflineStatus"
 import { usePOSShiftStore } from "@/stores/posShift"
 import { session } from "@/data/session"
 import { cleanupUserSession } from "@/utils/sessionCleanup"
+import { userData } from "@/data/user"
+import { isTouchLoginUser } from "@/utils/touchLogin"
+import PinEntry from "@/components/common/PinEntry.vue"
 
 const { isLocked, isVerifying, verifyError, lockedUser, unlock } = useSessionLock()
 const { isOffline } = useOfflineStatus()
 const shiftStore = usePOSShiftStore()
 
 const password = ref("")
+// Keypad if this user signed in on this device with the touch login
+const usePin = computed(
+	() => isLocked.value && isTouchLoginUser(userData.userId),
+)
 const passwordInputRef = ref(null)
 
 // Auto-focus password input when locked
@@ -69,6 +79,11 @@ watch(isLocked, async (locked) => {
 		passwordInputRef.value?.focus()
 	}
 })
+
+async function handlePinUnlock(pin) {
+	password.value = pin
+	await handleUnlock()
+}
 
 async function handleUnlock() {
 	if (!password.value || isVerifying.value) return
@@ -87,7 +102,9 @@ async function handleUnlock() {
 		password.value = ""
 		await nextTick()
 		passwordInputRef.value?.focus()
+		return
 	}
+	password.value = ""
 }
 </script>
 
