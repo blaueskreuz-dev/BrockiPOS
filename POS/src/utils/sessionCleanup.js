@@ -5,7 +5,7 @@ import { useSessionLock } from "@/composables/useSessionLock"
 import { shiftState } from "@/composables/useShift"
 
 // All user-specific localStorage keys that must be cleared on logout.
-// Device-level settings (pos_qz_printer_name, pos_stock_sync_settings,
+// Device-level settings (pos_qz_printer_name, pos_stock_sync_settings, pos_touch_login_last,
 // pos_performance_tier, pos_next_language, pos_next_schema_*, pos_next_cache_*)
 // are intentionally NOT cleared.
 const USER_KEYS = [
