@@ -15,6 +15,10 @@ The lock screen shows the same keypad when the locked user last signed in on thi
 
 If the list is empty (no touch login users, or the device is outside `brocki_login_ips`), or it can't be loaded, the screen falls back to username and password. "Sign in with username" switches to it at any time.
 
+## Language before login
+
+Before login there is no user and so no user language. `get_app_translations` is open to guests and returns the language of System Settings for them, not the browser's. All registers therefore show the login in German, even if Edge on a register is set to another language. After login the user's own language applies as before.
+
 ## Why the password length is fixed
 
 The keypad signs in after `PIN_LENGTH` (8) digits, so there is no confirm key. All touch login users therefore need a password of exactly 8 digits. The length is set in `utils/touchLogin.js`.
