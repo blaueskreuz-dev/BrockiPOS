@@ -4,7 +4,7 @@
 
 1. Tap your Brocki.
 2. If your Brocki has several registers, tap your register.
-3. Type the 6 digit password on the keypad. After the last digit the register signs in by itself.
+3. Type the 8 digit password on the keypad. After the last digit the register signs in by itself.
 
 The register remembers the Brocki and the register. Next time the keypad shows right away. Tap "Switch" to choose another Brocki or register.
 
