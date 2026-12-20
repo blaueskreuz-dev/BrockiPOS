@@ -1335,3 +1335,5 @@
 "Back to register login","Zurück zur Kassen-Anmeldung",""
 "Login failed","Anmeldung fehlgeschlagen",""
 "{0} of {1} digits entered","{0} von {1} Ziffern eingegeben",""
+"Users with the role {0} need a password of exactly {1} digits.","Benutzer mit der Rolle {0} brauchen ein Passwort aus genau {1} Ziffern.",""
+"This register user has no Restrict IP. Without it, the short password can be tried from anywhere.","Dieser Kassen-Benutzer hat keine IP-Einschränkung (Restrict IP). Ohne sie kann das kurze Passwort von überall aus durchprobiert werden.",""
