@@ -21,10 +21,16 @@ Before login there is no user and so no user language. `get_app_translations` is
 
 ## Why the password length is fixed
 
-The keypad signs in after `PIN_LENGTH` (8) digits, so there is no confirm key. All touch login users therefore need a password of exactly 8 digits. The length is set in `utils/touchLogin.js`.
+The keypad signs in after `PIN_LENGTH` (4) digits, so there is no confirm key. All touch login users therefore need a password of exactly 4 digits. The length is set in `utils/touchLogin.js` and `TOUCH_LOGIN_PIN_LENGTH` in `overrides/user.py`; both must match.
 
-It is 8 and not 6 because of ERPNext's password policy. It rates passwords with zxcvbn, and a purely numeric password of 6 digits never reaches the minimum score of 2, however random it is. 8 random digits do.
+## Password policy
+
+ERPNext rates passwords with zxcvbn, and a 4 digit number never reaches the minimum score. `overrides/user.py` (`override_doctype_class` for User) therefore replaces `password_strength_test` for users with the role "Brocki Touch Login": instead of the policy it requires exactly 4 digits, and it warns when the user has no Restrict IP. All other users keep the normal policy.
+
+`User.validate` runs the password test before it takes over the roles of the role profile. With a role profile the override therefore looks at the profile's roles, otherwise at the user's own.
+
+Only one app can override a DocType class. If another installed app also overrides User, the one installed last wins and this check is skipped or lost.
 
 ## Limiting who sees the list
 
-The list is shown before login, so it reveals location names, register names and their user IDs. The optional site config `brocki_login_ips` (list of IP prefixes) returns the list only to those networks. Together with "Restrict IP" on the users this keeps the short passwords usable only inside the Brockis.
+The list is shown before login, so it reveals location names, register names and their user IDs. The optional site config `brocki_login_ips` (list of IP prefixes) returns the list only to those networks. "Restrict IP" on the users is what actually keeps the short passwords usable only inside the Brockis; with 4 digits it is required.

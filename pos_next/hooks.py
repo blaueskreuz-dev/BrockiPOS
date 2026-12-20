@@ -160,7 +160,9 @@ standard_queries = {
 # Override standard doctype classes
 
 override_doctype_class = {
-	"Sales Invoice": "pos_next.overrides.sales_invoice.CustomSalesInvoice"
+	"Sales Invoice": "pos_next.overrides.sales_invoice.CustomSalesInvoice",
+	# Touch login users: exactly 4 digits instead of the password policy
+	"User": "pos_next.overrides.user.BrockiUser",
 }
 
 # Document Events

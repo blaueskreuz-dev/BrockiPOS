@@ -4,9 +4,9 @@
 // The last chosen location and register are remembered per device. This is a
 // device setting, so logout does not clear it (see sessionCleanup.js).
 
-// 8 digits: ERPNext's password policy (minimum score 2) rejects 6 digit
-// numbers, 8 random digits pass it
-export const PIN_LENGTH = 8
+// Must match TOUCH_LOGIN_PIN_LENGTH in pos_next/overrides/user.py, which
+// exempts these users from the password policy and requires exactly 4 digits
+export const PIN_LENGTH = 4
 
 const LAST_LOGIN_KEY = "pos_touch_login_last"
 
