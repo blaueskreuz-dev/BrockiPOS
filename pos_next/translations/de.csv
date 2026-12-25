@@ -1361,3 +1361,5 @@
 "Count Currency","Zählwährung",""
 "Expected Amount (Count Currency)","Erwarteter Betrag (Zählwährung)",""
 "Closing Amount (Count Currency)","Gezählter Betrag (Zählwährung)",""
+"The cash of a submitted closing shift was already counted.","Die Kasse dieses gebuchten Schichtabschlusses ist bereits gezählt.",""
+"Already counted","Bereits gezählt",""

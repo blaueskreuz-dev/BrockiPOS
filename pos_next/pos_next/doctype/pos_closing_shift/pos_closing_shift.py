@@ -86,14 +86,7 @@ class POSClosingShift(Document):
 
     def record_count(self):
         before = self.get_doc_before_save()
-        old_amounts = {
-            d.mode_of_payment: (flt(d.closing_amount), flt(d.closing_amount_in_currency))
-            for d in (before.payment_reconciliation if before else [])
-        }
-        changed = any(
-            (flt(d.closing_amount), flt(d.closing_amount_in_currency)) != old_amounts.get(d.mode_of_payment, (0, 0))
-            for d in self.payment_reconciliation
-        )
+        changed = self.count_changed(before) if before else True
         newly_counted = self.cash_counted and not (before and before.cash_counted)
         if not self.cash_counted or (not changed and not newly_counted):
             return
@@ -179,8 +172,16 @@ class POSClosingShift(Document):
             self._set_closing_entry_invoices()
 
     def before_update_after_submit(self):
+        before = self.get_doc_before_save()
+        if before and before.cash_counted and self.count_changed(before):
+            frappe.throw(_("The cash of a submitted closing shift was already counted."), title=_("Already counted"))
         self.set_count_currency()
         self.record_count()
+
+    def count_changed(self, before):
+        counted = lambda d: flt(d.closing_amount_in_currency) if d.count_currency else flt(d.closing_amount)
+        old = {d.mode_of_payment: counted(d) for d in before.payment_reconciliation}
+        return any(counted(d) != old.get(d.mode_of_payment, 0) for d in self.payment_reconciliation)
         self.update_payment_reconciliation()
 
     def on_update_after_submit(self):

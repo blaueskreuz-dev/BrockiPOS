@@ -25,8 +25,10 @@ frappe.ui.form.on("POS Closing Shift", {
 	},
 
 	refresh(frm) {
-		if (frm.is_new() || frm.doc.docstatus === 2 || !frm.doc.payment_reconciliation?.length) return;
-		frm.add_custom_button(__("Count Cash"), () => open_count_dialog(frm)).addClass("btn-primary");
+		if (frm.is_new() || !frm.doc.payment_reconciliation?.length) return;
+		if (frm.doc.docstatus === 0 || (frm.doc.docstatus === 1 && !frm.doc.cash_counted)) {
+			frm.add_custom_button(__("Count Cash"), () => open_count_dialog(frm)).addClass("btn-primary");
+		}
 		if (frm.doc.docstatus === 0) {
 			frm.set_intro(__("Count the cash, then submit. Differences are booked to the cash difference account."), "blue");
 		}
