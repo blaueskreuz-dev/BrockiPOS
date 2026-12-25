@@ -5,14 +5,22 @@ from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate
 
 TOTAL = "COALESCE(NULLIF(si.base_rounded_total, 0), si.base_grand_total)"
-FILTERS = "si.docstatus = 1 AND IFNULL(si.pos_profile, '') != '' AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s"
+FILTERS = (
+	"si.docstatus = 1 AND si.pos_profile IN %(profiles)s"
+	" AND si.posting_date BETWEEN %(from_date)s AND %(to_date)s"
+)
+ROLES = ("System Manager", "Sales Manager", "BKCH Brocki Manager", "BKCH Brocki User")
 KEYS = ("sales", "sales_count", "returns", "expenses")
 
 
 @frappe.whitelist()
 def get_data(from_date, to_date):
-	frappe.only_for(("System Manager", "Sales Manager"))
+	frappe.only_for(ROLES)
 	from_date, to_date = getdate(from_date), getdate(to_date)
+	# Only the POS Profiles the user may see (User Permissions), e.g. a Brocki User sees his own Brocki
+	profiles = tuple(frappe.get_list("POS Profile", pluck="name"))
+	if not profiles:
+		frappe.throw(_("No POS Profile permitted"), frappe.PermissionError)
 	days = date_diff(to_date, from_date) + 1
 	if days < 1:
 		frappe.throw(_("From date must not be after to date"))
@@ -22,7 +30,7 @@ def get_data(from_date, to_date):
 
 	brockis = defaultdict(lambda: dict.fromkeys(KEYS, 0))
 	trend = defaultdict(lambda: [0] * len(labels))
-	for row in _daily(from_date, to_date):
+	for row in _daily(from_date, to_date, profiles):
 		for key in KEYS:
 			brockis[row.pos_profile][key] += flt(row[key])
 		trend[row.pos_profile][labels.index(row.posting_date.strftime(label))] += flt(row.sales - row.returns)
@@ -34,11 +42,11 @@ def get_data(from_date, to_date):
 			reverse=True,
 		),
 		"trend": {"labels": labels, "datasets": [{"name": n, "values": trend[n]} for n in sorted(trend)]},
-		"items": _items(from_date, to_date),
+		"items": _items(from_date, to_date, profiles),
 	}
 
 
-def _daily(from_date, to_date):
+def _daily(from_date, to_date, profiles):
 	return frappe.db.sql(
 		f"""
 		SELECT si.pos_profile, si.posting_date,
@@ -50,12 +58,12 @@ def _daily(from_date, to_date):
 		WHERE {FILTERS}
 		GROUP BY si.pos_profile, si.posting_date
 		""",
-		{"from_date": from_date, "to_date": to_date},
+		{"from_date": from_date, "to_date": to_date, "profiles": profiles},
 		as_dict=True,
 	)
 
 
-def _items(from_date, to_date):
+def _items(from_date, to_date, profiles):
 	return frappe.db.sql(
 		f"""
 		SELECT sii.item_name AS name, SUM(sii.base_amount * si.base_grand_total / si.base_total) AS revenue
@@ -66,6 +74,6 @@ def _items(from_date, to_date):
 		HAVING revenue > 0
 		ORDER BY revenue DESC
 		""",
-		{"from_date": from_date, "to_date": to_date},
+		{"from_date": from_date, "to_date": to_date, "profiles": profiles},
 		as_dict=True,
 	)

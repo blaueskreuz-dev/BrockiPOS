@@ -4,7 +4,7 @@
  "docstatus": 0,
  "doctype": "Page",
  "idx": 0,
- "modified": "2026-12-10 10:00:00.000000",
+ "modified": "2026-12-23 10:30:00.000000",
  "modified_by": "Administrator",
  "module": "POS Next",
  "name": "brocki-revenue-overview",
@@ -16,6 +16,12 @@
   },
   {
    "role": "Sales Manager"
+  },
+  {
+   "role": "BKCH Brocki Manager"
+  },
+  {
+   "role": "BKCH Brocki User"
   }
  ],
  "script": null,
