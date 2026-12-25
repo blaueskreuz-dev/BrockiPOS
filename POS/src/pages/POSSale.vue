@@ -868,7 +868,7 @@ function buildOfflineInvoice(paymentData, customer) {
 		posa_pos_opening_shift: cartStore.posOpeningShift,
 		customer,
 		items: cartStore.formatItemsForSubmission(cartStore.invoiceItems),
-		payments: JSON.parse(JSON.stringify(cartStore.payments)),
+		payments: cartStore.payments.map((p) => ({ ...p, brocki_foreign_amount: p.foreign_amount ?? null })),
 		grand_total: cartStore.grandTotal,
 		total_tax: cartStore.totalTax,
 		total_discount: cartStore.totalDiscount,

@@ -23,7 +23,7 @@ Euro payments are specific to how Blaues Kreuz Brockis work. That is why there i
 
 The button of the payment method shows the euro rate. The rate is fetched once when a shift is opened and used for the whole shift, the next shift gets a new rate. It is kept on the cash register together with the shift, so it stays the same after a reload or an offline start. The rate comes from ERPNext, a manual Currency Exchange record if there is one, otherwise the ECB reference rate from the free [Frankfurter](https://frankfurter.dev) API.
 
-Each euro payment is converted to francs as soon as it is entered, because a POS shift can only have one currency. Outside the payment dialog everything is shown in francs, including the receipt. The receipt needs the franc amounts anyway, because the VAT section is calculated as a percentage of the franc amounts.
+Each euro payment is converted to francs as soon as it is entered, because a POS shift can only have one currency. The euros paid are kept on the payment row (`brocki_foreign_amount` on Sales Invoice Payment), so the receipt can show them, also on reprints, and the closing shift can count them. Outside the payment dialog everything is shown in francs, including the receipt. The receipt needs the franc amounts anyway, because the VAT section is calculated as a percentage of the franc amounts.
 
 Rules in the payment dialog:
 

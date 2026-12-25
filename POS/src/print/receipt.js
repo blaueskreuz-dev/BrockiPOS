@@ -9,6 +9,7 @@ import receiptTemplate from "./brocki_receipt.njk?raw"
 import logoSvg from "@/assets/blaues-kreuz-logo.svg?raw"
 import { computeVatRows, customerVatRate } from "@/utils/vat"
 import { useItemSearchStore } from "@/stores/itemSearch"
+import { getPaymentMethodCurrency } from "@/composables/useExchangeRate"
 
 const log = logger.create("Receipt")
 const DEFAULT_LOGO = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
@@ -203,6 +204,8 @@ function assembleContext(lines, meta) {
 		payments: (meta.payments || []).map((p) => ({
 			mode_of_payment: p.mode_of_payment,
 			amount: p.amount || 0,
+			foreign_amount: p.foreign_amount ?? p.brocki_foreign_amount ?? null,
+			foreign_currency: getPaymentMethodCurrency(p.mode_of_payment),
 		})),
 		change_amount: meta.changeAmount || 0,
 		vat_rows: vatRows,

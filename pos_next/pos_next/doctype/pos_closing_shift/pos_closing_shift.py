@@ -130,7 +130,7 @@ class POSClosingShift(Document):
                 continue
             payments = frappe.db.sql(
                 """
-                select p.base_amount
+                select p.base_amount, p.brocki_foreign_amount
                 from `tabSales Invoice Payment` p
                 join `tabSales Invoice` si on si.name = p.parent
                 where si.posa_pos_opening_shift = %s and si.docstatus = 1 and p.mode_of_payment = %s
@@ -139,7 +139,8 @@ class POSClosingShift(Document):
                 as_dict=True,
             )
             d.expected_amount_in_currency = flt(flt(d.opening_amount) / flt(d.exchange_rate), 2) + sum(
-                round_to_note(flt(row.base_amount) / flt(d.exchange_rate)) for row in payments
+                flt(row.brocki_foreign_amount) or round_to_note(flt(row.base_amount) / flt(d.exchange_rate))
+                for row in payments
             )
 
     def company_currency(self):

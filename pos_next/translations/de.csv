@@ -1363,3 +1363,5 @@
 "Closing Amount (Count Currency)","Gezählter Betrag (Zählwährung)",""
 "The cash of a submitted closing shift was already counted.","Die Kasse dieses gebuchten Schichtabschlusses ist bereits gezählt.",""
 "Already counted","Bereits gezählt",""
+"Amount in Foreign Currency","Betrag in Fremdwährung",""
+"Amount paid in the payment method's own currency (e.g. euros for ""Bar EUR""), as entered at the POS.","Bezahlter Betrag in der Währung der Zahlungsart (z. B. Euro bei «Bar EUR»), wie an der Kasse erfasst.",""
