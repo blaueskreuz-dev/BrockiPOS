@@ -140,6 +140,23 @@ def create_opening_shift(pos_profile, company, balance_details):
 	return data
 
 
+@frappe.whitelist()
+def close_shift(opening_shift):
+	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import create_closing_shift
+
+	opening = frappe.db.get_value(
+		"POS Opening Shift", opening_shift, ["user", "docstatus", "pos_closing_shift"], as_dict=True
+	)
+	if not opening or opening.docstatus != 1:
+		frappe.throw(_("Shift {0} not found").format(opening_shift))
+	if opening.user != frappe.session.user and not frappe.has_permission("POS Opening Shift", "write", opening_shift):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if opening.pos_closing_shift:
+		return opening.pos_closing_shift
+
+	return create_closing_shift(opening_shift)
+
+
 def get_profile_address(pos_profile):
 	"""Address printed on receipts, sent with the shift so it is available offline."""
 	if not pos_profile.company_address:

@@ -20,13 +20,17 @@ frappe.ui.form.on("POS Closing Shift", {
 			return { filters: { status: "Open", docstatus: 1 } };
 		});
 
-		if (frm.doc.docstatus === 0) frm.set_value("period_end_date", frappe.datetime.now_datetime());
-		if (frm.doc.docstatus === 1) set_html_data(frm);
+		if (frm.is_new()) frm.set_value("period_end_date", frappe.datetime.now_datetime());
+		else set_html_data(frm);
 	},
 
 	refresh(frm) {
-		if (frm.doc.docstatus === 1 && frm.doc.payment_reconciliation?.length) {
+		if (frm.is_new() || !frm.doc.payment_reconciliation?.length) return;
+		if (frm.doc.docstatus === 0 || (frm.doc.docstatus === 1 && !frm.doc.cash_counted)) {
 			frm.add_custom_button(__("Count Cash"), () => open_count_dialog(frm)).addClass("btn-primary");
+		}
+		if (frm.doc.docstatus === 0) {
+			frm.set_intro(__("Count the cash, then submit. Differences are booked to the cash difference account."), "blue");
 		}
 	},
 
@@ -81,10 +85,13 @@ frappe.ui.form.on("POS Closing Shift Detail", {
 // editing each reconciliation row and clicking "Update" afterwards.
 function open_count_dialog(frm) {
 	const rows = frm.doc.payment_reconciliation;
+	const expected = (row) => (row.count_currency ? row.expected_amount_in_currency : row.expected_amount);
+	const counted_value = (row) => (row.count_currency ? row.closing_amount_in_currency : row.closing_amount);
 	const describe = (row, counted) => {
-		let text = __("Expected: {0}", [format_currency(row.expected_amount)]);
+		const currency = row.count_currency || undefined;
+		let text = __("Expected: {0}", [format_currency(expected(row), currency)]);
 		if (counted !== null && counted !== undefined && counted !== "") {
-			text += " · " + __("Difference: {0}", [format_currency(flt(counted) - flt(row.expected_amount))]);
+			text += " · " + __("Difference: {0}", [format_currency(flt(counted) - flt(expected(row)), currency)]);
 		}
 		return text;
 	};
@@ -92,11 +99,12 @@ function open_count_dialog(frm) {
 	const dialog = new frappe.ui.Dialog({
 		title: __("Count Cash"),
 		fields: rows.map((row, i) => {
-			const value = frm.doc.cash_counted ? row.closing_amount : null;
+			const value = frm.doc.cash_counted ? counted_value(row) : null;
 			return {
 				fieldname: `counted_${i}`,
-				fieldtype: "Currency",
-				label: row.mode_of_payment,
+				fieldtype: row.count_currency ? "Float" : "Currency",
+				precision: 2,
+				label: row.count_currency ? `${row.mode_of_payment} (${row.count_currency})` : row.mode_of_payment,
 				reqd: 1,
 				default: value,
 				description: describe(row, value),
@@ -105,16 +113,39 @@ function open_count_dialog(frm) {
 				},
 			};
 		}),
-		primary_action_label: __("Save Count"),
+		primary_action_label: frm.doc.docstatus === 0 ? __("Save Count and Submit") : __("Save Count"),
 		primary_action(values) {
-			rows.forEach((row, i) => {
-				frappe.model.set_value(row.doctype, row.name, "closing_amount", flt(values[`counted_${i}`]));
-			});
-			frm.set_value("cash_counted", 1);
-			dialog.hide();
-			frm.save("Update");
+			save_count(values, frm.doc.docstatus === 0 ? "Submit" : "Update");
 		},
+		...(frm.doc.docstatus === 0 && {
+			secondary_action_label: __("Save Count"),
+			secondary_action() {
+				save_count(dialog.get_values(), "Save");
+			},
+		}),
 	});
+
+	function save_count(values, action) {
+		if (!values) return;
+		rows.forEach((row, i) => {
+			const counted = flt(values[`counted_${i}`]);
+			if (row.count_currency) {
+				frappe.model.set_value(row.doctype, row.name, "closing_amount_in_currency", counted);
+				frappe.model.set_value(
+					row.doctype,
+					row.name,
+					"closing_amount",
+					flt(flt(row.expected_amount) + (counted - flt(row.expected_amount_in_currency)) * flt(row.exchange_rate), 2),
+				);
+			} else {
+				frappe.model.set_value(row.doctype, row.name, "closing_amount", counted);
+			}
+		});
+		frm.set_value("cash_counted", 1);
+		dialog.hide();
+		frm.save(action);
+	}
+
 	dialog.show();
 }
 

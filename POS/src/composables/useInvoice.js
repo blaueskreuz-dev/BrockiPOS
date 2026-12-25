@@ -431,6 +431,7 @@ export function useInvoice() {
 			mode_of_payment: payment.mode_of_payment,
 			amount: payment.amount,
 			type: payment.type,
+			brocki_foreign_amount: payment.foreign_amount ?? null,
 		}))
 	}
 

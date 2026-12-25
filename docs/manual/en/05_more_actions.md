@@ -23,3 +23,7 @@ If the drawer doesn't open, check that the printer is switched on and see [Setti
 2. Tap "Shift Statistics".
 
 <img src="../../screenshots/en/shift_statistics.png" alt="Shift Statistics" width="600">
+
+## Close shift
+
+See [Shifts](01_shifts.md#closing-a-shift).

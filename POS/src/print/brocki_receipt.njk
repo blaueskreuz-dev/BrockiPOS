@@ -288,7 +288,7 @@
 		{%- for p in payments %}
 		{%- if p.amount | abs >= 0.005 %}
 		<tr>
-			<td>{{ p.mode_of_payment }}</td>
+			<td>{{ p.mode_of_payment }}{% if p.foreign_currency and p.foreign_amount %} ({{ p.foreign_amount | money }} {{ p.foreign_currency }}){% endif %}</td>
 			<td class="right">{{ p.amount | money }}</td>
 		</tr>
 		{%- endif %}

@@ -15,7 +15,7 @@ The receipt is printed in the background right after a sale, the change is shown
 | VAT number | Tax ID of the company |
 | Lines | Item, Quantity, Amount, Price, VAT code and Discounts |
 | Totals | Total, Discount, Rounding difference, Amount to pay |
-| Payments | Each payment method, Change |
+| Payments | Each payment method, Change. Euro payments also show the euros paid |
 | VAT table | Net, VAT and VAT rate |
 
 Logo, address and VAT number are loaded together with the shift and kept on the cash register, so offline receipts look the same as online ones. Offline receipts have no invoice number yet, because the number is only given by the server when the invoice syncs. This also means that as long as the cash register is online, we send a request to the server to create the invoice and build the invoice context for printing from the servers response while offline prints to this by hand.

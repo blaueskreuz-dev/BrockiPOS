@@ -33,6 +33,9 @@
 						<button type="button" :class="buttonClass" @click="handleShowShiftStats">
 							<span :class="labelClass">{{ __("Shift Statistics") }}</span>
 						</button>
+						<button type="button" :class="buttonClass" @click="handleCloseShift">
+							<span :class="labelClass">{{ __("Close Shift") }}</span>
+						</button>
 					</div>
 				</div>
 			</div>
@@ -53,7 +56,7 @@ defineProps({
 	showExpensePayout: Boolean,
 })
 
-const emit = defineEmits(["update:modelValue", "show-shift-stats", "expense-payout"])
+const emit = defineEmits(["update:modelValue", "show-shift-stats", "expense-payout", "close-shift"])
 
 const { showError } = useToast()
 const shiftStore = usePOSShiftStore()
@@ -89,5 +92,10 @@ function handleExpensePayout() {
 function handleShowShiftStats() {
 	close()
 	emit("show-shift-stats")
+}
+
+function handleCloseShift() {
+	close()
+	emit("close-shift")
 }
 </script>

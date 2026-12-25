@@ -29,7 +29,15 @@ If you closed the window by accident, tap "Open Shift" on the welcome screen.
 
 ## Closing a shift
 
-You don't close shifts. Every shift closes automatically at midnight. If the register shows "Shift closed", tap "Reload" and open a new shift.
+Close the shift when you empty the register:
+
+1. Tap "More actions".
+2. Tap "Close Shift".
+3. Tap "Close Shift" again.
+
+The register needs internet for this. The cash is counted later on the PC. The next sale opens a new shift.
+
+If you forget, the register closes the shift itself at midnight. If the register shows "Shift closed", tap "Reload" and open a new shift.
 
 ## Locking the register
 
