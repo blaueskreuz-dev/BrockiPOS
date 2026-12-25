@@ -32,6 +32,8 @@ Rules in the payment dialog:
 - The franc value of a euro payment is rounded to 0.05, so the change doesn't need another rounding difference. The payment row shows both amounts, so the rounding difference is visible. It is applied to the payment and not to the change, because ERPNext books the change as paid minus total. The cash drawer then matches the booked invoice.
 - Paying exactly the euro amount shown as remaining settles the invoice exactly. There are no 0.01 CHF leftovers from the conversion.
 
+When the cash is counted, euro cash is counted in euros, see [05_shifts.md](05_shifts.md#counting-cash-and-booking-the-difference).
+
 ## Prefill amounts in payment dialog
 
 Payment methods can enter the remaining amount automatically when they are selected in the payment dialog (e.g. card payments, where the amount is always the full rest). There is a custom field called `prefill_checkout_amount` on the POS Profile's payment method table. Enabling it fills the remaining amount into the payment dialog keypad when the payment method is selected, and again whenever the remaining amount changes. For euro payment methods the prefilled amount is rounded up to whole 5 € notes.

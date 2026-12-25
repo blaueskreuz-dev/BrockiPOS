@@ -83,10 +83,13 @@ frappe.ui.form.on("POS Closing Shift Detail", {
 // editing each reconciliation row and clicking "Update" afterwards.
 function open_count_dialog(frm) {
 	const rows = frm.doc.payment_reconciliation;
+	const expected = (row) => (row.count_currency ? row.expected_amount_in_currency : row.expected_amount);
+	const counted_value = (row) => (row.count_currency ? row.closing_amount_in_currency : row.closing_amount);
 	const describe = (row, counted) => {
-		let text = __("Expected: {0}", [format_currency(row.expected_amount)]);
+		const currency = row.count_currency || undefined;
+		let text = __("Expected: {0}", [format_currency(expected(row), currency)]);
 		if (counted !== null && counted !== undefined && counted !== "") {
-			text += " · " + __("Difference: {0}", [format_currency(flt(counted) - flt(row.expected_amount))]);
+			text += " · " + __("Difference: {0}", [format_currency(flt(counted) - flt(expected(row)), currency)]);
 		}
 		return text;
 	};
@@ -94,11 +97,12 @@ function open_count_dialog(frm) {
 	const dialog = new frappe.ui.Dialog({
 		title: __("Count Cash"),
 		fields: rows.map((row, i) => {
-			const value = frm.doc.cash_counted ? row.closing_amount : null;
+			const value = frm.doc.cash_counted ? counted_value(row) : null;
 			return {
 				fieldname: `counted_${i}`,
-				fieldtype: "Currency",
-				label: row.mode_of_payment,
+				fieldtype: row.count_currency ? "Float" : "Currency",
+				precision: 2,
+				label: row.count_currency ? `${row.mode_of_payment} (${row.count_currency})` : row.mode_of_payment,
 				reqd: 1,
 				default: value,
 				description: describe(row, value),
@@ -122,7 +126,18 @@ function open_count_dialog(frm) {
 	function save_count(values, action) {
 		if (!values) return;
 		rows.forEach((row, i) => {
-			frappe.model.set_value(row.doctype, row.name, "closing_amount", flt(values[`counted_${i}`]));
+			const counted = flt(values[`counted_${i}`]);
+			if (row.count_currency) {
+				frappe.model.set_value(row.doctype, row.name, "closing_amount_in_currency", counted);
+				frappe.model.set_value(
+					row.doctype,
+					row.name,
+					"closing_amount",
+					flt(flt(row.expected_amount) + (counted - flt(row.expected_amount_in_currency)) * flt(row.exchange_rate), 2),
+				);
+			} else {
+				frappe.model.set_value(row.doctype, row.name, "closing_amount", counted);
+			}
 		});
 		frm.set_value("cash_counted", 1);
 		dialog.hide();

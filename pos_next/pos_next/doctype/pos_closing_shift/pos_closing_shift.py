@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import json
+import re
 from collections import defaultdict
 
 import frappe
@@ -66,6 +67,7 @@ class POSClosingShift(Document):
                 title=_("Invalid Opening Entry"),
             )
         self.manual_drawer_opens = count_manual_drawer_opens(self.pos_opening_shift)
+        self.set_count_currency()
         self.record_count()
         self.update_payment_reconciliation()
 
@@ -85,11 +87,11 @@ class POSClosingShift(Document):
     def record_count(self):
         before = self.get_doc_before_save()
         old_amounts = {
-            d.mode_of_payment: flt(d.closing_amount)
+            d.mode_of_payment: (flt(d.closing_amount), flt(d.closing_amount_in_currency))
             for d in (before.payment_reconciliation if before else [])
         }
         changed = any(
-            flt(d.closing_amount) != old_amounts.get(d.mode_of_payment, 0)
+            (flt(d.closing_amount), flt(d.closing_amount_in_currency)) != old_amounts.get(d.mode_of_payment, (0, 0))
             for d in self.payment_reconciliation
         )
         newly_counted = self.cash_counted and not (before and before.cash_counted)
@@ -104,23 +106,70 @@ class POSClosingShift(Document):
         # get default precision for site
         precision = frappe.get_cached_value("System Settings", None, "currency_precision") or 3
         for d in self.payment_reconciliation:
+            if self.cash_counted and d.count_currency:
+                d.closing_amount = flt(
+                    flt(d.expected_amount)
+                    + (flt(d.closing_amount_in_currency) - flt(d.expected_amount_in_currency)) * flt(d.exchange_rate),
+                    2,
+                )
             if self.cash_counted:
                 d.difference = +flt(d.closing_amount, precision) - flt(d.expected_amount, precision)
             else:
                 d.difference = 0
+
+    def set_count_currency(self):
+        opening_date = None
+        for d in self.payment_reconciliation:
+            currency = get_payment_method_currency(d.mode_of_payment)
+            if not currency or currency == self.company_currency():
+                d.count_currency = None
+                continue
+            if not d.exchange_rate or d.count_currency != currency:
+                from erpnext.setup.utils import get_exchange_rate
+
+                opening_date = opening_date or frappe.db.get_value(
+                    "POS Opening Shift", self.pos_opening_shift, "posting_date"
+                )
+                d.exchange_rate = get_exchange_rate(currency, self.company_currency(), opening_date)
+            d.count_currency = currency
+            if not flt(d.exchange_rate):
+                d.expected_amount_in_currency = 0
+                continue
+            payments = frappe.db.sql(
+                """
+                select p.base_amount
+                from `tabSales Invoice Payment` p
+                join `tabSales Invoice` si on si.name = p.parent
+                where si.posa_pos_opening_shift = %s and si.docstatus = 1 and p.mode_of_payment = %s
+                """,
+                (self.pos_opening_shift, d.mode_of_payment),
+                as_dict=True,
+            )
+            d.expected_amount_in_currency = flt(flt(d.opening_amount) / flt(d.exchange_rate), 2) + sum(
+                round_to_note(flt(row.base_amount) / flt(d.exchange_rate)) for row in payments
+            )
+
+    def company_currency(self):
+        return frappe.get_cached_value("Company", self.company, "default_currency")
 
     def refresh_totals(self):
         """
         Recalculate the expected amounts after an invoice synced into this
         already closed shift. Counted cash (closing_amount) is kept.
         """
-        counted = {d.mode_of_payment: d.closing_amount for d in self.payment_reconciliation}
+        counted = {
+            d.mode_of_payment: (d.closing_amount, d.closing_amount_in_currency, d.exchange_rate)
+            for d in self.payment_reconciliation
+        }
 
         opening = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
         calculate_totals(self, opening.as_dict())
 
         for d in self.payment_reconciliation:
-            d.closing_amount = counted.get(d.mode_of_payment)
+            d.closing_amount, d.closing_amount_in_currency, d.exchange_rate = counted.get(
+                d.mode_of_payment, (None, None, None)
+            )
+        self.set_count_currency()
         self.update_payment_reconciliation()
 
         self.flags.ignore_validate_update_after_submit = True
@@ -130,6 +179,7 @@ class POSClosingShift(Document):
             self._set_closing_entry_invoices()
 
     def before_update_after_submit(self):
+        self.set_count_currency()
         self.record_count()
         self.update_payment_reconciliation()
 
@@ -585,6 +635,14 @@ def get_closing_shift(opening_shift):
     closing = frappe.db.get_value("POS Opening Shift", opening_shift, "pos_closing_shift")
     if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") in (0, 1):
         return closing
+
+
+def get_payment_method_currency(mode_of_payment):
+    return "EUR" if re.search(r"\bEUR\b", mode_of_payment or "", re.IGNORECASE) else None
+
+
+def round_to_note(amount, note=5):
+    return flt(round(flt(amount) / note) * note, 2)
 
 
 def get_difference_account(pos_profile):

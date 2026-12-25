@@ -1358,3 +1358,6 @@
 "Selected POS Opening Shift should be open.","Die gewählte Schichteröffnung muss offen sein.",""
 "Invalid Opening Entry","Ungültige Schichteröffnung",""
 "Not permitted","Nicht erlaubt",""
+"Count Currency","Zählwährung",""
+"Expected Amount (Count Currency)","Erwarteter Betrag (Zählwährung)",""
+"Closing Amount (Count Currency)","Gezählter Betrag (Zählwährung)",""
