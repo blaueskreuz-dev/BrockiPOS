@@ -45,7 +45,7 @@ The cash is counted in the desk, on the draft closing shift:
 2. Enter the counted amount for each payment method. The expected amount and the difference are shown. Enter 0 for a payment method that was not used.
 3. "Save Count and Submit" submits the closing shift right away, "Save Count" only saves it, to submit later.
 
-A closing shift can only be submitted once it is counted. On submit, the difference per payment method is booked with a Journal Entry between the account the shift's invoices used for that payment method and the POS Profile's "Cash Difference Account". The Journal Entry is linked on the closing shift. The closing shift then shows "Cash Counted", who counted and when.
+A closing shift can only be submitted once it is counted. On submit, the difference per payment method is booked with a Journal Entry between the account the shift's invoices used for that payment method and the POS Profile's "Cash Difference Account". A shift without invoices for that payment method uses the account of the profile's latest invoice, so per-location accounts set on submit of the invoices are respected. Only the difference account gets the profile's cost center, balance sheet accounts get none. The Journal Entry is linked on the closing shift. The closing shift then shows "Cash Counted", who counted and when.
 
 The count can still be corrected after submit with "Count Cash". When the count or, through a late sync, the expected amounts change, the old Journal Entry is cancelled and a new one booked. Cancelling the closing shift cancels its Journal Entry and opens the shift again.
 

@@ -592,20 +592,11 @@ def get_difference_account(pos_profile):
 
 
 def get_payment_account(closing_shift, mode_of_payment):
-    rows = frappe.db.sql(
-        """
-        select p.account, count(*) as n
-        from `tabSales Invoice Payment` p
-        join `tabSales Invoice` si on si.name = p.parent
-        where si.posa_pos_opening_shift = %s and si.docstatus = 1 and p.mode_of_payment = %s
-        group by p.account
-        order by n desc
-        limit 1
-        """,
-        (closing_shift.pos_opening_shift, mode_of_payment),
-        as_dict=True,
-    )
-    account = rows[0].account if rows else frappe.db.get_value(
+    account = _get_invoice_payment_account(
+        "si.posa_pos_opening_shift = %s", closing_shift.pos_opening_shift, mode_of_payment
+    ) or _get_invoice_payment_account(
+        "si.pos_profile = %s", closing_shift.pos_profile, mode_of_payment
+    ) or frappe.db.get_value(
         "Mode of Payment Account",
         {"parent": mode_of_payment, "company": closing_shift.company},
         "default_account",
@@ -617,6 +608,22 @@ def get_payment_account(closing_shift, mode_of_payment):
             )
         )
     return account
+
+
+def _get_invoice_payment_account(condition, value, mode_of_payment):
+    rows = frappe.db.sql(
+        f"""
+        select p.account
+        from `tabSales Invoice Payment` p
+        join `tabSales Invoice` si on si.name = p.parent
+        where {condition} and si.docstatus = 1 and p.mode_of_payment = %s
+        order by si.posting_date desc, si.creation desc
+        limit 1
+        """,
+        (value, mode_of_payment),
+        as_dict=True,
+    )
+    return rows[0].account if rows else None
 
 
 def make_difference_entry(closing_shift, lines):
@@ -639,9 +646,10 @@ def make_difference_entry(closing_shift, lines):
     def row(account, amount):
         currency = get_account_currency(account)
         rate = 1 if currency == company_currency else get_exchange_rate(currency, company_currency, posting_date)
+        is_profit_and_loss = frappe.get_cached_value("Account", account, "report_type") == "Profit and Loss"
         return {
             "account": account,
-            "cost_center": cost_center,
+            "cost_center": cost_center if is_profit_and_loss else None,
             "account_currency": currency,
             "exchange_rate": rate,
             "debit_in_account_currency": flt(amount / rate, 2) if amount > 0 else 0,
