@@ -12,5 +12,6 @@ Ein Verkaufsstellen-Profil pro Standort. Alle Kassen des Standorts teilen es.
 | Zahlungsarten | Zahlungsarten beim Bezahlen. Retouren werden mit der Standard-Zahlungsart ausbezahlt. "Restbetrag vorausfüllen" füllt den offenen Betrag ein. |
 | Artikelgruppen | Kategorien im POS, mit ihren Untergruppen. |
 | Spesenartikel | Artikel für Spesenauszahlungen. Gehört in eine eigene Artikelgruppe, die nicht im Profil ist. Leer blendet die Auszahlungstaste aus. |
+| Kassendifferenzkonto | Konto für die Differenz zwischen gezähltem und erwartetem Betrag beim Buchen des Schichtabschlusses. Ohne Konto lässt sich ein Schichtabschluss mit Differenz nicht buchen. |
 | Steuern und Gebühren | Steuervorlage. |
 | Allow Delete Draft Invoices | Löscht übrig gebliebene Entwürfe beim Schichtabschluss. |

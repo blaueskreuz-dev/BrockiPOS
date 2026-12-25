@@ -12,5 +12,6 @@ One POS Profile per location. All cash registers of the location share it.
 | Payment Methods | Payment methods at checkout. Returns are paid out with the default one. "Prefill Checkout Amount" fills in the open amount. |
 | Item Groups | Categories shown in the POS, with their sub-groups. |
 | Expense Item | Item for expense payouts. Put it in its own Item Group that is not on the profile. Empty hides the payout button. |
+| Cash Difference Account | Account for the difference between counted and expected amounts when the closing shift is submitted. Without it, a closing shift with a difference cannot be submitted. |
 | Taxes and Charges | Tax template. |
 | Allow Delete Draft Invoices | Deletes leftover drafts when the shift closes. |

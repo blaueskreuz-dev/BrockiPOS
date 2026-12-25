@@ -13,6 +13,7 @@ declare module 'vue' {
     AutocompleteSelect: typeof import('./src/components/common/AutocompleteSelect.vue')['default']
     CancelInvoiceDialog: typeof import('./src/components/sale/CancelInvoiceDialog.vue')['default']
     CartDiscountDialog: typeof import('./src/components/sale/CartDiscountDialog.vue')['default']
+    CloseShiftDialog: typeof import('./src/components/sale/CloseShiftDialog.vue')['default']
     DraftInvoicesDialog: typeof import('./src/components/sale/DraftInvoicesDialog.vue')['default']
     EditItemDialog: typeof import('./src/components/sale/EditItemDialog.vue')['default']
     ExpensePayoutDialog: typeof import('./src/components/sale/ExpensePayoutDialog.vue')['default']

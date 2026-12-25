@@ -29,7 +29,15 @@ Wenn du das Fenster aus Versehen geschlossen hast, tippe auf dem Willkommensbild
 
 ## Schicht schliessen
 
-Du schliesst keine Schichten. Jede Schicht wird um Mitternacht automatisch geschlossen. Wenn die Kasse "Schicht geschlossen" zeigt, tippe auf "Neu laden" und eröffne eine neue Schicht.
+Schliesse die Schicht, wenn du die Kasse leerst:
+
+1. Tippe auf "Weitere Funktionen".
+2. Tippe auf "Schicht schliessen".
+3. Tippe nochmals auf "Schicht schliessen".
+
+Die Kasse braucht dafür Internet. Gezählt wird später am PC. Beim nächsten Verkauf eröffnest du eine neue Schicht.
+
+Vergisst du es, schliesst die Kasse die Schicht um Mitternacht selbst. Wenn die Kasse "Schicht geschlossen" zeigt, tippe auf "Neu laden" und eröffne eine neue Schicht.
 
 ## Kasse sperren
 

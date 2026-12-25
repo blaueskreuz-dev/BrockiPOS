@@ -10,7 +10,7 @@ from erpnext.accounts.doctype.pos_invoice_merge_log.pos_invoice_merge_log import
 )
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import flt, nowdate
 
 
 def get_base_value(doc, fieldname, base_fieldname=None, conversion_rate=None):
@@ -40,33 +40,65 @@ def get_base_value(doc, fieldname, base_fieldname=None, conversion_rate=None):
 
 class POSClosingShift(Document):
     def validate(self):
-        user = frappe.get_all(
+        existing = frappe.get_all(
             "POS Closing Shift",
             filters={
-                "user": self.user,
-                "docstatus": 1,
+                "docstatus": ["<", 2],
                 "pos_opening_shift": self.pos_opening_shift,
                 "name": ["!=", self.name],
             },
+            pluck="name",
         )
-
-        if user:
+        if existing:
             frappe.throw(
-                _(
-                    "POS Closing Shift <strong>already exists</strong> against {0} between selected period".format(
-                        frappe.bold(self.user)
-                    )
+                _("The shift {0} already has the closing shift {1}.").format(
+                    self.pos_opening_shift, existing[0]
                 ),
-                title=_("Invalid Period"),
+                title=_("Invalid Opening Entry"),
             )
 
-        if frappe.db.get_value("POS Opening Shift", self.pos_opening_shift, "status") != "Open":
+        opening = frappe.db.get_value(
+            "POS Opening Shift", self.pos_opening_shift, ["docstatus", "pos_closing_shift"], as_dict=True
+        )
+        if not opening or opening.docstatus != 1 or opening.pos_closing_shift not in (None, "", self.name):
             frappe.throw(
                 _("Selected POS Opening Shift should be open."),
                 title=_("Invalid Opening Entry"),
             )
         self.manual_drawer_opens = count_manual_drawer_opens(self.pos_opening_shift)
+        self.record_count()
         self.update_payment_reconciliation()
+
+    def after_insert(self):
+        self.link_opening_shift(self.name)
+
+    def on_trash(self):
+        if frappe.db.get_value("POS Opening Shift", self.pos_opening_shift, "pos_closing_shift") == self.name:
+            self.link_opening_shift(None)
+
+    def link_opening_shift(self, closing_shift):
+        """An opening shift counts as closed as soon as a closing shift exists, even as a draft."""
+        opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
+        opening_entry.pos_closing_shift = closing_shift
+        opening_entry.set_status()
+        opening_entry.db_update()
+
+    def record_count(self):
+        before = self.get_doc_before_save()
+        old_amounts = {
+            d.mode_of_payment: flt(d.closing_amount)
+            for d in (before.payment_reconciliation if before else [])
+        }
+        changed = any(
+            flt(d.closing_amount) != old_amounts.get(d.mode_of_payment, 0)
+            for d in self.payment_reconciliation
+        )
+        newly_counted = self.cash_counted and not (before and before.cash_counted)
+        if not self.cash_counted or (not changed and not newly_counted):
+            return
+
+        self.counted_by = frappe.session.user
+        self.counted_on = frappe.utils.now_datetime()
 
     def update_payment_reconciliation(self):
         # update the difference values in Payment Reconciliation child table
@@ -95,46 +127,78 @@ class POSClosingShift(Document):
         self.flags.ignore_validate_update_after_submit = True
         self.flags.ignore_permissions = True
         self.save()
-        self._set_closing_entry_invoices()
+        if self.docstatus == 1:
+            self._set_closing_entry_invoices()
 
     def before_update_after_submit(self):
-        """Record the later cash count on an already submitted shift."""
-        before = self.get_doc_before_save()
-        old_amounts = {
-            d.mode_of_payment: flt(d.closing_amount)
-            for d in (before.payment_reconciliation if before else [])
-        }
-        changed = any(
-            flt(d.closing_amount) != old_amounts.get(d.mode_of_payment, 0)
-            for d in self.payment_reconciliation
-        )
-        newly_counted = self.cash_counted and not (before and before.cash_counted)
-        if not changed and not newly_counted:
-            return
-
-        self.cash_counted = 1
-        self.counted_by = frappe.session.user
-        self.counted_on = frappe.utils.now_datetime()
+        """A shift closed before counting was introduced can still be counted after submit."""
+        self.record_count()
         self.update_payment_reconciliation()
 
+    def on_update_after_submit(self):
+        self.book_cash_difference()
+
+    def before_submit(self):
+        if not self.cash_counted:
+            frappe.throw(_("Count the cash before submitting the closing shift."), title=_("Cash not counted"))
+
     def on_submit(self):
-        opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
-        opening_entry.pos_closing_shift = self.name
-        opening_entry.set_status()
+        self.link_opening_shift(self.name)
         self.delete_draft_invoices()
-        opening_entry.save()
         # link invoices with this closing shift so ERPNext can block edits
         self._set_closing_entry_invoices()
+        self.book_cash_difference()
 
     def on_cancel(self):
         if frappe.db.exists("POS Opening Shift", self.pos_opening_shift):
-            opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
-            if opening_entry.pos_closing_shift == self.name:
-                opening_entry.pos_closing_shift = ""
-                opening_entry.set_status()
-                opening_entry.save()
+            if frappe.db.get_value("POS Opening Shift", self.pos_opening_shift, "pos_closing_shift") == self.name:
+                self.link_opening_shift(None)
+        self.cancel_difference_entry()
         # remove links from invoices so they can be cancelled
         self._clear_closing_entry_invoices()
+
+    def book_cash_difference(self):
+        """Book the counted differences, replacing an earlier entry when the count or the expected amounts change."""
+        lines = self.get_difference_lines() if self.cash_counted else {}
+        if lines == self.get_booked_difference_lines():
+            return
+
+        self.cancel_difference_entry()
+        entry = make_difference_entry(self, lines) if lines else None
+        self.db_set("difference_journal_entry", entry)
+
+    def get_difference_lines(self):
+        lines = defaultdict(float)
+        for d in self.payment_reconciliation:
+            difference = flt(d.difference, 2)
+            if not difference:
+                continue
+            lines[get_payment_account(self, d.mode_of_payment)] += difference
+        return {account: flt(amount, 2) for account, amount in lines.items() if flt(amount, 2)}
+
+    def get_booked_difference_lines(self):
+        if not self.difference_journal_entry:
+            return {}
+        if frappe.db.get_value("Journal Entry", self.difference_journal_entry, "docstatus") != 1:
+            return None
+        difference_account = get_difference_account(self.pos_profile)
+        lines = {}
+        for row in frappe.get_all(
+            "Journal Entry Account",
+            filters={"parent": self.difference_journal_entry, "account": ["!=", difference_account]},
+            fields=["account", "debit", "credit"],
+        ):
+            lines[row.account] = flt(lines.get(row.account, 0) + flt(row.debit) - flt(row.credit), 2)
+        return lines
+
+    def cancel_difference_entry(self):
+        if not self.difference_journal_entry:
+            return
+        entry = frappe.get_doc("Journal Entry", self.difference_journal_entry)
+        if entry.docstatus == 1:
+            entry.flags.ignore_permissions = True
+            entry.cancel()
+        self.db_set("difference_journal_entry", None)
 
     def _set_closing_entry_invoices(self):
         """Set `pos_closing_entry` on linked invoices."""
@@ -520,10 +584,101 @@ def _process_invoice(invoice, invoice_field, company_currency, default_mode, pay
     return transaction
 
 
-def get_submitted_closing_shift(opening_shift):
+def get_closing_shift(opening_shift):
     closing = frappe.db.get_value("POS Opening Shift", opening_shift, "pos_closing_shift")
-    if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") == 1:
+    if closing and frappe.db.get_value("POS Closing Shift", closing, "docstatus") in (0, 1):
         return closing
+
+
+def get_difference_account(pos_profile):
+    return frappe.db.get_value("POS Profile", pos_profile, "brocki_cash_difference_account")
+
+
+def get_payment_account(closing_shift, mode_of_payment):
+    """The account the shift's invoices actually booked this payment method to."""
+    rows = frappe.db.sql(
+        """
+        select p.account, count(*) as n
+        from `tabSales Invoice Payment` p
+        join `tabSales Invoice` si on si.name = p.parent
+        where si.posa_pos_opening_shift = %s and si.docstatus = 1 and p.mode_of_payment = %s
+        group by p.account
+        order by n desc
+        limit 1
+        """,
+        (closing_shift.pos_opening_shift, mode_of_payment),
+        as_dict=True,
+    )
+    account = rows[0].account if rows else frappe.db.get_value(
+        "Mode of Payment Account",
+        {"parent": mode_of_payment, "company": closing_shift.company},
+        "default_account",
+    )
+    if not account:
+        frappe.throw(
+            _("No account found for the payment method {0} in company {1}.").format(
+                mode_of_payment, closing_shift.company
+            )
+        )
+    return account
+
+
+def make_difference_entry(closing_shift, lines):
+    from erpnext.accounts.utils import get_account_currency
+    from erpnext.setup.utils import get_exchange_rate
+
+    difference_account = get_difference_account(closing_shift.pos_profile)
+    if not difference_account:
+        frappe.throw(
+            _("Set the Cash Difference Account in the POS Profile {0} to book the counted difference.").format(
+                closing_shift.pos_profile
+            ),
+            title=_("Cash Difference Account missing"),
+        )
+
+    company_currency = frappe.get_cached_value("Company", closing_shift.company, "default_currency")
+    cost_center = frappe.db.get_value("POS Profile", closing_shift.pos_profile, "cost_center")
+    posting_date = nowdate()
+
+    def row(account, amount):
+        currency = get_account_currency(account)
+        rate = 1 if currency == company_currency else get_exchange_rate(currency, company_currency, posting_date)
+        return {
+            "account": account,
+            "cost_center": cost_center,
+            "account_currency": currency,
+            "exchange_rate": rate,
+            "debit_in_account_currency": flt(amount / rate, 2) if amount > 0 else 0,
+            "credit_in_account_currency": flt(-amount / rate, 2) if amount < 0 else 0,
+            "debit": amount if amount > 0 else 0,
+            "credit": -amount if amount < 0 else 0,
+        }
+
+    accounts = [row(account, amount) for account, amount in lines.items()]
+    accounts.append(row(difference_account, -sum(lines.values())))
+
+    entry = frappe.get_doc({
+        "doctype": "Journal Entry",
+        "voucher_type": "Journal Entry",
+        "company": closing_shift.company,
+        "posting_date": posting_date,
+        "multi_currency": int(any(a["account_currency"] != company_currency for a in accounts)),
+        "user_remark": _("Cash difference {0} ({1})").format(closing_shift.name, closing_shift.pos_profile),
+        "accounts": accounts,
+    })
+    entry.flags.ignore_permissions = True
+    entry.insert()
+    entry.submit()
+    return entry.name
+
+
+def create_closing_shift(opening_shift):
+    """Close a shift without counting: the closing shift stays a draft until the cash is counted."""
+    opening = frappe.get_doc("POS Opening Shift", opening_shift)
+    closing = frappe.get_doc(make_closing_shift_from_opening(opening.as_json()))
+    closing.flags.ignore_permissions = True
+    closing.insert()
+    return closing.name
 
 
 def count_manual_drawer_opens(opening_shift):
@@ -613,15 +768,6 @@ def calculate_totals(closing_shift, opening_shift):
     closing_shift.set("taxes", taxes)
 
     return summary, pos_transactions
-
-
-def submit_closing_shift(closing_shift):
-    closing_shift = json.loads(closing_shift)
-    closing_shift_doc = frappe.get_doc(closing_shift)
-    closing_shift_doc.flags.ignore_permissions = True
-    closing_shift_doc.save()
-    closing_shift_doc.submit()
-    return closing_shift_doc.name
 
 
 def submit_printed_invoices(pos_opening_shift, doctype):

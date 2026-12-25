@@ -248,7 +248,9 @@
 
 			<MoreActionsDialog v-model="showMoreActions" :show-shift-stats="canAccessShiftActions"
 				:show-expense-payout="canAccessShiftActions && !!shiftStore.profileExpenseItem"
-				@show-shift-stats="openShiftStatsDialog" @expense-payout="showExpensePayout = true" />
+				@show-shift-stats="openShiftStatsDialog" @expense-payout="showExpensePayout = true"
+				@close-shift="showCloseShift = true" />
+			<CloseShiftDialog v-model="showCloseShift" />
 
 			<!-- Reprint Last Invoice Confirmation Dialog -->
 			<Dialog disable-outside-click-to-close v-model="showReprintConfirm" :options="{ size: 'md' }">
@@ -417,6 +419,7 @@ import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
 import ExpensePayoutDialog from "@/components/sale/ExpensePayoutDialog.vue";
 import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
+import CloseShiftDialog from "@/components/sale/CloseShiftDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
 import PaymentDialog from "@/components/sale/PaymentDialog.vue";
@@ -1279,6 +1282,7 @@ async function printServerInvoice(invoiceData, { reprint = false, cancelled = fa
 const showReprintConfirm = ref(false);
 const showMoreActions = ref(false);
 const showExpensePayout = ref(false);
+const showCloseShift = ref(false);
 
 function confirmReprintLastInvoice() {
 	showReprintConfirm.value = false;

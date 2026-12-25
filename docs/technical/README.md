@@ -45,8 +45,8 @@ BrockiPOS uses the doctypes of ERPNext and POSNext. Their names come from regula
 | POS Profile | One Brocki location. All cash registers of a location share it. It defines everything that works location specifically |
 | POS Settings | POS options of one POS Profile, shared POS related settings across multiple or all POS Profiles. |
 | User | The login used on a cash register. Shifts belong to a user. In the case of Blaues Kreuz Brockis this represent the different registers. |
-| POS Opening Shift | One business day of a user at a location. Opened in the POS, closed automatically at midnight. |
-| POS Closing Shift | The end of that day, with expected amounts per payment method. The cash is counted on it later in the desk. |
+| POS Opening Shift | A business period of a user at a location, usually a day. Opened in the POS, closed in the POS or automatically at midnight. |
+| POS Closing Shift | The end of that period, with expected amounts per payment method. Created as a draft, the cash is counted on it later in the desk, which submits it and books the difference. |
 | Item Group | A category with its VAT rates. |
 | Item | A button in the POS. It is a category, not a single article. The price is entered for every sale. |
 | Mode of Payment | Payment methods used in POS sales. |

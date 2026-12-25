@@ -23,3 +23,7 @@ Wenn die Schublade nicht aufgeht, prüfe, ob der Drucker eingeschaltet ist, und 
 2. Tippe auf "Schichtstatistik".
 
 <img src="../../screenshots/en/shift_statistics.png" alt="Schichtstatistik" width="600">
+
+## Schicht schliessen
+
+Siehe [Schichten](01_schichten.md#schicht-schliessen).

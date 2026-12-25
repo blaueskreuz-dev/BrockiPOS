@@ -9,7 +9,7 @@ Event handlers for Sales Invoice document events
 import frappe
 
 from pos_next.api.brocki_tax import apply_item_tax_templates
-from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import get_submitted_closing_shift
+from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import get_closing_shift
 
 
 def validate(doc, method=None):
@@ -26,7 +26,7 @@ def validate(doc, method=None):
 
 def update_closed_shift(doc, method=None):
 	"""
-	An offline invoice can sync after its shift was closed (Shifts auto close at midnight).
+	An offline invoice can sync after its shift was closed (at the POS or automatically at midnight).
 
 	Because those offline invoices get synced into the same old shift we recalculate expected amounts.
 	This is kind of a workaround because the processes of the brockis are not really shift oriented.
@@ -37,6 +37,6 @@ def update_closed_shift(doc, method=None):
 	shift = doc.get("posa_pos_opening_shift")
 	if not shift:
 		return
-	closing = get_submitted_closing_shift(shift)
+	closing = get_closing_shift(shift)
 	if closing:
 		frappe.get_doc("POS Closing Shift", closing).refresh_totals()
