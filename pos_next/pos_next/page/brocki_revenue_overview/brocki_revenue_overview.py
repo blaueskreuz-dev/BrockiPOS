@@ -17,7 +17,6 @@ KEYS = ("sales", "sales_count", "returns", "expenses")
 def get_data(from_date, to_date):
 	frappe.only_for(ROLES)
 	from_date, to_date = getdate(from_date), getdate(to_date)
-	# Only the POS Profiles the user may see (User Permissions), e.g. a Brocki User sees his own Brocki
 	profiles = tuple(frappe.get_list("POS Profile", pluck="name"))
 	if not profiles:
 		frappe.throw(_("No POS Profile permitted"), frappe.PermissionError)

@@ -77,7 +77,6 @@ class POSClosingShift(Document):
             self.link_opening_shift(None)
 
     def link_opening_shift(self, closing_shift):
-        """An opening shift counts as closed as soon as a closing shift exists, even as a draft."""
         opening_entry = frappe.get_doc("POS Opening Shift", self.pos_opening_shift)
         opening_entry.pos_closing_shift = closing_shift
         opening_entry.set_status()
@@ -131,7 +130,6 @@ class POSClosingShift(Document):
             self._set_closing_entry_invoices()
 
     def before_update_after_submit(self):
-        """A shift closed before counting was introduced can still be counted after submit."""
         self.record_count()
         self.update_payment_reconciliation()
 
@@ -158,7 +156,6 @@ class POSClosingShift(Document):
         self._clear_closing_entry_invoices()
 
     def book_cash_difference(self):
-        """Book the counted differences, replacing an earlier entry when the count or the expected amounts change."""
         lines = self.get_difference_lines() if self.cash_counted else {}
         if lines == self.get_booked_difference_lines():
             return
@@ -595,7 +592,6 @@ def get_difference_account(pos_profile):
 
 
 def get_payment_account(closing_shift, mode_of_payment):
-    """The account the shift's invoices actually booked this payment method to."""
     rows = frappe.db.sql(
         """
         select p.account, count(*) as n
@@ -673,7 +669,6 @@ def make_difference_entry(closing_shift, lines):
 
 
 def create_closing_shift(opening_shift):
-    """Close a shift without counting: the closing shift stays a draft until the cash is counted."""
     opening = frappe.get_doc("POS Opening Shift", opening_shift)
     closing = frappe.get_doc(make_closing_shift_from_opening(opening.as_json()))
     closing.flags.ignore_permissions = True

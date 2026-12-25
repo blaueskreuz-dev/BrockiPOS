@@ -142,7 +142,6 @@ def create_opening_shift(pos_profile, company, balance_details):
 
 @frappe.whitelist()
 def close_shift(opening_shift):
-	"""Close the cashier's shift at the POS. The closing shift stays a draft until the cash is counted in the desk."""
 	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import create_closing_shift
 
 	opening = frappe.db.get_value(
