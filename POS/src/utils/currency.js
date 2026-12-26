@@ -21,12 +21,14 @@ let settings = {
 // Last smallest currency fraction from the server, so an offline start still
 // rounds like the server will when the invoice syncs
 const FRACTION_STORAGE_KEY = "pos_next_smallest_currency_fraction"
+const DEFAULT_CURRENCY_FRACTION = 0.05
 
 function loadStoredFraction() {
 	try {
-		return Number(localStorage.getItem(FRACTION_STORAGE_KEY)) || 0
+		const stored = localStorage.getItem(FRACTION_STORAGE_KEY)
+		return stored === null ? DEFAULT_CURRENCY_FRACTION : Number(stored) || 0
 	} catch {
-		return 0
+		return DEFAULT_CURRENCY_FRACTION
 	}
 }
 

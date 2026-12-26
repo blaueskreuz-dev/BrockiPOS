@@ -169,10 +169,6 @@ async function initializeApp() {
 				const bootstrapStore = useBootstrapStore()
 				try {
 					await bootstrapStore.loadInitialData()
-					// Initialize precision settings from bootstrap data
-					const { initPrecision } = await import("./utils/currency")
-					initPrecision(bootstrapStore.getPreloadedPrecision())
-					log.debug("Precision settings initialized from bootstrap")
 
 					// Initialize Socket.IO with correct site name from bootstrap
 					if (typeof window !== "undefined") {

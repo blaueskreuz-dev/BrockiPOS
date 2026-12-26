@@ -2,7 +2,7 @@
 
 ## Rounding
 
-BrockiPOS works with CHF and always rounds to 0.05, the smallest coin. The step comes from the "Smallest Currency Fraction Value" of the currency in ERPNext, the same value ERPNext uses to round the invoice. The POS and the booked invoice therefore always end up on the same total. The last known value is kept on the cash register, so a POS that starts offline still rounds correctly.
+BrockiPOS works with CHF and always rounds to 0.05, the smallest coin. The step comes from the "Smallest Currency Fraction Value" of the currency in ERPNext, the same value ERPNext uses to round the invoice. The POS and the booked invoice therefore always end up on the same total. It is loaded when the POS starts and again after every login, before the cart can be used. The last known value is kept on the cash register, so a POS that starts offline still rounds correctly. A cash register that has never received the value uses 0.05.
 
 Keypads only accept amounts in steps of 0.05. With 0.05 the second decimal can only be 0 or 5, all other keys are disabled.
 

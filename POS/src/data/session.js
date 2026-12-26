@@ -2,6 +2,7 @@ import router from "@/router"
 import { createResource } from "frappe-ui"
 import { computed, reactive } from "vue"
 
+import { useBootstrapStore } from "@/stores/bootstrap"
 import { ensureCSRFToken } from "@/utils/csrf"
 import { cleanupUserSession } from "@/utils/sessionCleanup"
 import { userResource, userData } from "./user"
@@ -29,6 +30,10 @@ export const session = reactive({
 			await ensureCSRFToken()
 
 			await userResource.reload()
+
+			const bootstrapStore = useBootstrapStore()
+			bootstrapStore.reset()
+			await bootstrapStore.loadInitialData()
 
 			// Refresh userData from cookies after login
 			// The auto-refresh interval will also pick this up, but we do it immediately for responsiveness
