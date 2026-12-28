@@ -52,7 +52,7 @@ BrockiPOS uses the doctypes of ERPNext and POSNext. Their names come from regula
 | Mode of Payment | Payment methods used in POS sales. |
 | Sales Invoice | One sale, return or expense payout. Returns and expense payouts are return invoices with negative amounts. |
 | Customer | Always the default customer of the POS Profile, there is no customer selection. |
-| Cash Drawer Log | Log of every time the cash drawer was opened without a sale. |
+| Cash Drawer Log | Log of drawer opens without a sale, receipt reprints and cleared receipts. |
 
 ## How the doctypes link
 

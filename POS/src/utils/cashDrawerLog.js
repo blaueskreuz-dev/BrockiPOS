@@ -1,10 +1,3 @@
-/**
- * Audit log for manual cash drawer opens.
- *
- * Entries are queued in localStorage and flushed to the server, so opens made
- * while offline are still logged once the connection is back.
- */
-
 import { call } from "@/utils/apiWrapper"
 import { offlineState } from "@/utils/offline/offlineState"
 
@@ -30,23 +23,35 @@ export async function flushCashDrawerLog() {
 	try {
 		let queue = readQueue()
 		while (queue.length) {
-			await call("pos_next.api.cash_drawer.log_cash_drawer_open", queue[0])
+			await call("pos_next.api.cash_drawer.log_event", queue[0])
 			queue = readQueue().slice(1)
 			writeQueue(queue)
 		}
 	} catch (err) {
-		console.warn("Cash drawer log sync failed, will retry", err)
+		console.warn("Cash register log sync failed, will retry", err)
 	} finally {
 		flushing = false
 	}
 }
 
-export function logCashDrawerOpen({ posProfile, posOpeningShift }) {
+export const REGISTER_EVENTS = {
+	drawerOpen: "Drawer Open",
+	receiptReprint: "Receipt Reprint",
+	receiptCleared: "Receipt Cleared",
+}
+
+export function logRegisterEvent(
+	event,
+	{ posProfile, posOpeningShift, invoice = null, amount = null },
+) {
 	const queue = readQueue()
 	queue.push({
+		event,
 		pos_profile: posProfile || null,
 		pos_opening_shift: posOpeningShift || null,
 		opened_at: new Date().toLocaleString("sv-SE"),
+		invoice,
+		amount,
 	})
 	writeQueue(queue)
 	return flushCashDrawerLog()

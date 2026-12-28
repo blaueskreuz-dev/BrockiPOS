@@ -28,6 +28,7 @@ declare module 'vue' {
     LazyImage: typeof import('./src/components/common/LazyImage.vue')['default']
     LoadingSpinner: typeof import('./src/components/common/LoadingSpinner.vue')['default']
     MoreActionsDialog: typeof import('./src/components/sale/MoreActionsDialog.vue')['default']
+    MoreActionsPinDialog: typeof import('./src/components/sale/MoreActionsPinDialog.vue')['default']
     NumericKeypad: typeof import('./src/components/common/NumericKeypad.vue')['default']
     OfflineInvoicesDialog: typeof import('./src/components/sale/OfflineInvoicesDialog.vue')['default']
     PaymentDialog: typeof import('./src/components/sale/PaymentDialog.vue')['default']

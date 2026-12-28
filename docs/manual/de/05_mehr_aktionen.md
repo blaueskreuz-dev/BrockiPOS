@@ -2,6 +2,8 @@
 
 <img src="../../screenshots/en/more_actions.png" alt="Weitere Funktionen" width="600">
 
+Wenn deine Brocki einen PIN hat, tippe ihn nach "Weitere Funktionen" auf der Tastatur ein.
+
 ## Kassenschublade öffnen
 
 1. Tippe auf "Weitere Funktionen".

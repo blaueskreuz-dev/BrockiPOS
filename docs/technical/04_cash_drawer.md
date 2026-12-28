@@ -17,7 +17,15 @@ If the drawer can't be opened (QZ Tray not running, no printer selected), an err
 
 ## Cash Drawer Log
 
-Opening the drawer without a sale is logged, so differences in the cash count can be traced back. Each entry in Cash Drawer Log has the time, the cashier, the POS Profile and the shift.
+Opening the drawer without a sale is logged, so differences in the cash count can be traced back. Each entry in Cash Drawer Log has the event, the time, the cashier, the POS Profile and the shift.
+
+Two other events that leave no invoice behind are logged the same way, because they can hide a sale whose cash was kept:
+
+| Event | When | Also stored |
+|---|---|---|
+| Drawer Open | "Open cash register" in "More actions" | |
+| Receipt Reprint | A receipt is reprinted, from the action panel or the invoice history | Invoice |
+| Receipt Cleared | The last line of a receipt is removed before payment | Total of the removed lines |
 
 ```mermaid
 sequenceDiagram
@@ -38,4 +46,8 @@ sequenceDiagram
 - Opens while offline are kept on the cash register and sent once the connection is back.
 - Entries can only be read in the desk (System Manager, Sales Manager), nobody can create or change them by hand.
 - Entries older than 7 days are deleted every night to keep the list manageable. The log is only meant for recent questions, not as a long-term record.
-- The number of manual opens of a shift is kept on its POS Closing Shift as "Manual Drawer Opens", so the count is still there after the entries are deleted.
+- The number of each event of a shift is kept on its POS Closing Shift ("Manual Drawer Opens", "Receipt Reprints", "Receipts Cleared"), so the counts are still there after the entries are deleted. The Kassenabschluss print format shows them.
+
+## PIN for "More actions"
+
+"More actions" can open the drawer and pay out expenses, so it can be protected with a 4 digit PIN, set per location as "More Actions PIN" on the POS Profile. The POS asks for it on the same keypad as the touch login, every time the dialog is opened. The PIN comes with the POS Profile when the shift is opened or resumed and is checked on the cash register, so it also works offline. A changed PIN applies after the next reload of the POS. Without a PIN the dialog opens directly.

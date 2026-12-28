@@ -8,6 +8,7 @@ import { ref, computed, unref, onMounted, onUnmounted } from "vue"
 
 export function usePaymentNumpad(options = {}) {
 	const numpadDisplay = ref("")
+	const replaceOnInput = ref(false)
 
 	const numpadValue = computed(() => {
 		const val = Number.parseFloat(numpadDisplay.value)
@@ -18,20 +19,20 @@ export function usePaymentNumpad(options = {}) {
 	 * Whether a character can be added to the current numpad display
 	 * @param {string} char - Character to add ('0'-'9', '.', '00')
 	 */
-	function canInput(char) {
+	function canInput(char, display = replaceOnInput.value ? "" : numpadDisplay.value) {
 		// Whole amounts only (e.g. euros, which are taken as notes)
 		if (char === "." && !isDecimalAllowed()) {
 			return false
 		}
 
 		// Prevent multiple decimal points
-		if (char === "." && numpadDisplay.value.includes(".")) {
+		if (char === "." && display.includes(".")) {
 			return false
 		}
 
 		// Limit decimal places to 2 (second one only 0 or 5 for francs)
-		if (numpadDisplay.value.includes(".")) {
-			const [, decimal] = numpadDisplay.value.split(".")
+		if (display.includes(".")) {
+			const [, decimal] = display.split(".")
 			if (decimal && decimal.length >= 2) {
 				return false
 			}
@@ -41,7 +42,7 @@ export function usePaymentNumpad(options = {}) {
 		}
 
 		// Limit total length to reasonable amount
-		return numpadDisplay.value.length < 10
+		return display.length < 10
 	}
 
 	/**
@@ -49,9 +50,12 @@ export function usePaymentNumpad(options = {}) {
 	 * @param {string} char - Character to add ('0'-'9', '.', '00')
 	 */
 	function numpadInput(char) {
-		if (canInput(char)) {
-			numpadDisplay.value += char
+		if (!canInput(char)) return
+		if (replaceOnInput.value) {
+			numpadDisplay.value = ""
+			replaceOnInput.value = false
 		}
+		numpadDisplay.value += char
 	}
 
 	// Keypad keys that would currently be rejected, to show them disabled
@@ -61,6 +65,7 @@ export function usePaymentNumpad(options = {}) {
 	 * Remove the last character from numpad display
 	 */
 	function numpadBackspace() {
+		replaceOnInput.value = false
 		numpadDisplay.value = numpadDisplay.value.slice(0, -1)
 	}
 
@@ -68,6 +73,7 @@ export function usePaymentNumpad(options = {}) {
 	 * Clear the numpad display
 	 */
 	function numpadClear() {
+		replaceOnInput.value = false
 		numpadDisplay.value = ""
 	}
 
@@ -76,6 +82,7 @@ export function usePaymentNumpad(options = {}) {
 	 * @param {number|string} value - Value to display
 	 */
 	function setNumpadValue(value) {
+		replaceOnInput.value = true
 		if (typeof value === "number") {
 			numpadDisplay.value = value.toFixed(2)
 		} else {

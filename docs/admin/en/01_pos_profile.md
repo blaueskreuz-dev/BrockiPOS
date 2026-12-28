@@ -8,6 +8,7 @@ One POS Profile per location. All cash registers of the location share it.
 | Customer | Every sale is booked to this customer. Required. |
 | Company Address | Address on the receipt. |
 | Receipt Logo (SVG) | Logo on the receipt. Empty prints the Blaues Kreuz logo. |
+| More Actions PIN | 4 digits the cashier enters to open "More actions". Empty opens it without a PIN. A change applies after the POS is reloaded. |
 | Applicable for Users | Cash register logins that can open a shift here. |
 | Payment Methods | Payment methods at checkout. Returns are paid out with the default one. "Prefill Checkout Amount" fills in the open amount. |
 | Item Groups | Categories shown in the POS, with their sub-groups. |

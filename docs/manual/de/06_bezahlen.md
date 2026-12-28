@@ -18,7 +18,7 @@
 ## Mit Karte oder anders bezahlen
 
 1. Tippe auf die Zahlungsart, zum Beispiel "Karte/Twint".
-2. Tippe den Betrag ein, falls er nicht schon ausgefüllt ist.
+2. Tippe den Betrag ein, falls er nicht schon ausgefüllt ist. Ein ausgefüllter Betrag wird überschrieben, sobald du tippst.
 3. Tippe auf "Hinzufügen".
 4. Tippe auf "Zahlung abschliessen".
 5. Tippe auf "OK".

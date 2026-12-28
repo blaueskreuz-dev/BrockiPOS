@@ -43,7 +43,7 @@ The cash is counted in the desk, on the draft closing shift:
 
 1. Open the POS Closing Shift and click "Count Cash".
 2. Enter the counted amount for each payment method. The expected amount and the difference are shown. Enter 0 for a payment method that was not used.
-3. "Save Count and Submit" submits the closing shift right away, "Save Count" only saves it, to submit later.
+3. "Save Count and Submit" asks for confirmation, then saves the count and submits the closing shift in one step. There is no way to only save a count: a counted shift is final, so it never stays an editable draft.
 
 Euro cash is counted in euros. The closing shift keeps the euro rate of the day the shift opened, the same rate the POS uses for the whole shift. The expected euro amount is the sum of the euros paid as stored on the payments. Older payments without it are calculated back from francs and rounded to whole 5 € notes, because only notes are accepted (see [01_currency.md](01_currency.md)). The counted euros are converted to francs with that rate, so the difference and its booking stay in francs and are 0 when the euros match.
 
