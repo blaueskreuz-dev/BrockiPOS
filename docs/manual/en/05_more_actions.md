@@ -2,6 +2,8 @@
 
 <img src="../../screenshots/en/more_actions.png" alt="More Actions" width="600">
 
+If your location has a PIN, type it on the keypad after tapping "More actions".
+
 ## Opening the cash drawer
 
 1. Tap "More actions".

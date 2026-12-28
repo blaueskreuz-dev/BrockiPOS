@@ -120,7 +120,7 @@
 						@show-discount="uiStore.showCartDiscountDialog = true"
 						@remove-discount="cartStore.clearCartDiscount" @show-return="openReturnDialog"
 						@show-history="openHistoryDialog" @reprint-last="showReprintConfirm = true"
-						@show-cancel-invoice="openCancelInvoiceDialog" @show-more-actions="showMoreActions = true"
+						@show-cancel-invoice="openCancelInvoiceDialog" @show-more-actions="openMoreActions"
 						@checkout="handleProceedToPayment" />
 
 					<!-- Mobile Floating Cart Button -->
@@ -246,6 +246,8 @@
 				</template>
 			</Dialog>
 
+			<MoreActionsPinDialog v-model="showMoreActionsPin" :pin="shiftStore.moreActionsPin"
+				@unlocked="showMoreActions = true" />
 			<MoreActionsDialog v-model="showMoreActions" :show-shift-stats="canAccessShiftActions"
 				:show-expense-payout="canAccessShiftActions && !!shiftStore.profileExpenseItem"
 				@show-shift-stats="openShiftStatsDialog" @expense-payout="showExpensePayout = true"
@@ -419,6 +421,7 @@ import InvoiceHistoryDialog from "@/components/sale/InvoiceHistoryDialog.vue";
 import CancelInvoiceDialog from "@/components/sale/CancelInvoiceDialog.vue";
 import ExpensePayoutDialog from "@/components/sale/ExpensePayoutDialog.vue";
 import MoreActionsDialog from "@/components/sale/MoreActionsDialog.vue";
+import MoreActionsPinDialog from "@/components/sale/MoreActionsPinDialog.vue";
 import CloseShiftDialog from "@/components/sale/CloseShiftDialog.vue";
 import ItemsSelector from "@/components/sale/ItemsSelector.vue";
 import OfflineInvoicesDialog from "@/components/sale/OfflineInvoicesDialog.vue";
@@ -441,6 +444,7 @@ import { qzConnected, connect as qzConnect, disconnect as qzDisconnect } from "@
 import { Button, Dialog } from "frappe-ui";
 import blauesKreuzLogo from "@/assets/blaues-kreuz-logo.svg";
 import { call } from "@/utils/apiWrapper";
+import { REGISTER_EVENTS, logRegisterEvent } from "@/utils/cashDrawerLog";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useToast } from "@/composables/useToast";
 
@@ -939,9 +943,32 @@ function handleRemoveItem(rowId) {
 	itemPendingRemoval.value = item;
 }
 
+const removedAmount = ref(0);
+
+watch(
+	() => cartStore.isEmpty,
+	(empty) => {
+		if (empty) removedAmount.value = 0;
+	},
+);
+
+function logShiftEvent(event, details = {}) {
+	logRegisterEvent(event, {
+		posProfile: shiftStore.profileName,
+		posOpeningShift: shiftStore.currentShift?.name,
+		...details,
+	});
+}
+
 function confirmRemoveItem() {
-	if (itemPendingRemoval.value) cartStore.removeItem(itemPendingRemoval.value.row_id);
+	const item = itemPendingRemoval.value;
 	itemPendingRemoval.value = null;
+	if (!item) return;
+	removedAmount.value += (item.amount || 0) + (item.tax_amount || 0);
+	cartStore.removeItem(item.row_id);
+	if (cartStore.isEmpty) {
+		logShiftEvent(REGISTER_EVENTS.receiptCleared, { amount: Math.round(removedAmount.value * 100) / 100 });
+	}
 }
 
 function openShiftStatsDialog() {
@@ -1231,6 +1258,7 @@ async function printLastOfflineReceipt({ reprint = false } = {}) {
 		showWarning(__("No invoice to reprint"));
 		return;
 	}
+	if (reprint) logShiftEvent(REGISTER_EVENTS.receiptReprint, { invoice: uiStore.lastInvoiceName });
 	await printReceipt(
 		{ ...lastOfflineReceipt.value, reprint },
 		{ silent: posSettingsStore.silentPrint }
@@ -1256,6 +1284,7 @@ function handlePrintCancelledInvoice(invoiceData) {
 
 // Print a submitted invoice: load it from the server and render the receipt locally
 async function printServerInvoice(invoiceData, { reprint = false, cancelled = false } = {}) {
+	if (reprint) logShiftEvent(REGISTER_EVENTS.receiptReprint, { invoice: invoiceData.name });
 	try {
 		const invoice = await call("pos_next.api.invoices.get_invoice", {
 			invoice_name: invoiceData.name,
@@ -1281,6 +1310,12 @@ async function printServerInvoice(invoiceData, { reprint = false, cancelled = fa
  */
 const showReprintConfirm = ref(false);
 const showMoreActions = ref(false);
+const showMoreActionsPin = ref(false);
+
+function openMoreActions() {
+	if (shiftStore.moreActionsPin) showMoreActionsPin.value = true;
+	else showMoreActions.value = true;
+}
 const showExpensePayout = ref(false);
 const showCloseShift = ref(false);
 

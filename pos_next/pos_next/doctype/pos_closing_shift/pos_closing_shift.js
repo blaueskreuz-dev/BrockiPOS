@@ -113,8 +113,6 @@ function open_count_dialog(frm) {
 				},
 			};
 		}),
-		// Counting is final: the count is saved and the shift submitted in one step,
-		// so a counted shift never stays an editable draft.
 		primary_action_label: frm.doc.docstatus === 0 ? __("Save Count and Submit") : __("Save Count"),
 		primary_action(values) {
 			frappe.confirm(

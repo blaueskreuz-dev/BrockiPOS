@@ -46,7 +46,7 @@
 <script setup>
 import { useToast } from "@/composables/useToast"
 import { usePOSShiftStore } from "@/stores/posShift"
-import { logCashDrawerOpen } from "@/utils/cashDrawerLog"
+import { REGISTER_EVENTS, logRegisterEvent } from "@/utils/cashDrawerLog"
 import { openCashDrawer } from "@/utils/qzTray"
 import { Dialog, FeatherIcon } from "frappe-ui"
 
@@ -73,7 +73,7 @@ function close() {
 
 async function handleOpenCashDrawer() {
 	close()
-	logCashDrawerOpen({
+	logRegisterEvent(REGISTER_EVENTS.drawerOpen, {
 		posProfile: shiftStore.profileName,
 		posOpeningShift: shiftStore.currentShift?.name,
 	})

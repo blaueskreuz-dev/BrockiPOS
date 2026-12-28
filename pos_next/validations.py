@@ -28,9 +28,13 @@ def validate_item(doc, method):
 
 
 def validate_pos_profile(doc, method):
-	"""Only SVG files are allowed as receipt logo."""
 	if doc.brocki_receipt_logo and not doc.brocki_receipt_logo.lower().endswith(".svg"):
 		frappe.throw(_("Receipt Logo must be an SVG file."))
+
+	pin = (doc.get("brocki_more_actions_pin") or "").strip()
+	if pin and not re.fullmatch(r"\d{4}", pin):
+		frappe.throw(_("More Actions PIN must be exactly 4 digits."))
+	doc.brocki_more_actions_pin = pin
 
 
 @frappe.whitelist()

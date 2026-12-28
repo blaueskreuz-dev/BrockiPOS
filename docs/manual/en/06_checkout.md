@@ -18,7 +18,7 @@
 ## Paying by card or another method
 
 1. Tap the payment method, for example "Card".
-2. Type the amount if it isn't filled in yet.
+2. Type the amount if it isn't filled in yet. A filled in amount is replaced as soon as you type.
 3. Tap "Add".
 4. Tap "Complete Payment".
 5. Tap "OK".

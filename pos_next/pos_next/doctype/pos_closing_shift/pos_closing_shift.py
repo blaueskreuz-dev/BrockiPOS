@@ -66,7 +66,7 @@ class POSClosingShift(Document):
                 _("Selected POS Opening Shift should be open."),
                 title=_("Invalid Opening Entry"),
             )
-        self.manual_drawer_opens = count_manual_drawer_opens(self.pos_opening_shift)
+        self.update(count_register_events(self.pos_opening_shift))
         self.set_count_currency()
         self.record_count()
         self.update_payment_reconciliation()
@@ -744,8 +744,18 @@ def create_closing_shift(opening_shift):
     return closing.name
 
 
-def count_manual_drawer_opens(opening_shift):
-    return frappe.db.count("Cash Drawer Log", {"pos_opening_shift": opening_shift})
+REGISTER_EVENT_FIELDS = {
+    "Drawer Open": "manual_drawer_opens",
+    "Receipt Reprint": "receipt_reprints",
+    "Receipt Cleared": "receipts_cleared",
+}
+
+
+def count_register_events(opening_shift):
+    return {
+        field: frappe.db.count("Cash Drawer Log", {"pos_opening_shift": opening_shift, "event": event})
+        for event, field in REGISTER_EVENT_FIELDS.items()
+    }
 
 
 def make_closing_shift_from_opening(opening_shift):
