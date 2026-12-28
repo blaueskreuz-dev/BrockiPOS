@@ -113,16 +113,15 @@ function open_count_dialog(frm) {
 				},
 			};
 		}),
+		// Counting is final: the count is saved and the shift submitted in one step,
+		// so a counted shift never stays an editable draft.
 		primary_action_label: frm.doc.docstatus === 0 ? __("Save Count and Submit") : __("Save Count"),
 		primary_action(values) {
-			save_count(values, frm.doc.docstatus === 0 ? "Submit" : "Update");
+			frappe.confirm(
+				__("After this the closing shift can no longer be changed. Cash differences are booked automatically. Continue?"),
+				() => save_count(values, frm.doc.docstatus === 0 ? "Submit" : "Update"),
+			);
 		},
-		...(frm.doc.docstatus === 0 && {
-			secondary_action_label: __("Save Count"),
-			secondary_action() {
-				save_count(dialog.get_values(), "Save");
-			},
-		}),
 	});
 
 	function save_count(values, action) {

@@ -1365,3 +1365,4 @@
 "Already counted","Bereits gezählt",""
 "Amount in Foreign Currency","Betrag in Fremdwährung",""
 "Amount paid in the payment method's own currency (e.g. euros for ""Bar EUR""), as entered at the POS.","Bezahlter Betrag in der Währung der Zahlungsart (z. B. Euro bei «Bar EUR»), wie an der Kasse erfasst.",""
+"After this the closing shift can no longer be changed. Cash differences are booked automatically. Continue?","Danach kann der Schichtabschluss nicht mehr geändert werden. Allfällige Kassendifferenzen werden automatisch gebucht. Fortfahren?",""
