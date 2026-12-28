@@ -19,6 +19,8 @@ If the list is empty (no touch login users, or the device is outside `brocki_log
 
 Before login there is no user and so no user language. `get_app_translations` is open to guests and returns the language of System Settings for them, not the browser's. All registers therefore show the login in German, even if Edge on a register is set to another language. After login the user's own language applies as before.
 
+The translations are kept on the cash register for 24 hours, so they also work offline. A new build of the POS loads them again right away, so new texts are translated after an update without waiting a day.
+
 ## Why the password length is fixed
 
 The keypad signs in after `PIN_LENGTH` (4) digits, so there is no confirm key. All touch login users therefore need a password of exactly 4 digits. The length is set in `utils/touchLogin.js` and `TOUCH_LOGIN_PIN_LENGTH` in `overrides/user.py`; both must match.
