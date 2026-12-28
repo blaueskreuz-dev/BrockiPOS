@@ -52,7 +52,7 @@ const normalizeLocale = (locale) => (locale || "en").toLowerCase()
  */
 async function persist(locale, messages, timestamp) {
 	try {
-		const entry = { locale, messages, timestamp }
+		const entry = { locale, messages, timestamp, build: __BUILD_VERSION__ }
 		memoryCache.set(locale, entry)
 		await db.translations.put(entry)
 		return entry
@@ -75,7 +75,10 @@ async function read(locale) {
 	}
 
 	try {
-		const stored = await db.translations.get(locale)
+		let stored = await db.translations.get(locale)
+		if (stored && stored.build !== __BUILD_VERSION__) {
+			stored = { ...stored, timestamp: 0 }
+		}
 		if (stored) {
 			memoryCache.set(locale, stored)
 		}
